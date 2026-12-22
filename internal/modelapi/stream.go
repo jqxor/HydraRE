@@ -10,12 +10,29 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"sort"
 	"strings"
 	"time"
 )
+
+// permanentTransportError reports failures that will not recover by retrying the
+// same endpoint: a refused connection or a name that does not resolve.
+func permanentTransportError(err error) bool {
+	var dns *net.DNSError
+	if errors.As(err, &dns) && dns.IsNotFound {
+		return true
+	}
+	message := strings.ToLower(err.Error())
+	for _, marker := range []string{"connection refused", "actively refused", "no connection could be made", "no such host", "name or service not known", "could not resolve"} {
+		if strings.Contains(message, marker) {
+			return true
+		}
+	}
+	return false
+}
 
 func (c *Client) Stream(ctx context.Context, input map[string]any, delta func(string) error) (map[string]any, error) {
 	result, _, err := c.StreamWithDiagnostics(ctx, input, delta)
@@ -179,9 +196,14 @@ func (c *Client) streamOnce(ctx context.Context, input map[string]any, delta fun
 			return nil, ctx.Err()
 		}
 		// Model completions are side-effect free, so a transport failure
-		// before any output is observed can be replayed.
+		// before any output is observed can be replayed. A refused or
+		// unresolvable endpoint will not recover by waiting, so retrying only
+		// delays the visible failure (and can exhaust a task's wait budget).
 		if os.IsTimeout(err) {
 			return nil, &APIError{Phase: "transport", Code: "request_timeout", Message: "等待模型服务响应超时", Retryable: true}
+		}
+		if permanentTransportError(err) {
+			return nil, &APIError{Phase: "transport", Code: "endpoint_unreachable", Message: "模型服务不可达，未自动重试", Retryable: false}
 		}
 		return nil, &APIError{Phase: "transport", Code: "transport_error", Message: "模型连接失败，结果未知", Retryable: true}
 	}

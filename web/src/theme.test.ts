@@ -9,8 +9,13 @@ document.head.append(style)
 afterEach(() => { delete document.documentElement.dataset.theme; document.body.replaceChildren() })
 
 // jsdom retains var() in computed colors; resolve the cascaded token explicitly.
+function hex(value: string): string {
+  const rgb = value.trim().match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+  if (!rgb) return value.trim()
+  return '#' + rgb.slice(1, 4).map(channel => Number(channel).toString(16).padStart(2, '0')).join('')
+}
 function resolved(value: string): string {
-  return value.replace(/var\((--[^)]+)\)/g, (_, token: string) => getComputedStyle(document.documentElement).getPropertyValue(token).trim())
+  return hex(value.replace(/var\((--[^)]+)\)/g, (_, token: string) => getComputedStyle(document.documentElement).getPropertyValue(token).trim()))
 }
 
 function contrast(a: string, b: string) {
