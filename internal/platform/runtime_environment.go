@@ -1,9 +1,9 @@
 package platform
 
 import (
-	"hydrare/internal/host"
 	"context"
 	"fmt"
+	"hydrare/internal/host"
 	"net"
 	"os/exec"
 	"path/filepath"
@@ -206,6 +206,45 @@ func (d *runtimeDevice) debuggerBlocked(err error) {
 		s.HookError = "Frida能力不可用"
 		s.Preparation = "degraded"
 	})
+}
+
+// refreshEnvironment is the task-scoped counterpart of the preflight scan. It
+// runs on the already-acquired lab so an active task never fights the idle
+// environment job, upgrades the companion, refreshes the registered probe and
+// clears a previous Frida preload failure so device_hook_start can retry.
+func (d *runtimeDevice) refreshEnvironment(ctx context.Context) (DeviceEnvironment, error) {
+	env, err := d.rt.store.deviceEnvironment(d.t.DeviceSerial)
+	if err != nil {
+		return env, err
+	}
+	if d.lab == nil {
+		return env, fmt.Errorf("设备尚未连接，无法扫描环境")
+	}
+	artifact, err := d.rt.ensureDeviceCompanion(ctx, d.lab)
+	if err != nil {
+		return env, err
+	}
+	if probe, probeErr := d.lab.ProbeEnvironment(ctx); probeErr == nil {
+		env.Probe = &probe
+	} else if info, describeErr := d.lab.Describe(ctx); describeErr == nil {
+		fallback := device.ProbeFromDevice(info)
+		env.Probe = &fallback
+	}
+	env.CompanionSHA256 = artifact.SHA256
+	env.ProbeCheckedAt = now()
+	env.Error = ""
+	if env.Status == "waiting_idle" {
+		env.Status = "ready"
+	}
+	if err = d.rt.store.saveDeviceEnvironment(env); err != nil {
+		return env, err
+	}
+	d.debugMu.Lock()
+	d.preloadErr = nil
+	d.debugMu.Unlock()
+	_ = d.prepareDebugger()
+	d.environmentNote = ""
+	return env, nil
 }
 
 func (d *runtimeDevice) prepareDebugger() error {

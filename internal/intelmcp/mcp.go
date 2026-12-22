@@ -4,15 +4,15 @@
 package intelmcp
 
 import (
-	"hydrare/internal/appidentity"
-	"hydrare/internal/intelmeta"
-	"hydrare/internal/research"
 	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hydrare/internal/appidentity"
+	"hydrare/internal/intelmeta"
+	"hydrare/internal/research"
 	"io"
 	"net/http"
 	"strings"
@@ -189,7 +189,7 @@ func ServeConfigured(ctx context.Context, in io.Reader, out io.Writer, base, tok
 				if e = json.Unmarshal(p.Arguments, &args); e == nil {
 					text, e = post("/api/internal/knowledge/"+strings.TrimPrefix(p.Name, "knowledge_"), args)
 				}
-			case "skill_load", "device_status", "device_app_start", "device_hook_start", "validation_setup", "validation_status", "validation_begin", "validation_record", "feature_record", "work_evidence", "device_proxy_mode", "device_https_verify":
+			case "skill_load", "device_status", "device_app_start", "device_hook_start", "device_environment_scan", "validation_setup", "validation_status", "validation_begin", "validation_record", "feature_record", "work_evidence", "device_proxy_mode", "device_https_verify":
 				var args map[string]json.RawMessage
 				if e = json.Unmarshal(p.Arguments, &args); e == nil {
 					text, e = post("/api/internal/work/"+p.Name, args)
@@ -425,6 +425,7 @@ func workTools() []map[string]any {
 		{"device_proxy_mode", "旧任务可显式选择 opaque 或 mitm；自动 HTTPS 任务禁止降级到密文。证书与实际 App 握手须分别验证。", map[string]any{"mode": map[string]any{"type": "string", "enum": []string{"opaque", "mitm"}}}, []string{"mode"}},
 		{"device_https_verify", "读取或完成本任务首次CA/HTTPS信任自检；已有结果则复用，不在迭代中重复测试。修复环境后由用户显式重检；实际App解密仍以流量为准。", map[string]any{}, nil},
 		{"device_status", "读取选定 App 的采集、VPN 授权、Hook、丢包和恢复状态；ready 不代表 TLS 已解密。", map[string]any{}, nil},
+		{"device_environment_scan", "任务运行中重新扫描设备环境：升级设备助手、刷新机型/SDK/ABI 登记，并清理 Frida 预加载失败后重试调试资源。扫描后重试 device_hook_start；仍失败按阻塞记录，不停任务。", map[string]any{}, nil},
 		{"device_app_start", "设备采集 ready 后启动选定测试 App；不清除数据，不操作其他 App。", map[string]any{}, nil},
 		{"device_hook_start", "对选定运行 App 挂接被动 URLConnection/OkHttp 观察；需要设备 Frida 服务，不绕过证书校验。", map[string]any{}, nil},
 		{"validation_setup", "环境自动从模块启动时准备；读取准备/系统 VPN 授权状态，缺失前提须 blocked。", map[string]any{}, nil},

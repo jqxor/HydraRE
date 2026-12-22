@@ -36,7 +36,7 @@ func TestRecoveryFetchAndManagedAuditCapabilities(t *testing.T) {
 		t.Fatal("disabled auditor invoked backend", out.String(), paths)
 	}
 	t.Setenv("HYDRARE_GUARD_AUDITOR_ENABLED", "1")
-	if len(tools()) != 44 {
+	if len(tools()) != 45 {
 		t.Fatal("missing recovery/audit tools")
 	}
 	input = `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"intel_get","arguments":{"id":"reference"}}}` + "\n" + `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"guard_audit_review","arguments":{ }}}`

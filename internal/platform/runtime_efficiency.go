@@ -28,7 +28,7 @@ func runtimeEfficiencyPolicy(child bool) string {
 - 缺少设备/账号/证书时记录具体阻塞项和解除条件，状态没有变化不重复同一动作；只阻塞真正依赖该条件的步骤。根据新代码、实际路由注册表或新界面形成的新假设可继续最小验证，不能把猜测的几个 URI 失败当成全部入口不可达。保持前缀规则和能力目录稳定，新增观察追加到历史末尾，不重复改写开头或重复载入同一 Skill。
 - 工具返回错误、宿主自校正反馈和子线程错误是待处理的执行信息：先核对实际状态，修正参数、引用、计划或输出后继续。已完成动作不重放，写入结果未知先核对回执；不能通过修改目标、编造证据或删除真实观察来消除错误。重复无进展按宿主预算停等并写明解除条件。
 - 所有 Agent 的模型和 Provider 由当前任务运行时快照统一配置；agent_spawn 不传 model、reasoning_effort 或其他模型覆盖参数，不臆造可选模型，也不要求切换服务商。子 Agent 继承当前任务模型与适用的推理配置。
-- 设备环境由宿主在分析前准备；先查看 task-context.json / device_status 的实际状态。使用当前 device_status.debugger_client 的绝对路径（不要使用登录Shell另行解析的 frida）及 debugger_version，并以 debugger_address 作为 -H 地址，复用任务的独立调试服务；不要另启 frida-server、重复切换 Root、改系统代理/CA 或停止其他服务。缺失能力保留阻塞结论或覆盖缺口，不把实验室 Root/Frida 结果写成生产前提成立。任务结束由宿主卸载本次 Hook 并恢复配置，不删除测试 App 或用户数据。
+- 设备环境由宿主在分析前准备；先查看 task-context.json / device_status 的实际状态。使用当前 device_status.debugger_client 的绝对路径（不要使用登录Shell另行解析的 frida）及 debugger_version，并以 debugger_address 作为 -H 地址，复用任务的独立调试服务；不要另启 frida-server、重复切换 Root、改系统代理/CA 或停止其他服务。缺失能力先调用 device_environment_scan 重新扫描/重试一次，再保留阻塞结论或覆盖缺口；不要因一次工具缺失停住静态分析，不把实验室 Root/Frida 结果写成生产前提成立。任务结束由宿主卸载本次 Hook 并恢复配置，不删除测试 App 或用户数据。
 `
 	if child {
 		return text + "当前子 Agent 围绕简报中的独立问题工作，可继续委派具体缺口，继承相同能力目录，不重复基础测绘；复用主线程给出的材料。没有新证据则返回明确断点，避免循环等待。\n"

@@ -132,7 +132,7 @@ func TestServeJSONRPCAndForwarding(t *testing.T) {
 		} `json:"tools"`
 	}
 	json.Unmarshal(replies[1].Result, &tools)
-	if len(tools.Tools) != 43 || tools.Tools[0].Name != "intel_list" || tools.Tools[1].Name != "intel_submit" || tools.Tools[2].Name != "intel_evaluate" {
+	if len(tools.Tools) != 44 || tools.Tools[0].Name != "intel_list" || tools.Tools[1].Name != "intel_submit" || tools.Tools[2].Name != "intel_evaluate" {
 		t.Fatal("tools mismatch", tools)
 	}
 	for _, index := range []int{2, 3} {

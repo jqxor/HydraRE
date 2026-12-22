@@ -1,10 +1,10 @@
 package platform
 
 import (
-	"hydrare/internal/localtime"
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"hydrare/internal/localtime"
 	"net/http"
 	"slices"
 	"strings"
@@ -53,7 +53,7 @@ type CommandObservation struct {
 
 func (rt *RuntimeIntegration) registerWorkRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/internal/work/skill_load", rt.handleSkillLoad)
-	for _, name := range []string{"device_status", "device_app_start", "device_hook_start", "validation_setup", "validation_status", "validation_begin", "validation_record", "feature_record", "work_evidence", "device_proxy_mode", "device_https_verify"} {
+	for _, name := range []string{"device_status", "device_app_start", "device_hook_start", "device_environment_scan", "validation_setup", "validation_status", "validation_begin", "validation_record", "feature_record", "work_evidence", "device_proxy_mode", "device_https_verify"} {
 		mux.HandleFunc("POST /api/internal/work/"+name, rt.handleWork)
 	}
 }
@@ -80,6 +80,15 @@ func (rt *RuntimeIntegration) handleWork(w http.ResponseWriter, r *http.Request)
 	session.mu.Lock()
 	d := session.device
 	session.mu.Unlock()
+	if op == "device_environment_scan" {
+		if d == nil || d.lab == nil {
+			respond(w, 200, map[string]any{"status": "blocked", "error": "设备尚未连接；先完成设备采集准备"}, nil)
+			return
+		}
+		env, e := d.refreshEnvironment(r.Context())
+		respond(w, 200, map[string]any{"status": "scanned", "environment": env, "device": d.status(), "note": "环境已刷新；若 debugger 仍为 blocked，再调用 device_hook_start 重试一次，仍失败按阻塞记录。"}, e)
+		return
+	}
 	if slices.Contains([]string{"device_status", "validation_setup", "device_app_start", "device_hook_start", "device_proxy_mode", "device_https_verify"}, op) {
 		if d == nil {
 			respond(w, 200, map[string]any{"status": "blocked", "error": "本运行未启用选定 App 的设备采集；检查设备服务、样本与任务方向"}, nil)
