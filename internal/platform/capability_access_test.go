@@ -59,8 +59,8 @@ func TestEveryExecutionRoleAndDirectionReceivesEnabledCapabilities(t *testing.T)
 				if err != nil {
 					t.Fatal(err)
 				}
-				if spec.NoTools || spec.MaxDepth >= 0 {
-					t.Fatal("execution agent has reduced privileges", spec.NoTools, spec.MaxDepth)
+				if spec.NoTools || spec.MaxDepth < 1 {
+					t.Fatal("execution agent lost tools or delegation depth", spec.NoTools, spec.MaxDepth)
 				}
 				servers := []string{}
 				for _, server := range spec.Servers {

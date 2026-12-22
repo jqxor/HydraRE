@@ -87,6 +87,8 @@ type State struct {
 	AssignmentID    string            `json:"assignment_id,omitempty"`
 	Delivered       map[string]int64  `json:"delivered_children,omitempty"`
 	RoleID          string            `json:"role_id,omitempty"`
+	Model           string            `json:"model,omitempty"`
+	Tools           []string          `json:"tools,omitempty"`
 	ID              string            `json:"id"`
 	ParentID        string            `json:"parent_id,omitempty"`
 	TraceID         string            `json:"trace_id"`

@@ -42,7 +42,7 @@ SDK 名称 / 版本、域名、endpoint、公开标识用 component/version/url/
 
 ## 输出
 
-SDK / 组件表、敏感线索表（情报 ID / 类型 / 来源 / 用途 / 获取前提 / 绑定 / 验证状态）、误报和公开配置排除依据、实际动态观察、覆盖缺口、交回主 Agent 的最小验证问题。子 Agent 不再派生子 Agent。
+SDK / 组件表、敏感线索表（情报 ID / 类型 / 来源 / 用途 / 获取前提 / 绑定 / 验证状态）、误报和公开配置排除依据、实际动态观察、覆盖缺口、交回主 Agent 的最小验证问题。子 Agent 在平台深度内可按独立验证面继续派生。
 
 参考：[OWASP MASWE-0004](https://mas.owasp.org/MASWE-0004/)、[MASTG](https://mas.owasp.org/MASTG/)。
 

@@ -39,7 +39,7 @@ description: 从任务内已知接口、JS/source map、错误和配置响应识
 
 用 `intel_submit` 分别登记 endpoint/url/component/service/database/version/note 等资产事实；敏感值按 secret/aksk/token/password/private_key/connection_string 类型存入。`details` 写明发现路径 / file:line / 流量 ID、发现方法、用途、价值依据、获取前提、限制和下一步验证。未知版本不填猜测；价值等级不是严重度。
 
-输出：已检查入口与覆盖缺口、敏感项 / 组件事实及情报 ID、正常公开项与排除依据、身份 / 对象差分、动态操作和观察、业务候选与阻塞原因。弱信号仅供任务内 `capability-research` 组合分析；不得进入业务 findings。单项已执行（`performed`）不代表有效性和影响同时验证；子 Agent 不再派生。
+输出：已检查入口与覆盖缺口、敏感项 / 组件事实及情报 ID、正常公开项与排除依据、身份 / 对象差分、动态操作和观察、业务候选与阻塞原因。弱信号仅供任务内 `capability-research` 组合分析；不得进入业务 findings。单项已执行（`performed`）不代表有效性和影响同时验证；子 Agent 在平台深度内可按独立验证面继续派生。
 
 参考：[OWASP WSTG API Excessive Data Exposure](https://wstg.owasp.org/latest/4-Web_Application_Security_Testing/12-API_Testing/03-Excessive_Data_Exposure/)、[API Security Top 10](https://api-security.owasp.org/editions/2023/en/0x11-t10/)。
 

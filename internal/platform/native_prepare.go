@@ -1,20 +1,21 @@
 package platform
 
 import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
 	"hydrare/internal/agent"
 	"hydrare/internal/appidentity"
 	"hydrare/internal/host"
 	"hydrare/internal/modelapi"
 	"hydrare/internal/provider"
 	"hydrare/internal/research"
-	"context"
-	"database/sql"
-	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
 func (rt *RuntimeIntegration) prepare(t Task, module, intelToken string, intel *intelSession) (agent.Spec, *secretSet, error) {
@@ -331,15 +332,22 @@ func (rt *RuntimeIntegration) prepareWithTraffic(t Task, module, intelToken stri
 	if len(overrides) > 0 {
 		config = overrides[0]
 	}
+	modelProvider := func(model string) agent.Provider {
+		copy := b.Provider
+		copy.Model = model
+		return provider.New(providerConfig(copy, token))
+	}
+	agentConcurrency := max(limits.AgentConcurrency, limits.SubagentConcurrency)
+	maxChildren := max(8, limits.SubagentConcurrency*4)
 
-	instructions += "\n工具使用：shell执行本机命令；workspace_read/workspace_write读写工作区；skill_read按需读取技能；agent_spawn/agent_wait/agent_send/agent_stop调度子Agent。宿主工具名称带hydrare_intel__前缀。Shell没有OS沙箱，严格遵守任务范围。\n"
+	instructions += "\n工具使用：shell执行本机命令；workspace_read/workspace_write读写工作区；skill_read按需读取技能；agent_spawn/agent_spawn_batch/agent_wait/agent_answer/agent_send/agent_stop调度子Agent。宿主工具名称带hydrare_intel__前缀。Shell没有OS沙箱，严格遵守任务范围。\n"
 	return agent.Spec{RoleID: b.Agent.ID, Relations: rt.taskRelations(t.ID), StatusOnCancel: func() string {
 		current, err := rt.store.Task(t.ID)
 		if err != nil {
 			return "interrupted"
 		}
 		return current.Status
-	}, MaxDepth: -1, Workspace: workspace, Home: home, Model: b.Provider.Model, Env: env, Network: b.Selection.Network, RequireToolGuard: b.Selection.guardEnabled(), GuardDisabled: !b.Selection.guardEnabled(), System: instructions, Database: filepath.Join(rt.store.Root, "agent.sqlite"), TaskID: t.ID, Provider: provider.New(config), Servers: servers, Roles: roles, ContextWindow: b.Provider.ContextWindow, MaxOutput: b.Provider.MaxOutputTokens, Concurrency: limits.AgentConcurrency, ToolConcurrency: limits.LightToolConcurrency}, secrets, nil
+	}, MaxDepth: limits.DelegationDepth, Workspace: workspace, Home: home, Model: b.Provider.Model, Env: env, Network: b.Selection.Network, RequireToolGuard: b.Selection.guardEnabled(), GuardDisabled: !b.Selection.guardEnabled(), System: instructions, Database: filepath.Join(rt.store.Root, "agent.sqlite"), TaskID: t.ID, Provider: provider.New(config), ProviderFor: modelProvider, Servers: servers, Roles: roles, ContextWindow: b.Provider.ContextWindow, MaxOutput: b.Provider.MaxOutputTokens, Concurrency: agentConcurrency, ToolConcurrency: limits.LightToolConcurrency, DelegationGrace: time.Duration(limits.DelegationGraceSeconds) * time.Second, MaxChildren: maxChildren, DelegationTokens: limits.TaskTokenBudget}, secrets, nil
 }
 
 var _ = context.Background

@@ -2,10 +2,10 @@
 package agent
 
 import (
-	agentcontext "hydrare/internal/agent/context"
-	"hydrare/internal/agent/contract"
 	"context"
 	"encoding/json"
+	agentcontext "hydrare/internal/agent/context"
+	"hydrare/internal/agent/contract"
 	"strings"
 	"time"
 )
@@ -17,7 +17,14 @@ type MCPServer struct {
 	Args, Env                          []string
 	Optional                           bool
 }
-type Role struct{ ID, Name, Instructions string }
+type Role struct {
+	ID, Name, Instructions string
+	// Tools optionally narrows the tools a delegated role may use. Empty means
+	// every tool the parent can see.
+	Tools []string
+	// Model optionally overrides the provider model for this role.
+	Model string
+}
 type Spec struct {
 	// Snapshot is a historical, complete model boundary for explanatory sessions.
 	// NoTools still prevents every new tool call from being executed.
@@ -37,11 +44,25 @@ type Spec struct {
 	RequireToolGuard                                       bool
 	System, Database, TaskID, TraceID                      string
 	Provider                                               Provider
+	ProviderFor                                            func(model string) Provider
 	Servers                                                []MCPServer
 	Roles                                                  []Role
 	ContextWindow, MaxOutput, Concurrency, ToolConcurrency int
 	ParentID                                               string
 	Depth                                                  int
+	// ToolAllowlist, when set, keeps only these tools. Delegation tools are kept
+	// only if they are listed as well.
+	ToolAllowlist []string
+	// Reply registers a structured-result tool for delegated agents.
+	Reply       func(json.RawMessage) error
+	ReplySchema map[string]any
+	// DelegationGrace bounds how long a parent waits for its children before the
+	// task is interrupted with a resumable error instead of hanging forever.
+	DelegationGrace time.Duration
+	// MaxChildren caps concurrent delegated agents under one task.
+	MaxChildren int
+	// DelegationTokens caps the tokens shared by a task and its children.
+	DelegationTokens int64
 }
 type MessageObservation struct {
 	ThreadID, TurnID, ItemID, Text string

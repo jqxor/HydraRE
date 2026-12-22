@@ -1,6 +1,11 @@
 package agent
 
 import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
 	agentcontext "hydrare/internal/agent/context"
 	"hydrare/internal/agent/contract"
 	"hydrare/internal/agent/lifecycle"
@@ -10,10 +15,6 @@ import (
 	"hydrare/internal/appidentity"
 	"hydrare/internal/modelapi"
 	"hydrare/internal/storage"
-	"context"
-	"database/sql"
-	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -26,18 +27,27 @@ import (
 )
 
 type child struct {
-	id, role, result string
-	parent           string
-	generation       int64
-	delivered        atomic.Bool
-	err              error
-	done             chan struct{}
-	cancel           context.CancelFunc
+	id, role, name, result string
+	parent                 string
+	model                  string
+	tools                  []string
+	generation             int64
+	delivered              atomic.Bool
+	once, wait, archived   bool
+	startedAt, finishedAt  time.Time
+	mu                     sync.Mutex
+	reply                  json.RawMessage
+	err                    error
+	done                   chan struct{}
+	cancel                 context.CancelFunc
 }
 type team struct {
 	resources             *scheduler.Resources
 	life                  *lifecycle.Group
+	budget                *delegationBudget
 	models, reads, writes *scheduler.Pool
+	grace                 time.Duration
+	maxChildren           int
 	mu                    sync.Mutex
 	children              map[string]*child
 }
@@ -90,6 +100,9 @@ func TaskPauseReason(err error) string {
 	if errors.As(err, &budget) {
 		return "近期消息触发本地预算保护"
 	}
+	if errors.Is(err, ErrSubagentTimeout) {
+		return "等待子 Agent 超时"
+	}
 	if modelapi.IsToolCallError(err) {
 		return "工具调用格式错误"
 	}
@@ -99,7 +112,15 @@ func TaskPauseReason(err error) string {
 func Run(ctx context.Context, s Spec, cb Callbacks) (string, error) {
 	models, releaseModels := borrowModelPool(s)
 	defer releaseModels()
-	g := &team{resources: scheduler.NewResources(), life: lifecycle.New(ctx), models: models, reads: scheduler.New(max(1, s.ToolConcurrency)), writes: scheduler.New(1), children: map[string]*child{}}
+	grace := s.DelegationGrace
+	if grace <= 0 {
+		grace = 10 * time.Minute
+	}
+	maxChildren := s.MaxChildren
+	if maxChildren <= 0 {
+		maxChildren = 16
+	}
+	g := &team{resources: scheduler.NewResources(), life: lifecycle.New(ctx), budget: &delegationBudget{tokens: s.DelegationTokens}, models: models, reads: scheduler.New(max(1, s.ToolConcurrency)), writes: scheduler.New(1), grace: grace, maxChildren: maxChildren, children: map[string]*child{}}
 	defer g.life.Close()
 	return run(ctx, s, cb, g)
 }
@@ -174,6 +195,10 @@ func run(ctx context.Context, s Spec, cb Callbacks, g *team) (output string, err
 	state.Pending = nil
 	state.RoleID = s.RoleID
 	state.AssignmentID = s.AssignmentID
+	state.Model = s.Model
+	if len(s.ToolAllowlist) > 0 {
+		state.Tools = append([]string(nil), s.ToolAllowlist...)
+	}
 	if state.Delivered == nil {
 		state.Delivered = map[string]int64{}
 	}
@@ -452,6 +477,7 @@ func run(ctx context.Context, s Spec, cb Callbacks, g *team) (output string, err
 		}
 		responseCorrections = 0
 		outputEscalated = false
+		e.team.budget.addUsage(response.Usage)
 
 		e.state.Messages = append(e.state.Messages, contract.Message{Role: "assistant", Text: response.Text, Calls: response.Calls, Native: response.Native})
 		e.state.Pending = response.Calls
@@ -562,12 +588,31 @@ func (e *engine) joinChildren(ctx context.Context) (bool, error) {
 		}
 	}
 	e.team.mu.Unlock()
+	if len(list) == 0 {
+		return false, nil
+	}
+	grace := e.team.grace
+	if grace <= 0 {
+		grace = 10 * time.Minute
+	}
+	timer := time.NewTimer(grace)
+	defer timer.Stop()
 	delivered := false
 	for _, c := range list {
 		select {
 		case <-ctx.Done():
 			return false, ctx.Err()
 		case <-c.done:
+		case <-timer.C:
+			pending := make([]string, 0, len(list))
+			for _, item := range list {
+				select {
+				case <-item.done:
+				default:
+					pending = append(pending, item.name)
+				}
+			}
+			return delivered, fmt.Errorf("%w（%s）；已保存子会话，可恢复任务后继续", ErrSubagentTimeout, strings.Join(pending, "、"))
 		}
 		if c.delivered.CompareAndSwap(false, true) {
 			e.state.Delivered[c.id] = c.generation

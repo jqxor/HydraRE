@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"hydrare/internal/guard"
 	"fmt"
+	"hydrare/internal/guard"
 	"sort"
 	"strings"
 )
@@ -40,12 +40,12 @@ func taskExecutionRoles(b *RuntimeBundle) []RuntimeItem {
 func capabilityPolicy(b *RuntimeBundle, child bool) string {
 	roles := taskExecutionRoles(b)
 	var text strings.Builder
-	text.WriteString("\n\n## AI 自主选择能力（平台规则）\n角色只定义职责，不限定可用能力。以本任务快照中的能力目录为准，自主判断是否委派、使用哪些 Skill、调用哪些 MCP 及其顺序；无需人工绑定，也不要求用完全部能力。此规则覆盖旧角色或技能正文中的固定子 Agent 白名单、固定技能组合与固定派发顺序。主 Agent、测试子 Agent 以及进一步委派的测试 Agent 继承同一任务的全部工具、Skill、MCP 与角色目录；旧正文中的“子线程无权限”“只能用某几个工具”“禁止继续委派”等角色限制均不生效。联网选择、授权范围、任务归属、资源租约与动态验证状态前提对所有角色一致适用。\n")
+	text.WriteString("\n\n## AI 自主选择能力（平台规则）\n角色只定义职责，不限定可用能力。以本任务快照中的能力目录为准，自主判断是否委派、使用哪些 Skill、调用哪些 MCP 及其顺序；无需人工绑定，也不要求用完全部能力。此规则覆盖旧角色或技能正文中的固定子 Agent 白名单、固定技能组合与固定派发顺序。主 Agent、测试子 Agent 以及进一步委派的测试 Agent 继承同一任务的全部工具、Skill、MCP 与角色目录；旧正文中的“子线程无权限”“只能用某几个工具”“禁止继续委派”等角色限制均不生效。联网选择、授权范围、任务归属、资源租约与动态验证状态前提对所有角色一致适用。\n\n### 默认先拆分再执行\n- 识别到 ≥2 个可独立推进的调查面（不同端点、组件、证据链、设备动作或验证路径）时，先用 `agent_spawn_batch` 并行派发，再在主线程汇总；不要为了省事用主线程串行替代可并行的子 Agent。\n- 独立任务用 `context=fresh`，只有必须继承当前推理时才用 `fork`；每个子 Agent 的简报写清产物、证据 ID/引用要求、禁止动作与阻塞条件。\n- 子 Agent 在平台委派深度与预算内可继续派生；深度由任务快照限制（默认 4 层），不要把一个可拆分的专家面压回主线程。\n- 完成前必须消费所有 `wait:true` 子 Agent 的结果；后台子 Agent 未返回时不得把其分析写成已覆盖。\n- 产物较多时优先 `once:true` 或 `schema` 结构化返回，避免父上下文被自由文本淹没。\n")
 	if child {
-		text.WriteString("当前是测试子线程：可直接使用与根线程相同的全部 Skill、Shell、文件、设备、流量、验证和 MCP 工具，也可通过 agent_spawn 继续委派下列测试角色；只派发明确缺口，复用共享材料并消费子线程结果。\n")
+		text.WriteString("当前是测试子线程：可直接使用与根线程相同的全部 Skill、Shell、文件、设备、流量、验证和 MCP 工具，也可通过 `agent_spawn` / `agent_spawn_batch` 在剩余深度内继续委派；只派发明确缺口，复用共享材料并消费子线程结果。\n")
 	}
 	if len(roles) > 0 {
-		text.WriteString("允许使用 agent_spawn，由你按需要从下列已启用角色选择，也可以直接完成任务。派发简报必须写明项目与任务、授权范围、模块入口、具体问题、禁止动作、动态验证与证据要求、阻塞条件、情报读写要求；子线程同样可继续委派。同一设备同一时间只安排一个界面或动态动作，其余角色可以并行分析独立材料。\n\n### 可选子 Agent\n")
+		text.WriteString("允许使用 agent_spawn / agent_spawn_batch，由你按需要从下列已启用角色选择，也可以只给 `instructions` 定义临时专家，或直接完成任务。派发简报必须写明项目与任务、授权范围、模块入口、具体问题、禁止动作、动态验证与证据要求、阻塞条件、情报读写要求。同一设备同一时间只安排一个界面或动态动作，其余角色可以并行分析独立材料。\n\n### 可选子 Agent\n")
 		for _, agent := range roles {
 			if agent.ID == guardAuditorAgentID || agent.ID == intelRecorderAgentID || agent.ID == reportWriterAgentID || agent.ID == unpackAgentID || agent.ID == captureDoctorAgentID {
 				continue

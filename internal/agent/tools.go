@@ -1,15 +1,15 @@
 package agent
 
 import (
+	"context"
+	"encoding/json"
+	"fmt"
 	"hydrare/internal/agent/contract"
 	"hydrare/internal/agent/tool"
 	"hydrare/internal/execution"
 	"hydrare/internal/intelmcp"
 	"hydrare/internal/localtime"
 	"hydrare/internal/mcp"
-	"context"
-	"encoding/json"
-	"fmt"
 	"net"
 	"os"
 	"path/filepath"
@@ -76,6 +76,21 @@ func (e *engine) registerTools(ctx context.Context) (func(), error) {
 		e.tools[name] = runtimeTool{contract.Tool{Name: name, Description: description, Schema: schema, ReadOnly: read, ConcurrentSafe: read}, fn, control}
 	}
 	e.registerFileTools(add)
+	if e.spec.Reply != nil {
+		schema := e.spec.ReplySchema
+		if schema == nil {
+			schema = tool.Object(map[string]any{})
+		}
+		add("reply", "提交本子 Agent 的结构化结果。必须调用一次；参数即结果对象，不能再返回自由文本代替。", schema, false, false, func(ctx context.Context, c contract.Call) (contract.ToolResult, error) {
+			if err := tool.Validate(schema, c.Arguments); err != nil {
+				return contract.ToolResult{Text: err.Error(), Error: true}, nil
+			}
+			if err := e.spec.Reply(c.Arguments); err != nil {
+				return contract.ToolResult{Text: err.Error(), Error: true}, nil
+			}
+			return contract.ToolResult{Text: "replied"}, nil
+		})
+	}
 	add("current_time", "返回当前北京时间（Asia/Shanghai）及带 +08:00 时区的标准时间。", tool.Object(map[string]any{}), true, false, func(ctx context.Context, c contract.Call) (contract.ToolResult, error) {
 		return jsonTool(map[string]string{"timezone": "Asia/Shanghai", "time": time.Now().In(localtime.Beijing).Format(time.RFC3339), "display": localtime.Display(time.Now().Format(time.RFC3339))})
 	})
@@ -191,6 +206,7 @@ func (e *engine) registerTools(ctx context.Context) (func(), error) {
 		}
 		catalogs = append(catalogs, mcpCatalog{ID: server.ID, Status: "ready", Tools: len(loaded)})
 	}
+	e.applyToolAllowlist()
 	if err := e.recordToolCatalog(catalogs); err != nil {
 		cleanup()
 		return nil, err
@@ -198,6 +214,24 @@ func (e *engine) registerTools(ctx context.Context) (func(), error) {
 
 	return cleanup, nil
 }
+
+// applyToolAllowlist narrows a delegated agent to the tools its parent allowed.
+// reply is the structured-result channel and is never filtered away.
+func (e *engine) applyToolAllowlist() {
+	if len(e.spec.ToolAllowlist) == 0 {
+		return
+	}
+	allowed := make(map[string]bool, len(e.spec.ToolAllowlist))
+	for _, name := range e.spec.ToolAllowlist {
+		allowed[strings.TrimSpace(name)] = true
+	}
+	for name := range e.tools {
+		if name != "reply" && !allowed[name] {
+			delete(e.tools, name)
+		}
+	}
+}
+
 func (e *engine) execute(ctx context.Context, call contract.Call) (contract.ToolResult, error) {
 	t, ok := e.tools[call.Name]
 	if !ok {
