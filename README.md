@@ -6,6 +6,8 @@
 
 <p align="center">
   面向 Android 应用与后端 API 的本地安全审查工作台
+  基于baiz工作台二开
+  仓库链接：https://github.com/Seren0721/Biaz.git
 </p>
 
 <p align="center">
