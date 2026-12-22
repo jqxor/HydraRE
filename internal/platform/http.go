@@ -1,13 +1,13 @@
 package platform
 
 import (
-	hostsys "hydrare/internal/host"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	hostsys "hydrare/internal/host"
 	"io"
 	"mime"
 	"net"
@@ -82,6 +82,8 @@ func NewHandlerWithIntegrations(store *Store, webDir, addr string, integrations 
 	store.registerDownloadSource(mux)
 	if integrations.Updater != nil {
 		integrations.Updater.RegisterRoutes(mux)
+	} else {
+		RegisterUpdateUnavailable(mux)
 	}
 	if integrations.Runtime != nil {
 		integrations.Runtime.devices = integrations.Devices

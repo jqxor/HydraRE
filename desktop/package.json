@@ -1,0 +1,67 @@
+{
+  "name": "hydrare-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HydraRe desktop shell: Electron window around the Go workbench sidecar",
+  "main": "main.js",
+  "author": "HydraRe",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "start": "node scripts/start.js",
+    "build:sidecar": "go build -trimpath -o ../bin/hydrare.exe ../cmd/hydrare",
+    "dist": "npm run build:sidecar && electron-builder --win nsis portable",
+    "pack": "npm run build:sidecar && electron-builder --win --dir"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.hydrare.desktop",
+    "productName": "HydraRe",
+    "asar": true,
+    "electronDist": "node_modules/electron/dist",
+    "files": [
+      "main.js",
+      "preload.js",
+      "assets/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../bin/hydrare.exe",
+        "to": "hydrare.exe"
+      },
+      {
+        "from": "../web/dist",
+        "to": "web"
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "icon": "assets/hydrare.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "HydraRe",
+      "artifactName": "HydraRe-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "HydraRe-Portable-${version}.${ext}"
+    }
+  }
+}

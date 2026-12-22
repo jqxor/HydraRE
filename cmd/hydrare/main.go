@@ -1,11 +1,11 @@
 package main
 
 import (
-	"hydrare/internal/appidentity"
 	"context"
 	"errors"
 	"flag"
 	"fmt"
+	"hydrare/internal/appidentity"
 	"log"
 	"net"
 	"net/http"
@@ -62,6 +62,8 @@ func run() error {
 	adbBinary := flag.String("adb-bin", env("HYDRARE_ADB_BIN", ""), "ADB executable, discovered from PATH/SDK by default")
 	emulatorBinary := flag.String("emulator-bin", env("HYDRARE_EMULATOR_BIN", ""), "Android emulator executable, discovered from PATH/SDK by default")
 	openBrowser := flag.Bool("open", false, "open the local workbench in the default browser")
+	desktopToken := flag.String("desktop-token", env("HYDRARE_DESKTOP_TOKEN", ""), "desktop shell API token; protects /api when embedded in Electron")
+	desktopMode := flag.Bool("desktop", false, "desktop shell mode; disables the browser updater")
 	sdkRoot := flag.String("android-sdk-root", env("HYDRARE_ANDROID_SDK_ROOT", ""), "Android SDK root for emulator installation and management")
 	flag.Parse()
 	cwd, e := os.Getwd()
@@ -113,16 +115,20 @@ func run() error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	updater := platform.NewUpdater(store, platform.UpdateConfig{
-		AppRoot:    paths.Root,
-		Executable: executable,
-		Args:       relaunchArgs(os.Args[1:]),
-		OnRestart:  stop,
-	})
+	var updater *platform.Updater
+	if !*desktopMode {
+		updater = platform.NewUpdater(store, platform.UpdateConfig{
+			AppRoot:    paths.Root,
+			Executable: executable,
+			Args:       relaunchArgs(os.Args[1:]),
+			OnRestart:  stop,
+		})
+	}
 	handler, e := platform.NewHandlerWithIntegrations(store, *webDir, *addr, platform.Integrations{Devices: devices, AppStore: appStore, Runtime: runtime, Updater: updater})
 	if e != nil {
 		return e
 	}
+	handler = platform.DesktopTokenHandler(handler, *desktopToken)
 	runtimeDone := make(chan struct{})
 	go func() { defer close(runtimeDone); runtime.Run(ctx) }()
 	schedulerDone := make(chan struct{})
