@@ -63,6 +63,8 @@ type Spec struct {
 	MaxChildren int
 	// DelegationTokens caps the tokens shared by a task and its children.
 	DelegationTokens int64
+	// Events receives the normalized lifecycle stream; nil disables it.
+	Events func(Event)
 }
 type MessageObservation struct {
 	ThreadID, TurnID, ItemID, Text string

@@ -214,6 +214,8 @@ func run(ctx context.Context, s Spec, cb Callbacks, g *team) (output string, err
 	}
 	e := &engine{spec: s, cb: cb, store: db, state: state, team: g, tools: map[string]runtimeTool{}}
 	e.touch()
+	e.emitEvent(EventAgentStart, "", "", "running", nil)
+	defer func() { e.emitEvent(EventAgentEnd, "", "", e.state.Phase, nil) }()
 	idleTimeout := s.IdleTimeout
 	if idleTimeout <= 0 {
 		idleTimeout = 15 * time.Minute
@@ -293,6 +295,7 @@ func run(ctx context.Context, s Spec, cb Callbacks, g *team) (output string, err
 		if err = db.Consume(&e.state); err != nil {
 			return "", err
 		}
+		e.emitEvent(EventTurnStart, "", "", "running", nil)
 		relations, relationErr := e.relationContext(ctx)
 		if relationErr != nil {
 			return "", relationErr
@@ -391,6 +394,7 @@ func run(ctx context.Context, s Spec, cb Callbacks, g *team) (output string, err
 			return "", err
 		}
 		messageID := contract.ID("message")
+		e.emitEvent(EventMessageStart, messageID, "", "running", nil)
 		var pendingDelta strings.Builder
 		var lastDeltaCommit time.Time
 		flushDelta := func() error {
@@ -480,6 +484,7 @@ func run(ctx context.Context, s Spec, cb Callbacks, g *team) (output string, err
 		e.team.budget.addUsage(response.Usage)
 
 		e.state.Messages = append(e.state.Messages, contract.Message{Role: "assistant", Text: response.Text, Calls: response.Calls, Native: response.Native})
+		e.emitEvent(EventMessageEnd, messageID, "", "completed", map[string]any{"text": response.Text, "calls": len(response.Calls)})
 		e.state.Pending = response.Calls
 		if err = db.Commit(&e.state, "model.response", response); err != nil {
 			return "", err
@@ -522,6 +527,7 @@ func run(ctx context.Context, s Spec, cb Callbacks, g *team) (output string, err
 				}
 				return "", err
 			}
+			e.emitEvent(EventTurnEnd, "", "", "completed", nil)
 			if cb.Event != nil {
 				err = cb.Event("agentMessage", response.Text)
 			}
@@ -549,6 +555,7 @@ func run(ctx context.Context, s Spec, cb Callbacks, g *team) (output string, err
 		if err = e.phase("aggregating"); err != nil {
 			return "", err
 		}
+		e.emitEvent(EventTurnEnd, "", "", "completed", nil)
 		if err = e.phase("building_context"); err != nil {
 			return "", err
 		}

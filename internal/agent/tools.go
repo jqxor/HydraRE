@@ -300,6 +300,7 @@ func (e *engine) execute(ctx context.Context, call contract.Call) (contract.Tool
 	if err = e.store.Commit(&e.state, "tool.started", call); err != nil {
 		return contract.ToolResult{}, err
 	}
+	e.emitEvent(EventToolExecutionStart, call.ID, call.Name, "running", nil)
 	if e.cb.Operation != nil {
 		if err = e.cb.Operation(OperationObservation{ID: call.ID, ThreadID: e.state.ID, Type: "dynamicToolCall", Phase: "started", Status: "running", Tool: call.Name, Server: e.toolSources[call.Name].Server, Arguments: call.Arguments, CWD: e.spec.Workspace}); err != nil {
 			return contract.ToolResult{}, err
@@ -323,11 +324,12 @@ func (e *engine) execute(ctx context.Context, call contract.Call) (contract.Tool
 		result.Text = result.Text[:32<<10] + "\n[完整工具输出: " + path + "]"
 		result.Content = nil
 	}
+	status := "completed"
+	if result.Error {
+		status = "failed"
+	}
+	e.emitEvent(EventToolExecutionEnd, call.ID, call.Name, status, map[string]any{"error": result.Error})
 	if e.cb.Operation != nil {
-		status := "completed"
-		if result.Error {
-			status = "failed"
-		}
 		if err = e.cb.Operation(OperationObservation{ID: call.ID, ThreadID: e.state.ID, Type: "dynamicToolCall", Phase: "completed", Status: status, Tool: call.Name, Server: e.toolSources[call.Name].Server, Arguments: call.Arguments, CWD: e.spec.Workspace}); err != nil {
 			return contract.ToolResult{}, err
 		}
