@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"baiz/internal/device"
-	"baiz/internal/host"
+	"hydrare/internal/device"
+	"hydrare/internal/host"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/localtime"
+	"hydrare/internal/localtime"
 )
 
 type taskHTTPSPreflight struct {
@@ -54,7 +54,7 @@ func (d *runtimeDevice) reuseTaskPreflight(fingerprint string) (bool, error) {
 	if cached.State.Trust != "verified" && cached.State.Trust != "manual_declared" {
 		return false, nil
 	}
-	// Manually configured trust can disappear outside Baiz (for example after a
+	// Manually configured trust can disappear outside HydraRe (for example after a
 	// reboot of a hand-configured device), so confirm it again rather than
 	// reporting a trust state that no longer exists.
 	if cached.State.Trust == "verified" && cached.State.Certificate == "manual_required" {
@@ -334,7 +334,7 @@ func (rt *RuntimeIntegration) TaskPreflight(parent context.Context, taskID strin
 					if t.HTTPSMode == "opaque" || env.Config.HTTPSMode == "opaque" {
 						proxyStatus = "warning"
 					}
-					add("proxy", "系统全局代理冲突", proxyStatus, fmt.Sprintf("检测到设备存在残留系统全局代理（%s），会与 Baiz 托管 VPN 抓包冲突导致 App 断网；请先执行 adb -s %s shell settings put global http_proxy :0 清除后再启动", residualProxy, report.Serial))
+					add("proxy", "系统全局代理冲突", proxyStatus, fmt.Sprintf("检测到设备存在残留系统全局代理（%s），会与 HydraRe 托管 VPN 抓包冲突导致 App 断网；请先执行 adb -s %s shell settings put global http_proxy :0 清除后再启动", residualProxy, report.Serial))
 				}
 				if t.HTTPSMode == "opaque" || env.Config.HTTPSMode == "opaque" {
 					add("capture", "抓包与证书环境", "ready", "当前设为仅记录 TLS 密文模式，无需挂载系统 CA")

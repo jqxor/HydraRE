@@ -24,8 +24,8 @@ func TestResearchMetadataAndReadOnlyEvaluationForwarding(t *testing.T) {
 		io.WriteString(w, `{"simulated":true,"deliverable":false}`)
 	}))
 	defer server.Close()
-	t.Setenv("BAIZ2_INTEL_URL", server.URL)
-	t.Setenv("BAIZ2_INTEL_TOKEN", "synthetic")
+	t.Setenv("HYDRARE_INTEL_URL", server.URL)
+	t.Setenv("HYDRARE_INTEL_TOKEN", "synthetic")
 	input := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"intel_add","arguments":{"type":"note","value":"legal ability","details":{"discovery_location":"Api.java:42","purpose":"HTTP client","value_level":"medium"},"research":{"kind":"weak_signal","truth":"unknown","source_severity":"P4","facts":[]}}}}` + "\n" + `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"intel_evaluate","arguments":{"conversion_ids":["rule-a","rule-b"],"project_id":"cannot-override"}}}`
 	var out bytes.Buffer
 	if err := Serve(strings.NewReader(input), &out); err != nil {

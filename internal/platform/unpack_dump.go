@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/device"
-	"baiz/internal/host"
+	"hydrare/internal/device"
+	"hydrare/internal/host"
 )
 
 const (
@@ -277,7 +277,7 @@ func (b *unpackCappedBuffer) Write(p []byte) (int, error) {
 }
 
 func unpackADBPath() (string, error) {
-	if binary := os.Getenv("BAIZ_ADB_BIN"); binary != "" && host.Executable(binary) {
+	if binary := os.Getenv("HYDRARE_ADB_BIN"); binary != "" && host.Executable(binary) {
 		return binary, nil
 	}
 	if binary, err := exec.LookPath("adb"); err == nil {

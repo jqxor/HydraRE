@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 func auditQuery(t *testing.T, s *Store, q operationAuditQuery) OperationAuditState {
@@ -64,7 +64,7 @@ func TestOperationAuditPreservesNestedOriginalValuesAndDoesNotLogPolls(t *testin
 	})
 	h := s.auditHTTP(next)
 	response := call(h, "POST", "/api/runtime/config/providers/example?api_key=synthetic-query-secret", `{"name":"safe","token":"synthetic-top-secret","env":{"KEY":"synthetic-env-secret"},"nested":{"password":"synthetic-password"},"items":[{"value":"synthetic-intel-secret"}]}`)
-	if response.Code != 200 || response.Header().Get("X-Baiz-Audit-ID") == "" {
+	if response.Code != 200 || response.Header().Get("X-HydraRe-Audit-ID") == "" {
 		t.Fatal(response.Code)
 	}
 	out := auditQuery(t, s, operationAuditQuery{})
@@ -100,7 +100,7 @@ func TestOperationAuditAuthenticatesAIToolIdentity(t *testing.T) {
 		r.RemoteAddr = "127.0.0.1:4567"
 		r.Header.Set("Content-Type", "application/json")
 		r.Header.Set("Authorization", "Bearer "+credential)
-		r.Header.Set("X-Baiz-Actor", "ai")
+		r.Header.Set("X-HydraRe-Actor", "ai")
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, r)
 		return w

@@ -1,7 +1,7 @@
 package mcplaunch
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"context"
 	"os"
 	"os/exec"

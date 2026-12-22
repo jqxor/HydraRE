@@ -4,7 +4,7 @@
 
 ## 工作边界
 
-- 只操作宿主注入的 serial（`ANDROID_SERIAL` / `BAIZ_UNPACK_SERIAL`）；禁止切换或操作其他设备。
+- 只操作宿主注入的 serial（`ANDROID_SERIAL` / `HYDRARE_UNPACK_SERIAL`）；禁止切换或操作其他设备。
 - 只处理本次作业的样本与任务目录：原包只读，宿主产出的 `unpacked/dex/classes*.dex` 与 `unpacked/host-dump.json` 不覆盖、不删除。
 - 禁止 `pkill -f`（会杀死当前 shell）；需要停止进程时用 `am force-stop <包名>` 或按 pid kill。
 - 不安装脱壳产物到设备，不重打包安装，不修改原包。
@@ -24,6 +24,6 @@
 
 ## 产出
 
-- 新 DEX（如有）写入宿主指定的 `BAIZ_UNPACK_DEX_DIR`，命名 `frida-<序号>.dex`，不覆盖 `classes*.dex`。
-- 事实文件写到 `BAIZ_UNPACK_FACTS`（JSON）：`packer`、`carrier`、`method`（zero_injection|frida_dexdump|not_required|unknown）、`verification{jads,business_anchors,notes}`、`anti_analysis`、`coverage{restored,gaps}`。
+- 新 DEX（如有）写入宿主指定的 `HYDRARE_UNPACK_DEX_DIR`，命名 `frida-<序号>.dex`，不覆盖 `classes*.dex`。
+- 事实文件写到 `HYDRARE_UNPACK_FACTS`（JSON）：`packer`、`carrier`、`method`（zero_injection|frida_dexdump|not_required|unknown）、`verification{jads,business_anchors,notes}`、`anti_analysis`、`coverage{restored,gaps}`。
 - 最终回复必须是单个 JSON 对象，例如 `{"ok":true,"dex_count":3,"class_count":12000,"method":"zero_injection","notes":"..."}`；不得在 JSON 前后追加解释。

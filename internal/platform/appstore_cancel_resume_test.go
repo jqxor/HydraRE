@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/appstore"
+	"hydrare/internal/appstore"
 )
 
 func TestAppStoreRetryWaitsUntilCancelledWriterExits(t *testing.T) {

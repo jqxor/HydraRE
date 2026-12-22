@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/agent"
-	"baiz/internal/traffic"
+	"hydrare/internal/agent"
+	"hydrare/internal/traffic"
 )
 
 func TestFinalMessageAckDoesNotDiscardContractJSONFromSameRun(t *testing.T) {
@@ -102,7 +102,7 @@ func TestMissingTrafficCopyCanBeRecoveredFromDatabaseWithoutNewRequests(t *testi
 	if err := s.transaction(func(tx *sql.Tx) error { return save(tx, "traffic_capture", capture.ID, capture) }); err != nil {
 		t.Fatal(err)
 	}
-	x := traffic.Exchange{ID: "flow-copy", URL: "https://api.baiz.test/readonly", State: "completed", StartedAt: now(), Request: traffic.Message{Body: []byte("original-request")}, Response: traffic.Message{Body: []byte("original-response")}}
+	x := traffic.Exchange{ID: "flow-copy", URL: "https://api.hydrare.test/readonly", State: "completed", StartedAt: now(), Request: traffic.Message{Body: []byte("original-request")}, Response: traffic.Message{Body: []byte("original-response")}}
 	if err := s.saveTraffic(capture, x); err != nil {
 		t.Fatal(err)
 	}

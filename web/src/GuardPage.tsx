@@ -56,7 +56,7 @@ const stamp = (value: string) => {
 const categoryName = (entry: GuardAuditEntry) => categoryNames[entry.category || ''] || entry.category || categoryNames[entry.kind] || entry.kind || '审批请求'
 
 function Heading({ action }: { action: ReactNode }) {
-  return <div className="page-heading"><div><div className="eyebrow">GUARD AUDIT</div><h1>护栏审计</h1><p>查看 BaizAgent 执行过程中被拦截、AI 复核或放行的命令与审批请求。</p></div><div className="page-actions">{action}</div></div>
+  return <div className="page-heading"><div><div className="eyebrow">GUARD AUDIT</div><h1>护栏审计</h1><p>查看 HydraReAgent 执行过程中被拦截、AI 复核或放行的命令与审批请求。</p></div><div className="page-actions">{action}</div></div>
 }
 function Section({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return <section className="panel"><div className="panel-heading"><div><h2>{title}</h2><p>{subtitle}</p></div></div>{children}</section>
@@ -106,7 +106,7 @@ export default function GuardPage({ projects, onOpenTask }: { projects: Project[
 
   return <>
     <Heading action={<button className="button" disabled={refreshing} onClick={() => void load(true)}><Icon name="refresh" size={17}/> 刷新记录</button>}/>
-    <div className="integration-capability"><Icon name="shield"/><div><strong>护栏只在 BaizAgent 执行模式下产生审批记录</strong><p>模拟执行不会触发审批。记录的是升级到平台的命令、文件修改与权限请求，凭证和令牌按原值保留。审计明细另存于宿主 work/guard 目录，页面只读。</p></div><span className="type-tag">只读</span></div>
+    <div className="integration-capability"><Icon name="shield"/><div><strong>护栏只在 HydraReAgent 执行模式下产生审批记录</strong><p>模拟执行不会触发审批。记录的是升级到平台的命令、文件修改与权限请求，凭证和令牌按原值保留。审计明细另存于宿主 work/guard 目录，页面只读。</p></div><span className="type-tag">只读</span></div>
 
     <div className="stats-grid">
       <article className="stat-card"><div className="stat-top"><span>审批与拦截请求</span><span className="stat-icon amber"><Icon name="shield" size={17}/></span></div><strong className="stat-number">{String(data.requests).padStart(2, '0')}</strong><p>当前筛选范围的全部记录</p></article>
@@ -145,7 +145,7 @@ export default function GuardPage({ projects, onOpenTask }: { projects: Project[
         {(entry.command_sha256||entry.scripts?.length)&&<details className="guard-reason"><summary>审查覆盖与文件指纹{entry.review_count?` · ${entry.review_count} 次 AI 复核`:''}</summary>{entry.command_sha256&&<p>命令 SHA-256：<code>{entry.command_sha256}</code>{entry.command_truncated?' · 页面仅显示命令摘要':''}</p>}{entry.scripts?.map(script=><div key={script.path}><strong>{script.path}</strong><p>{script.allowed?'允许':'拦截'} · {script.reviewed?'已请求 AI 复核':'规则判定'} · {script.bytes} bytes</p><code>{script.sha256}</code>{script.judge_reason&&<p>{script.judge_reason}</p>}</div>)}</details>}
 
         <div className="guard-entry-footer"><button className="inline-link" onClick={() => onOpenTask(entry.project_id, entry.task_id)}><Icon name="link" size={14}/>查看任务</button><span className="tiny muted">队列 {entry.queue_id}{entry.run_id ? ` · 运行 ${entry.run_id}` : ''}</span></div>
-      </article>)}</div> : <div className="empty"><div className="empty-icon"><Icon name="shield" size={27}/></div><h3>{data.requests ? '当前筛选没有匹配记录' : '还没有护栏审批记录'}</h3><p>{data.requests ? '切换项目或结果筛选查看其他记录。' : '使用 BaizAgent 模式运行任务后，升级到平台的命令、文件修改和权限请求会记录在这里；模拟执行不会产生记录。'}</p></div>}
+      </article>)}</div> : <div className="empty"><div className="empty-icon"><Icon name="shield" size={27}/></div><h3>{data.requests ? '当前筛选没有匹配记录' : '还没有护栏审批记录'}</h3><p>{data.requests ? '切换项目或结果筛选查看其他记录。' : '使用 HydraReAgent 模式运行任务后，升级到平台的命令、文件修改和权限请求会记录在这里；模拟执行不会产生记录。'}</p></div>}
     </Section>
   </>
 }

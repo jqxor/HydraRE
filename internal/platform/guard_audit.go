@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"baiz/internal/guard"
-	"baiz/internal/localtime"
+	"hydrare/internal/guard"
+	"hydrare/internal/localtime"
 	"bufio"
 	"database/sql"
 	"encoding/json"

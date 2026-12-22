@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 func TestAgentReportFileRoundTripWithoutEmbeddingBodyInTask(t *testing.T) {
@@ -79,7 +79,7 @@ func TestInvalidReportReferencesDoNotDiscardAnalysisOrReadSecrets(t *testing.T) 
 	workspaceWrite(root, "artifacts/oversized.md", []byte(strings.Repeat("x", maxReportBytes+1)))
 	secrets := newSecretSet()
 	secrets.add("synthetic-platform-secret")
-	for _, path := range []string{outside, "artifacts/../.baiz-agent/config.md", "artifacts/link.md", "artifacts/oversized.md"} {
+	for _, path := range []string{outside, "artifacts/../.hydrare-agent/config.md", "artifacts/link.md", "artifacts/oversized.md"} {
 		rt.publishRunReports(task, "backend", "run", root, []agentReportFile{{Path: path}}, secrets, false)
 	}
 	after, _ := s.Task(task.ID)

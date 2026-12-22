@@ -78,7 +78,7 @@ func TestSavedProviderAndTwoProjectTasksSurviveReopen(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"a", "b"} {
-		if _, err = s.CreateTaskWithOptions(p.ID, name, "backend", "https://api.baiz.test/read", "只读", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "persist"}}); err != nil {
+		if _, err = s.CreateTaskWithOptions(p.ID, name, "backend", "https://api.hydrare.test/read", "只读", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "persist"}}); err != nil {
 			t.Fatal(err)
 		}
 	}

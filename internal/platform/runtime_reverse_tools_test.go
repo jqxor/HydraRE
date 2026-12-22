@@ -21,7 +21,7 @@ func reverseArchiveFixture(t *testing.T, rt *RuntimeIntegration, sample Sample) 
 	t.Helper()
 	var buffer bytes.Buffer
 	archive := zip.NewWriter(&buffer)
-	for _, entry := range []struct{ name, text string }{{"classes.dex", string(makeDEXFixture("example.First"))}, {"classes2.dex", string(makeDEXFixture("example.Second"))}, {"lib/arm64-v8a/libfixture.so", "BAIZ2_NATIVE_FIXTURE_MARKER"}} {
+	for _, entry := range []struct{ name, text string }{{"classes.dex", string(makeDEXFixture("example.First"))}, {"classes2.dex", string(makeDEXFixture("example.Second"))}, {"lib/arm64-v8a/libfixture.so", "HYDRARE_NATIVE_FIXTURE_MARKER"}} {
 		file, err := archive.Create(entry.name)
 		if err != nil {
 			t.Fatal(err)
@@ -104,7 +104,7 @@ func TestOfflineReverseProfilesShareQueueDeduplicateAndKeepArtifacts(t *testing.
 		t.Fatal("wrong DEX extraction", string(dex))
 	}
 	native, _ := os.ReadFile(filepath.Join(task.WorkDirectory, jobs[6].Output, "input.so"))
-	if string(native) != "BAIZ2_NATIVE_FIXTURE_MARKER" {
+	if string(native) != "HYDRARE_NATIVE_FIXTURE_MARKER" {
 		t.Fatal(string(native))
 	}
 }

@@ -1,7 +1,7 @@
 package platform
 
 import (
-	hostsys "baiz/internal/host"
+	hostsys "hydrare/internal/host"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -65,7 +65,7 @@ func NewHandlerWithIntegrations(store *Store, webDir, addr string, integrations 
 		if integrations.Runtime != nil {
 			mode = "native"
 		}
-		reply(w, 200, map[string]string{"status": "ok", "mode": mode, "application": "baiz", "version": AppVersion, "data_id": hostsys.DataIdentity(store.Root)})
+		reply(w, 200, map[string]string{"status": "ok", "mode": mode, "application": "hydrare", "version": AppVersion, "data_id": hostsys.DataIdentity(store.Root)})
 	})
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) {
 		v, e := store.StateFor(r.URL.Query().Get("project_id"), r.URL.Query().Get("task_id"))
@@ -290,7 +290,7 @@ func NewHandlerWithIntegrations(store *Store, webDir, addr string, integrations 
 
 func integrationUnavailable(name string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		reply(w, http.StatusServiceUnavailable, map[string]string{"error": name + "集成未启用，请通过 Baiz 主服务启动"})
+		reply(w, http.StatusServiceUnavailable, map[string]string{"error": name + "集成未启用，请通过 HydraRe 主服务启动"})
 	}
 }
 
@@ -365,7 +365,7 @@ func (h *HTTP) report(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
-	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": "baiz-" + t.ID + ".md"}))
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": "hydrare-" + t.ID + ".md"}))
 	io.WriteString(w, report)
 }
 func (h *HTTP) upload(w http.ResponseWriter, r *http.Request) {

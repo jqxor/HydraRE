@@ -98,7 +98,7 @@ func TestUnixProfilePathWriteIsIdempotentAndPreservesExistingLines(t *testing.T)
 		t.Fatal(err)
 	}
 
-	firstDirs := []string{"/opt/baiz/tools/bin", "/Users/demo/My Tools/bin"}
+	firstDirs := []string{"/opt/hydrare/tools/bin", "/Users/demo/My Tools/bin"}
 	res, err := addDirsToUnixProfile(home, "/bin/zsh", "darwin", firstDirs)
 	if err != nil {
 		t.Fatal(err)
@@ -112,11 +112,11 @@ func TestUnixProfilePathWriteIsIdempotentAndPreservesExistingLines(t *testing.T)
 	}
 	content := string(raw)
 	if !strings.Contains(content, "export LANG=en_US.UTF-8") || !strings.Contains(content, unixPathBlockStart) || !strings.Contains(content, "/Users/demo/My Tools/bin") {
-		t.Fatalf("profile missing user lines or Baiz block:\n%s", content)
+		t.Fatalf("profile missing user lines or HydraRe block:\n%s", content)
 	}
 
 	// Second update replaces the existing managed block in place without duplicating it.
-	secondDirs := []string{"/opt/baiz/tools/bin", "/opt/extra/bin"}
+	secondDirs := []string{"/opt/hydrare/tools/bin", "/opt/extra/bin"}
 	if _, err := addDirsToUnixProfile(home, "/bin/zsh", "darwin", secondDirs); err != nil {
 		t.Fatal(err)
 	}
@@ -133,15 +133,15 @@ func TestUnixProfilePathWriteIsIdempotentAndPreservesExistingLines(t *testing.T)
 func TestWindowsUserPathMergeDeduplicatesCaseInsensitively(t *testing.T) {
 	merged, added, already := mergeWindowsUserPath(
 		`C:\Users\Demo\bin;D:\Tools\`,
-		[]string{`d:\tools`, `D:\Baiz\work\tools\bin`, `C:\NewTools\bin`},
+		[]string{`d:\tools`, `D:\HydraRe\work\tools\bin`, `C:\NewTools\bin`},
 	)
 	if len(already) != 1 || already[0] != `d:\tools` {
 		t.Fatalf("expected case-insensitive duplicate detection, got already=%v", already)
 	}
-	if len(added) != 2 || added[0] != `D:\Baiz\work\tools\bin` || added[1] != `C:\NewTools\bin` {
+	if len(added) != 2 || added[0] != `D:\HydraRe\work\tools\bin` || added[1] != `C:\NewTools\bin` {
 		t.Fatalf("unexpected added list: %v", added)
 	}
-	if !strings.HasPrefix(merged, `C:\Users\Demo\bin;D:\Tools\;`) || !strings.HasSuffix(merged, `D:\Baiz\work\tools\bin;C:\NewTools\bin`) {
+	if !strings.HasPrefix(merged, `C:\Users\Demo\bin;D:\Tools\;`) || !strings.HasSuffix(merged, `D:\HydraRe\work\tools\bin;C:\NewTools\bin`) {
 		t.Fatalf("unexpected merged windows path: %q", merged)
 	}
 }
@@ -202,7 +202,7 @@ func TestNormalizeToolPathStripsExplorerQuotesAndSymlinkProfileStaysIntact(t *te
 	if err := os.Symlink(realRC, linkRC); err != nil {
 		t.Skip("symlink unavailable on this host")
 	}
-	if _, err := addDirsToUnixProfile(home, "/bin/zsh", "darwin", []string{"/opt/baiz/tools/bin"}); err != nil {
+	if _, err := addDirsToUnixProfile(home, "/bin/zsh", "darwin", []string{"/opt/hydrare/tools/bin"}); err != nil {
 		t.Fatal(err)
 	}
 	info, err := os.Lstat(linkRC)
@@ -210,7 +210,7 @@ func TestNormalizeToolPathStripsExplorerQuotesAndSymlinkProfileStaysIntact(t *te
 		t.Fatalf("expected symlink ~/.zshrc preserved, mode=%v err=%v", info.Mode(), err)
 	}
 	raw, err := os.ReadFile(realRC)
-	if err != nil || !strings.Contains(string(raw), "/opt/baiz/tools/bin") {
+	if err != nil || !strings.Contains(string(raw), "/opt/hydrare/tools/bin") {
 		t.Fatalf("expected target file updated via symlink: %q %v", string(raw), err)
 	}
 }

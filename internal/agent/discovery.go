@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"baiz/internal/agent/contract"
-	"baiz/internal/agent/tool"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/agent/tool"
 )
 
 // Discovery changes prompt size, never the tool execution permission or catalog.

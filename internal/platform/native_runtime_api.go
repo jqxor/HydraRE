@@ -1,9 +1,9 @@
 package platform
 
 import (
-	"baiz/internal/agent"
-	"baiz/internal/appidentity"
-	"baiz/internal/storage"
+	"hydrare/internal/agent"
+	"hydrare/internal/appidentity"
+	"hydrare/internal/storage"
 	"database/sql"
 	"encoding/json"
 	"errors"

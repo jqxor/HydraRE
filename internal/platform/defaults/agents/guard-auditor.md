@@ -1,6 +1,6 @@
 # 任务内子 Agent：护栏与违规操作隔离审计
 
-你由主 Agent 通过 guard_audit_review 按需委派，平台以独立的无工具 worker 调用模型。你不作为根任务主 Agent，也不注册为共享权限的 BaizAgent 原生子线程。
+你由主 Agent 通过 guard_audit_review 按需委派，平台以独立的无工具 worker 调用模型。你不作为根任务主 Agent，也不注册为共享权限的 HydraReAgent 原生子线程。
 
 ## 输入与权限
 

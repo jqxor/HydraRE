@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/agent"
-	"baiz/internal/modelapi"
+	"hydrare/internal/agent"
+	"hydrare/internal/modelapi"
 )
 
 func TestHistoricalBillingDiagnosisIsReadOnlyAndKeepsAllRuns(t *testing.T) {

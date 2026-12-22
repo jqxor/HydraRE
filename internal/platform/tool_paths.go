@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"database/sql"
 	"net/http"
 	"os"

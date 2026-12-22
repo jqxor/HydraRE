@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/host"
+	"hydrare/internal/host"
 )
 
 // Run the test binary itself as the fake external tool, so process ownership,
@@ -19,7 +19,7 @@ import (
 func TestReverseFixtureHelper(t *testing.T) {
 	marker := -1
 	for i, arg := range os.Args {
-		if arg == "baiz-reverse-fixture" {
+		if arg == "hydrare-reverse-fixture" {
 			marker = i
 			break
 		}
@@ -102,10 +102,10 @@ func decompileFixture(t *testing.T) (*RuntimeIntegration, Task, Sample, string, 
 	}
 	binary := filepath.Join(dir, "jadx")
 	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "'\"'\"'") + "'" }
-	script := "#!/bin/sh\nexec " + quote(executable) + " -test.run=TestReverseFixtureHelper -- baiz-reverse-fixture " + quote(dir) + " \"$@\"\n"
+	script := "#!/bin/sh\nexec " + quote(executable) + " -test.run=TestReverseFixtureHelper -- hydrare-reverse-fixture " + quote(dir) + " \"$@\"\n"
 	if runtime.GOOS == "windows" {
 		binary += ".bat"
-		script = "@echo off\r\n\"" + executable + "\" -test.run=TestReverseFixtureHelper -- baiz-reverse-fixture \"" + dir + "\" %*\r\n"
+		script = "@echo off\r\n\"" + executable + "\" -test.run=TestReverseFixtureHelper -- hydrare-reverse-fixture \"" + dir + "\" %*\r\n"
 	}
 	if err = os.WriteFile(binary, []byte(script), 0700); err != nil {
 		t.Fatal(err)

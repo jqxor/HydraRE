@@ -1,15 +1,15 @@
 package agent
 
 import (
-	agentcontext "baiz/internal/agent/context"
-	"baiz/internal/agent/contract"
-	"baiz/internal/agent/lifecycle"
-	"baiz/internal/agent/scheduler"
-	"baiz/internal/agent/session"
-	"baiz/internal/agent/turn"
-	"baiz/internal/appidentity"
-	"baiz/internal/modelapi"
-	"baiz/internal/storage"
+	agentcontext "hydrare/internal/agent/context"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/agent/lifecycle"
+	"hydrare/internal/agent/scheduler"
+	"hydrare/internal/agent/session"
+	"hydrare/internal/agent/turn"
+	"hydrare/internal/appidentity"
+	"hydrare/internal/modelapi"
+	"hydrare/internal/storage"
 	"context"
 	"database/sql"
 	"errors"
@@ -22,7 +22,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"baiz/internal/localtime"
+	"hydrare/internal/localtime"
 )
 
 type child struct {

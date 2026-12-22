@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"baiz/internal/host"
+	"hydrare/internal/host"
 )
 
 // sdkBinaryName strips a platform executable suffix so fixtures can compare

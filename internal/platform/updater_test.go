@@ -20,6 +20,8 @@ import (
 	"time"
 )
 
+const updateTestRepo = "example/hydrare"
+
 func buildTestReleaseArchive(t *testing.T, assetName string, files map[string]string) ([]byte, string) {
 	t.Helper()
 	var buf bytes.Buffer
@@ -94,11 +96,11 @@ func TestUpdaterVersionComparisonAndChecksumParsing(t *testing.T) {
 		t.Fatal("unexpected version comparison result")
 	}
 	sum := strings.Repeat("a", 64)
-	content := strings.Repeat("b", 64) + "  other.zip\n" + sum + " *baiz-darwin-arm64.tar.gz\n"
-	if got := parseChecksumLine(content, "baiz-darwin-arm64.tar.gz"); got != sum {
+	content := strings.Repeat("b", 64) + "  other.zip\n" + sum + " *hydrare-darwin-arm64.tar.gz\n"
+	if got := parseChecksumLine(content, "hydrare-darwin-arm64.tar.gz"); got != sum {
 		t.Fatalf("expected %s, got %q", sum, got)
 	}
-	if got := parseChecksumLine("invalid  baiz-darwin-arm64.tar.gz\n", "baiz-darwin-arm64.tar.gz"); got != "" {
+	if got := parseChecksumLine("invalid  hydrare-darwin-arm64.tar.gz\n", "hydrare-darwin-arm64.tar.gz"); got != "" {
 		t.Fatalf("expected invalid hash rejected, got %q", got)
 	}
 }
@@ -108,7 +110,7 @@ func TestUpdaterExtractTarGzSecurityAndRootStripping(t *testing.T) {
 	var badBuf bytes.Buffer
 	gw := gzip.NewWriter(&badBuf)
 	tw := tar.NewWriter(gw)
-	_ = tw.WriteHeader(&tar.Header{Name: "baiz-darwin-arm64/evil", Typeflag: tar.TypeSymlink, Linkname: "/etc/passwd"})
+	_ = tw.WriteHeader(&tar.Header{Name: "hydrare-darwin-arm64/evil", Typeflag: tar.TypeSymlink, Linkname: "/etc/passwd"})
 	_ = tw.Close()
 	_ = gw.Close()
 	badArchive := filepath.Join(t.TempDir(), "bad.tar.gz")
@@ -136,8 +138,8 @@ func TestUpdaterExtractTarGzSecurityAndRootStripping(t *testing.T) {
 	}
 
 	// Valid archive strips single root and drops work/.
-	raw, _ := buildTestReleaseArchive(t, "baiz-darwin-arm64.tar.gz", map[string]string{
-		"baiz":                "new-bin",
+	raw, _ := buildTestReleaseArchive(t, "hydrare-darwin-arm64.tar.gz", map[string]string{
+		"hydrare":                "new-bin",
 		"web/dist/index.html": "<html>new</html>",
 		"work/should-drop.db": "evil-overwrite",
 	})
@@ -157,15 +159,15 @@ func TestUpdaterExtractTarGzSecurityAndRootStripping(t *testing.T) {
 		t.Fatal(err)
 	}
 	joined := strings.Join(entries, ",")
-	if !strings.Contains(joined, "baiz") || !strings.Contains(joined, filepath.Join("web", "dist")) || strings.Contains(joined, "work") {
+	if !strings.Contains(joined, "hydrare") || !strings.Contains(joined, filepath.Join("web", "dist")) || strings.Contains(joined, "work") {
 		t.Fatalf("unexpected swap entries: %v", entries)
 	}
 }
 
 func TestUpdaterSwapPreservesWorkAndWebSiblingsAndRollsBack(t *testing.T) {
-	exeName := "baiz"
+	exeName := "hydrare"
 	if runtime.GOOS == "windows" {
-		exeName = "baiz.exe"
+		exeName = "hydrare.exe"
 	}
 	appRoot := makeFakeReleaseDir(t, exeName)
 	extracted := t.TempDir()
@@ -212,14 +214,15 @@ func TestUpdaterSwapPreservesWorkAndWebSiblingsAndRollsBack(t *testing.T) {
 }
 
 func TestUpdaterCheckAndApplyRespectSourceModeChecksumsAndRestart(t *testing.T) {
-	t.Setenv("BAIZ_GITHUB_MIRROR", "off")
+	t.Setenv("HYDRARE_GITHUB_MIRROR", "off")
+	t.Setenv("HYDRARE_UPDATE_REPO", updateTestRepo)
 	origVer := AppVersion
 	AppVersion = "v0.2.0"
 	t.Cleanup(func() { AppVersion = origVer })
 
-	exeName := "baiz"
+	exeName := "hydrare"
 	if runtime.GOOS == "windows" {
-		exeName = "baiz.exe"
+		exeName = "hydrare.exe"
 	}
 	assetName := expectedUpdateAssetName(runtime.GOOS, runtime.GOARCH)
 	archive, digest := buildTestReleaseArchive(t, assetName, map[string]string{
@@ -231,24 +234,24 @@ func TestUpdaterCheckAndApplyRespectSourceModeChecksumsAndRestart(t *testing.T) 
 	var serveBadChecksum atomic.Bool
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/repos/" + UpdateRepo + "/releases/latest":
+		case "/repos/" + updateTestRepo + "/releases/latest":
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"tag_name":     "v0.2.1",
-				"html_url":     serverURL + "/" + UpdateRepo + "/releases/tag/v0.2.1",
+				"html_url":     serverURL + "/" + updateTestRepo + "/releases/tag/v0.2.1",
 				"body":         "release notes",
 				"published_at": "2026-12-21T09:00:00Z",
 				"assets": []map[string]any{
-					{"name": assetName, "browser_download_url": serverURL + "/" + UpdateRepo + "/releases/download/v0.2.1/" + assetName, "size": len(archive)},
-					{"name": "checksums.txt", "browser_download_url": serverURL + "/" + UpdateRepo + "/releases/download/v0.2.1/checksums.txt", "size": 128},
+					{"name": assetName, "browser_download_url": serverURL + "/" + updateTestRepo + "/releases/download/v0.2.1/" + assetName, "size": len(archive)},
+					{"name": "checksums.txt", "browser_download_url": serverURL + "/" + updateTestRepo + "/releases/download/v0.2.1/checksums.txt", "size": 128},
 				},
 			})
-		case "/" + UpdateRepo + "/releases/download/v0.2.1/checksums.txt":
+		case "/" + updateTestRepo + "/releases/download/v0.2.1/checksums.txt":
 			hash := digest
 			if serveBadChecksum.Load() {
 				hash = strings.Repeat("0", 64)
 			}
 			_, _ = w.Write([]byte(hash + "  " + assetName + "\n"))
-		case "/" + UpdateRepo + "/releases/download/v0.2.1/" + assetName:
+		case "/" + updateTestRepo + "/releases/download/v0.2.1/" + assetName:
 			_, _ = w.Write(archive)
 		default:
 			http.NotFound(w, r)

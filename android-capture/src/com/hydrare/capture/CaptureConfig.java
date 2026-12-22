@@ -1,4 +1,4 @@
-package com.baiz.capture;
+package com.hydrare.capture;
 
 import org.json.JSONObject;
 

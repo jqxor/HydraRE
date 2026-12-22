@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"bufio"
 	"context"
 	"crypto/rand"
@@ -19,8 +19,8 @@ import (
 	"sync"
 	"time"
 
-	"baiz/internal/device"
-	"baiz/internal/traffic"
+	"hydrare/internal/device"
+	"hydrare/internal/traffic"
 )
 
 //go:embed defaults/network-observer.js
@@ -165,25 +165,25 @@ func (rt *RuntimeIntegration) restoreDevice(ctx context.Context, lab *device.Lab
 	}
 	// The protected activity stops only the matching token; no global VPN reset.
 	if j.Config != "" {
-		if _, e = lab.Command(ctx, "shell", "am", "start", "-n", "com.baiz.capture/.ConfigActivity", "--es", "action", "stop", "--es", "config", j.Config); e != nil {
+		if _, e = lab.Command(ctx, "shell", "am", "start", "-n", "com.hydrare.capture/.ConfigActivity", "--es", "action", "stop", "--es", "config", j.Config); e != nil {
 			return fmt.Errorf("停止专用采集通道失败，保留恢复日志")
 		}
 		stopped := false
 		deadline := time.Now().Add(8 * time.Second)
 		for time.Now().Before(deadline) {
-			out, err := lab.Command(ctx, "shell", "am", "broadcast", "-n", "com.baiz.capture/.ControlReceiver", "-a", "com.baiz.capture.STATUS", "--es", "session", j.RunID)
+			out, err := lab.Command(ctx, "shell", "am", "broadcast", "-n", "com.hydrare.capture/.ControlReceiver", "-a", "com.hydrare.capture.STATUS", "--es", "session", j.RunID)
 			if err != nil {
 				return fmt.Errorf("无法确认设备 VPN 已停止，保留恢复日志")
 			}
-			status := strings.ReplaceAll(string(out), "BAIZ2_", "BAIZ_")
-			if strings.Contains(status, "BAIZ_STOPPED") {
+			status := string(out)
+			if strings.Contains(status, "HYDRARE_STOPPED") {
 				stopped = true
 				break
 			}
-			if strings.Contains(status, "BAIZ_OTHER") {
+			if strings.Contains(status, "HYDRARE_OTHER") {
 				return fmt.Errorf("设备采集会话已改变，未停止其他会话，保留恢复日志")
 			}
-			if !strings.Contains(status, "BAIZ_ACTIVE") {
+			if !strings.Contains(status, "HYDRARE_ACTIVE") {
 				return fmt.Errorf("采集组件不支持退出确认，请更新采集 APK 后重试恢复")
 			}
 			select {
@@ -603,9 +603,9 @@ func (d *runtimeDevice) setup() error {
 	}
 	d.update(func(s *DeviceCaptureState) {
 		s.Status = "awaiting_consent"
-		s.Error = "请在测试设备确认 Baiz VPN 权限；仅捕获当前 App"
+		s.Error = "请在测试设备确认 HydraRe VPN 权限；仅捕获当前 App"
 	})
-	if _, e = lab.Command(d.ctx, "shell", "am", "start", "-n", "com.baiz.capture/.ConfigActivity", "--es", "config", config); e != nil {
+	if _, e = lab.Command(d.ctx, "shell", "am", "start", "-n", "com.hydrare.capture/.ConfigActivity", "--es", "config", config); e != nil {
 		return fmt.Errorf("无法打开设备采集授权页")
 	}
 	return nil
@@ -736,7 +736,7 @@ func (d *runtimeDevice) hook() error {
 	d.hookDone = make(chan struct{})
 	done := d.hookDone
 	d.mu.Unlock()
-	file, e := os.CreateTemp("", "baiz-hook-*.js")
+	file, e := os.CreateTemp("", "hydrare-hook-*.js")
 	if e != nil {
 		cancel()
 		close(done)
@@ -795,11 +795,11 @@ func (d *runtimeDevice) hook() error {
 			if fridaConnectionFailed(line) {
 				d.debuggerBlocked(fmt.Errorf("Frida直连协议失败；调用device_hook_start进行受控自检和恢复"))
 			}
-			i := strings.Index(line, "BAIZ_OBSERVE:")
-			markerLength := len("BAIZ_OBSERVE:")
+			i := strings.Index(line, "HYDRARE_OBSERVE:")
+			markerLength := len("HYDRARE_OBSERVE:")
 			if i < 0 {
-				i = strings.Index(line, "BAIZ2_OBSERVE:")
-				markerLength = len("BAIZ2_OBSERVE:")
+				i = strings.Index(line, "HYDRARE_OBSERVE:")
+				markerLength = len("HYDRARE_OBSERVE:")
 			}
 			if i < 0 {
 				if strings.TrimSpace(line) != "" {

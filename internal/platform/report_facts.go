@@ -16,9 +16,9 @@ import (
 	"sort"
 	"strings"
 
-	"baiz/internal/device"
-	"baiz/internal/localtime"
-	"baiz/internal/reportdoc"
+	"hydrare/internal/device"
+	"hydrare/internal/localtime"
+	"hydrare/internal/reportdoc"
 )
 
 type reportObservation struct{ ID, Kind, At, Text string }

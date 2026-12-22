@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/device"
+	"hydrare/internal/device"
 	"context"
 	"database/sql"
 )

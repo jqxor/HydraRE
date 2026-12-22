@@ -19,7 +19,7 @@ type FridaLease struct {
 	HostPort   int    `json:"host_port"`
 }
 
-var fridaDirectory = regexp.MustCompile(`^/data/local/tmp/baiz-frida-[a-f0-9]{32}$`)
+var fridaDirectory = regexp.MustCompile(`^/data/local/tmp/hydrare-frida-[a-f0-9]{32}$`)
 var fridaVersion = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
 
 func PlanFrida(version, sha string, hostPort int) (*FridaLease, error) {
@@ -34,11 +34,11 @@ func PlanFrida(version, sha string, hostPort int) (*FridaLease, error) {
 		return nil, err
 	}
 	owner := hex.EncodeToString(nonce)
-	return &FridaLease{Directory: "/data/local/tmp/baiz-frida-" + owner, Owner: owner, SHA256: sha, Version: version, HostPort: hostPort, DevicePort: 30000 + (int(nonce[0])*256+int(nonce[1]))%20000}, nil
+	return &FridaLease{Directory: "/data/local/tmp/hydrare-frida-" + owner, Owner: owner, SHA256: sha, Version: version, HostPort: hostPort, DevicePort: 30000 + (int(nonce[0])*256+int(nonce[1]))%20000}, nil
 }
 
 func validFridaLease(f *FridaLease) bool {
-	if f == nil || !fridaDirectory.MatchString(f.Directory) || strings.TrimPrefix(f.Directory, "/data/local/tmp/baiz-frida-") != f.Owner || !fridaVersion.MatchString(f.Version) || len(f.SHA256) != 64 || f.HostPort < 1024 || f.HostPort > 65535 || f.DevicePort < 30000 || f.DevicePort >= 50000 {
+	if f == nil || !fridaDirectory.MatchString(f.Directory) || strings.TrimPrefix(f.Directory, "/data/local/tmp/hydrare-frida-") != f.Owner || !fridaVersion.MatchString(f.Version) || len(f.SHA256) != 64 || f.HostPort < 1024 || f.HostPort > 65535 || f.DevicePort < 30000 || f.DevicePort >= 50000 {
 		return false
 	}
 	_, err := hex.DecodeString(f.SHA256)
@@ -51,7 +51,7 @@ func shellLiteral(value string) string { return "'" + strings.ReplaceAll(value, 
 // adb forwards shell arguments through the device shell, which consumes any
 // inline quoting before su sees it. Only the script path is passed along.
 func (l *Lab) pushFridaScript(ctx context.Context, path, content string) error {
-	file, err := os.CreateTemp("", "baiz-frida-*.sh")
+	file, err := os.CreateTemp("", "hydrare-frida-*.sh")
 	if err != nil {
 		return err
 	}
@@ -148,7 +148,7 @@ func (l *Lab) RestoreFrida(ctx context.Context, f *FridaLease) error {
 	// beside the private directory so cleanup stays possible when it is
 	// already gone, and removes itself after a successful restore.
 	script := fmt.Sprintf(`d=%s
-if [ ! -e "$d" ]; then rm -f "$0"; echo BAIZ_FRIDA_RESTORED; exit 0; fi
+if [ ! -e "$d" ]; then rm -f "$0"; echo HYDRARE_FRIDA_RESTORED; exit 0; fi
 [ "$(cat "$d/owner" 2>/dev/null)" = %s ] || exit 71
 if [ -f "$d/pid" ]; then
  p=$(cat "$d/pid"); case "$p" in ''|*[!0-9]*) exit 72;; esac
@@ -163,13 +163,13 @@ fi
 rm -f "$d/frida-server" "$d/owner" "$d/pid" "$d/server.log" "$d/launch.sh" || exit 77
 rmdir "$d" || exit 78
 rm -f "$0"
-echo BAIZ_FRIDA_RESTORED`, f.Directory, f.Owner, f.SHA256)
+echo HYDRARE_FRIDA_RESTORED`, f.Directory, f.Owner, f.SHA256)
 	restoreScript := f.Directory + ".restore.sh"
 	if err = l.pushFridaScript(ctx, restoreScript, script); err != nil {
 		return fmt.Errorf("写入 Frida 恢复脚本失败")
 	}
 	out, err = l.privilegedScript(ctx, restoreScript)
-	if err != nil || !strings.Contains(strings.ReplaceAll(string(out), "BAIZ2_", "BAIZ_"), "BAIZ_FRIDA_RESTORED") {
+	if err != nil || !strings.Contains(string(out), "HYDRARE_FRIDA_RESTORED") {
 		return fmt.Errorf("Frida 进程或目录归属无法确认，保留恢复日志")
 	}
 	return nil

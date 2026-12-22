@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 func (rt *RuntimeIntegration) persistRuntimeOutcome(taskID string, q QueueEntry, run RuntimeRun, result agentResult, err error, platformValidation bool, audit *taskGuard) (bool, error) {
@@ -288,7 +288,7 @@ func (rt *RuntimeIntegration) persistRuntimeOutcome(taskID string, q QueueEntry,
 					return e
 				}
 			}
-			event(&current, "module_completed", moduleName(q.Module)+" BaizAgent 模块完成，动态验证状态："+result.Dynamic.Status)
+			event(&current, "module_completed", moduleName(q.Module)+" HydraReAgent 模块完成，动态验证状态："+result.Dynamic.Status)
 		}
 		if entry.Status == "paused" || entry.Status == "failed" || entry.Status == "blocked" {
 			for index, node := range current.Nodes {

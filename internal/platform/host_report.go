@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"baiz/internal/localtime"
-	"baiz/internal/reportdoc"
+	"hydrare/internal/localtime"
+	"hydrare/internal/reportdoc"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"

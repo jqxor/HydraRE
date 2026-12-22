@@ -1,4 +1,4 @@
-package com.baiz.capture;
+package com.hydrare.capture;
 
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -11,8 +11,8 @@ final class EventDispatcher {
     private final ThreadPoolExecutor control;
 
     EventDispatcher(int packetCapacity, int controlCapacity, Runnable dropped) {
-        packets = executor("Baiz packet events", packetCapacity, dropped);
-        control = executor("Baiz control events", controlCapacity, dropped);
+        packets = executor("HydraRe packet events", packetCapacity, dropped);
+        control = executor("HydraRe control events", controlCapacity, dropped);
     }
 
     private static ThreadPoolExecutor executor(String name, int capacity, Runnable dropped) {

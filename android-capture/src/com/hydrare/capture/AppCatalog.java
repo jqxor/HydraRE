@@ -1,4 +1,4 @@
-package com.baiz.capture;
+package com.hydrare.capture;
 
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
@@ -12,7 +12,7 @@ import org.json.JSONObject;
 // resources. No app is launched and no accessibility connection is created.
 public final class AppCatalog {
     public static void main(String[] args) {
-        Thread expiry = new Thread(() -> { SystemClock.sleep(15000); System.exit(124); }, "baiz-apps-expiry");
+        Thread expiry = new Thread(() -> { SystemClock.sleep(15000); System.exit(124); }, "hydrare-apps-expiry");
         expiry.setDaemon(true); expiry.start();
         try {
             if (Looper.myLooper() == null) Looper.prepareMainLooper();
@@ -31,9 +31,9 @@ public final class AppCatalog {
                 JSONObject row = new JSONObject();
                 row.put("package", app.packageName); row.put("name", name); apps.put(row);
             }
-            System.out.println("baiz_apps=" + apps.toString());
+            System.out.println("hydrare_apps=" + apps.toString());
         } catch (Throwable error) {
-            System.err.println("baiz_apps_unavailable:" + error.getClass().getSimpleName());
+            System.err.println("hydrare_apps_unavailable:" + error.getClass().getSimpleName());
             System.exit(1);
         }
         System.exit(0);

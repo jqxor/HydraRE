@@ -72,13 +72,13 @@ func (r *suFridaRunner) Run(_ context.Context, _ string, args ...string) ([]byte
 		if !r.launched {
 			return nil, fmt.Errorf("restore ran before launch")
 		}
-		for _, want := range []string{"BAIZ_FRIDA_RESTORED", r.lease.Owner, r.sum, `"$d/launch.sh"`, `rm -f "$0"`} {
+		for _, want := range []string{"HYDRARE_FRIDA_RESTORED", r.lease.Owner, r.sum, `"$d/launch.sh"`, `rm -f "$0"`} {
 			if !strings.Contains(r.restore, want) {
 				return nil, fmt.Errorf("restore script missing %q: %s", want, r.restore)
 			}
 		}
 		r.launched = false
-		return []byte("BAIZ_FRIDA_RESTORED"), nil
+		return []byte("HYDRARE_FRIDA_RESTORED"), nil
 	case strings.HasPrefix(cmd, "forward --no-rebind tcp:"):
 		return nil, nil
 	case cmd == "forward --list":
@@ -118,7 +118,7 @@ func TestPhysicalFridaInstallAndRestoreUseSu(t *testing.T) {
 		}
 		if strings.Contains(call, "su -c") {
 			elevated++
-			if !strings.HasPrefix(call, "shell su -c sh /data/local/tmp/baiz-frida-") {
+			if !strings.HasPrefix(call, "shell su -c sh /data/local/tmp/hydrare-frida-") {
 				t.Fatalf("unexpected elevated command: %s", call)
 			}
 		}

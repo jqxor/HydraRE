@@ -7,7 +7,7 @@ import (
 )
 
 func TestSideQuestionUsesDedicatedModelSlotWithoutStarvingBehindMainTask(t *testing.T) {
-	mainSpec := Spec{Database: "/tmp/baiz-pool-test.sqlite", TaskID: "task-pool-1", RoleID: "orchestrator", Concurrency: 1}
+	mainSpec := Spec{Database: "/tmp/hydrare-pool-test.sqlite", TaskID: "task-pool-1", RoleID: "orchestrator", Concurrency: 1}
 	mainPool, releaseMain := borrowModelPool(mainSpec)
 	defer releaseMain()
 

@@ -271,7 +271,7 @@ func (s *Store) registerKnowledgeRoutes(mux *http.ServeMux) {
 			return
 		}
 		w.Header().Set("Content-Type", typ)
-		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="baiz-knowledge.%s"`, body.Format))
+		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="hydrare-knowledge.%s"`, body.Format))
 		w.Header().Set("Cache-Control", "no-store")
 		w.Write(raw)
 	})

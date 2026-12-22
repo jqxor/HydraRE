@@ -1,7 +1,7 @@
 package main
 
 import (
-	"baiz/internal/appidentity"
+	"hydrare/internal/appidentity"
 	"context"
 	"errors"
 	"flag"
@@ -16,11 +16,11 @@ import (
 	"syscall"
 	"time"
 
-	"baiz/internal/device"
-	"baiz/internal/intelmcp"
-	"baiz/internal/localtime"
-	"baiz/internal/mcplaunch"
-	"baiz/internal/platform"
+	"hydrare/internal/device"
+	"hydrare/internal/intelmcp"
+	"hydrare/internal/localtime"
+	"hydrare/internal/mcplaunch"
+	"hydrare/internal/platform"
 )
 
 func env(key, fallback string) string {
@@ -48,7 +48,7 @@ func run() error {
 	if len(os.Args) > 1 && os.Args[1] == "import-legacy" {
 		return importLegacy(os.Args[2:])
 	}
-	// BaizAgent spawns this binary as a stdio MCP; it must not open the database
+	// HydraReAgent spawns this binary as a stdio MCP; it must not open the database
 	// or bind a port before speaking JSON-RPC on stdout.
 	if len(os.Args) > 1 && os.Args[1] == "mcp-intel" {
 		return intelmcp.Serve(os.Stdin, os.Stdout)
@@ -56,13 +56,13 @@ func run() error {
 	if len(os.Args) > 1 && os.Args[1] == "mcp-exec" {
 		return mcplaunch.Run(os.Args[2:])
 	}
-	addr := flag.String("addr", env("BAIZ_ADDR", "127.0.0.1:39190"), "loopback listen address")
-	dataDir := flag.String("data-dir", env("BAIZ_DATA_DIR", ""), "SQLite directory; default: application work directory")
-	webDir := flag.String("web-dir", env("BAIZ_WEB_DIR", ""), "SPA directory; default: application web/dist")
-	adbBinary := flag.String("adb-bin", env("BAIZ_ADB_BIN", ""), "ADB executable, discovered from PATH/SDK by default")
-	emulatorBinary := flag.String("emulator-bin", env("BAIZ_EMULATOR_BIN", ""), "Android emulator executable, discovered from PATH/SDK by default")
+	addr := flag.String("addr", env("HYDRARE_ADDR", "127.0.0.1:39190"), "loopback listen address")
+	dataDir := flag.String("data-dir", env("HYDRARE_DATA_DIR", ""), "SQLite directory; default: application work directory")
+	webDir := flag.String("web-dir", env("HYDRARE_WEB_DIR", ""), "SPA directory; default: application web/dist")
+	adbBinary := flag.String("adb-bin", env("HYDRARE_ADB_BIN", ""), "ADB executable, discovered from PATH/SDK by default")
+	emulatorBinary := flag.String("emulator-bin", env("HYDRARE_EMULATOR_BIN", ""), "Android emulator executable, discovered from PATH/SDK by default")
 	openBrowser := flag.Bool("open", false, "open the local workbench in the default browser")
-	sdkRoot := flag.String("android-sdk-root", env("BAIZ_ANDROID_SDK_ROOT", ""), "Android SDK root for emulator installation and management")
+	sdkRoot := flag.String("android-sdk-root", env("HYDRARE_ANDROID_SDK_ROOT", ""), "Android SDK root for emulator installation and management")
 	flag.Parse()
 	cwd, e := os.Getwd()
 	if e != nil {
@@ -133,7 +133,7 @@ func run() error {
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 95 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32 << 10}
 	serverDone := make(chan error, 1)
 	go func() { serverDone <- server.Serve(listener) }()
-	log.Printf("Baiz listening on http://%s · task_mode=simulation|native · 按任务选择执行方式", *addr)
+	log.Printf("HydraRe listening on http://%s · task_mode=simulation|native · 按任务选择执行方式", *addr)
 	if *openBrowser {
 		if e = openWorkbench(*addr); e != nil {
 			log.Printf("无法自动打开浏览器，请手工访问 http://%s：%v", *addr, e)

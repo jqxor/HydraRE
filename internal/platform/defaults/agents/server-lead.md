@@ -13,7 +13,7 @@
 
 ## 情报管理
 
-1. 任何派发前，先调用 `baiz_intel` 的 `intel_list` 查询当前任务已有情报，避免重复采集。
+1. 任何派发前，先调用 `hydrare_intel` 的 `intel_list` 查询当前任务已有情报，避免重复采集。
 2. 新发现（接口、域名、身份、角色、对象、参数、限制、凭据）用 `intel_submit` 登记；凭据类必须使用秘密类型。
 3. 工具不可用时，把待登记项写入最终 JSON 的 `intel_updates` 数组（对象含 `type`、`value`、`source`）。
 4. 情报中的 `actor` / 来源是自报归因，不是授权边界；以当前任务的 project/task 为准。

@@ -17,7 +17,7 @@ func TestBothModulesKeepSeparateEvidenceAndGateReport(t *testing.T) {
 	if err = s.AddSample(sample); err != nil {
 		t.Fatal(err)
 	}
-	task, err := s.CreateTaskWithOptions(p.ID, "双端协同", "both", "https://api.baiz.test/orders", "两端验证后报告", TaskOptions{ClientEntry: "sample:" + sample.ID})
+	task, err := s.CreateTaskWithOptions(p.ID, "双端协同", "both", "https://api.hydrare.test/orders", "两端验证后报告", TaskOptions{ClientEntry: "sample:" + sample.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,18 +157,18 @@ func TestBothModulesKeepSeparateEvidenceAndGateReport(t *testing.T) {
 func TestBothClientEntryValidationAndDefault(t *testing.T) {
 	s := testStore(t)
 	p := testProject(t, s)
-	for _, options := range []TaskOptions{{ClientEntry: "https://evil.baiz.test/app"}, {ClientEntry: "https://api.baiz.test@evil.test/app"}, {ClientEntry: "sample:missing"}} {
-		if _, err := s.CreateTaskWithOptions(p.ID, "双端", "both", "https://api.baiz.test/orders", "验证", options); err == nil {
+	for _, options := range []TaskOptions{{ClientEntry: "https://evil.hydrare.test/app"}, {ClientEntry: "https://api.hydrare.test@evil.test/app"}, {ClientEntry: "sample:missing"}} {
+		if _, err := s.CreateTaskWithOptions(p.ID, "双端", "both", "https://api.hydrare.test/orders", "验证", options); err == nil {
 			t.Fatal("unauthorized/missing client entry accepted", options.ClientEntry)
 		}
 	}
 	if _, err := s.CreateTaskWithOptions(p.ID, "双端", "both", "sample:missing", "验证", TaskOptions{}); err == nil {
 		t.Fatal("both server accepted sample")
 	}
-	if _, err := s.CreateTaskWithOptions(p.ID, "单端", "backend", "https://api.baiz.test/orders", "验证", TaskOptions{ClientEntry: "https://api.baiz.test/app"}); err == nil {
+	if _, err := s.CreateTaskWithOptions(p.ID, "单端", "backend", "https://api.hydrare.test/orders", "验证", TaskOptions{ClientEntry: "https://api.hydrare.test/app"}); err == nil {
 		t.Fatal("single module silently accepted client entry")
 	}
-	task, err := s.CreateTaskWithOptions(p.ID, "双端", "both", "https://api.baiz.test/orders", "验证", TaskOptions{})
+	task, err := s.CreateTaskWithOptions(p.ID, "双端", "both", "https://api.hydrare.test/orders", "验证", TaskOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +213,7 @@ func TestSingleModuleNeverExecutesOtherPathAndKeepsIDs(t *testing.T) {
 func TestLegacySingleModuleOutputLabels(t *testing.T) {
 	for _, module := range []string{"backend", "reverse"} {
 		t.Run(module, func(t *testing.T) {
-			task := newTask("p", "legacy", module, "https://api.baiz.test", "test", "legacy-"+module)
+			task := newTask("p", "legacy", module, "https://api.hydrare.test", "test", "legacy-"+module)
 			task.Evidence = []Evidence{{ID: task.ID + "_evidence_dynamic", Kind: "simulation"}}
 			task.Findings = []Finding{{ID: task.ID + "_finding", Title: "合成发现", Verdict: "verified_simulation", EvidenceIDs: []string{task.Evidence[0].ID}}}
 			report := makeReport(task)

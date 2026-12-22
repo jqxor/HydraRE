@@ -18,9 +18,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"baiz/internal/agent/contract"
-	"baiz/internal/agent/tool"
-	"baiz/internal/execution"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/agent/tool"
+	"hydrare/internal/execution"
 )
 
 type toolAdder func(string, string, map[string]any, bool, bool, func(context.Context, contract.Call) (contract.ToolResult, error))
@@ -366,7 +366,7 @@ func walkTaskFiles(ctx context.Context, root, base string, visit func(string, st
 		if err = ctx.Err(); err != nil {
 			return err
 		}
-		if path != base && (entry.Name() == ".git" || (entry.Name() == ".baiz2-agent" || entry.Name() == ".baiz-agent")) {
+		if path != base && (entry.Name() == ".git" || entry.Name() == ".hydrare-agent") {
 			if entry.IsDir() {
 				return filepath.SkipDir
 			}
@@ -400,7 +400,7 @@ func (e *engine) registerFileSearch(add toolAdder) {
 		}
 		out := []any{}
 		for _, item := range items {
-			if item.Name() == ".git" || (item.Name() == ".baiz2-agent" || item.Name() == ".baiz-agent") {
+			if item.Name() == ".git" || item.Name() == ".hydrare-agent" {
 				continue
 			}
 			info, err := item.Info()

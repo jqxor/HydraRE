@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	unixPathBlockStart = "# >>> Baiz toolchain PATH >>>"
-	unixPathBlockEnd   = "# <<< Baiz toolchain PATH <<<"
+	unixPathBlockStart = "# >>> HydraRe toolchain PATH >>>"
+	unixPathBlockEnd   = "# <<< HydraRe toolchain PATH <<<"
 )
 
 type UserPathUpdateResult struct {
@@ -197,7 +197,7 @@ func addDirsToUnixProfile(home, shellEnv, goos string, dirs []string) (UserPathU
 	}
 
 	updated := mergeUnixProfileContent(existing, block)
-	temp := writeTarget + ".baiz.tmp"
+	temp := writeTarget + ".hydrare.tmp"
 	if err := os.WriteFile(temp, []byte(updated), perm); err != nil {
 		return UserPathUpdateResult{}, fmt.Errorf("写入 %s 失败：%w", writeTarget, err)
 	}
@@ -271,7 +271,7 @@ foreach ($item in ($existing -split ';')) {
 }
 $added = New-Object System.Collections.Generic.List[string]
 $already = New-Object System.Collections.Generic.List[string]
-foreach ($item in ($env:BAIZ_ADD_PATH_DIRS -split ';')) {
+foreach ($item in ($env:HYDRARE_ADD_PATH_DIRS -split ';')) {
   $t = $item.Trim()
   if ($t -eq '') { continue }
   $k = $t.TrimEnd('\', '/').ToLowerInvariant()
@@ -303,7 +303,7 @@ func addDirsToWindowsUserPath(ctx context.Context, dirs []string) (UserPathUpdat
 	runCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(runCtx, ps, "-NoProfile", "-NonInteractive", "-Command", windowsMergeUserPathScript)
-	cmd.Env = append(os.Environ(), "BAIZ_ADD_PATH_DIRS="+strings.Join(dirs, ";"))
+	cmd.Env = append(os.Environ(), "HYDRARE_ADD_PATH_DIRS="+strings.Join(dirs, ";"))
 	out, err := host.CombinedOutput(cmd)
 	if err != nil {
 		detail := strings.TrimSpace(string(out))

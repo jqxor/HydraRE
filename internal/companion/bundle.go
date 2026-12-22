@@ -3,7 +3,7 @@ package companion
 
 import (
 	"archive/zip"
-	"baiz/internal/appidentity"
+	"hydrare/internal/appidentity"
 	"crypto/sha256"
 	_ "embed"
 	"encoding/hex"
@@ -14,10 +14,10 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
-//go:embed baiz-device.apk
+//go:embed hydrare-device.apk
 var apk []byte
 
 //go:embed bundle.json
@@ -39,9 +39,9 @@ func Digest() string { sum := sha256.Sum256(apk); return hex.EncodeToString(sum[
 func Resolve(root string) (Artifact, error) {
 	var a Artifact
 	if err := json.Unmarshal(manifest, &a); err != nil || a.SHA256 != Digest() {
-		return a, fmt.Errorf("内置设备助手校验失败，请更新 Baiz")
+		return a, fmt.Errorf("内置设备助手校验失败，请更新 HydraRe")
 	}
-	path := appidentity.Env("BAIZ_DEVICE_APK")
+	path := appidentity.Env("HYDRARE_DEVICE_APK")
 	if path != "" {
 		return inspect(path)
 	}
@@ -49,7 +49,7 @@ func Resolve(root string) (Artifact, error) {
 	if err := os.MkdirAll(directory, 0700); err != nil {
 		return a, err
 	}
-	a.Path = filepath.Join(directory, "baiz-device.apk")
+	a.Path = filepath.Join(directory, "hydrare-device.apk")
 	if raw, err := os.ReadFile(a.Path); err == nil {
 		sum := sha256.Sum256(raw)
 		if hex.EncodeToString(sum[:]) == a.SHA256 {
@@ -78,7 +78,7 @@ func Resolve(root string) (Artifact, error) {
 func inspect(path string) (Artifact, error) {
 	a := Artifact{Path: path}
 	identity, err := device.ReadAPKIdentity(path)
-	if err != nil || identity.Package != "com.baiz.capture" {
+	if err != nil || identity.Package != "com.hydrare.capture" {
 		return a, fmt.Errorf("设备助手 APK 包名校验失败，未安装")
 	}
 	z, err := zip.OpenReader(path)
@@ -87,7 +87,7 @@ func inspect(path string) (Artifact, error) {
 	}
 	defer z.Close()
 	for _, f := range z.File {
-		if f.Name != "assets/baiz-companion.json" {
+		if f.Name != "assets/hydrare-companion.json" {
 			continue
 		}
 		r, err := f.Open()

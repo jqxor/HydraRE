@@ -24,7 +24,7 @@ func Validate(schema map[string]any, raw json.RawMessage) error {
 	}
 	c := jsonschema.NewCompiler()
 	c.LoadURL = func(string) (io.ReadCloser, error) { return nil, fmt.Errorf("external schema references are disabled") }
-	const uri = "https://baiz.invalid/tool.json"
+	const uri = "https://hydrare.invalid/tool.json"
 	if err = c.AddResource(uri, bytes.NewReader(data)); err != nil {
 		return err
 	}

@@ -1,7 +1,7 @@
 package main
 
 import (
-	"baiz/internal/storage"
+	"hydrare/internal/storage"
 	"context"
 	"encoding/json"
 	"flag"
@@ -13,7 +13,7 @@ import (
 func importLegacy(args []string) error {
 	flags := flag.NewFlagSet("import-legacy", flag.ContinueOnError)
 	source := flags.String("source", "", "legacy SQLite file (read-only)")
-	dest := flags.String("data-dir", "", "Baiz destination data directory")
+	dest := flags.String("data-dir", "", "HydraRe destination data directory")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}

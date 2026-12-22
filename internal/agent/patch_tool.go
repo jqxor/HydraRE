@@ -7,9 +7,9 @@ import (
 	"os"
 	"strings"
 
-	"baiz/internal/agent/contract"
-	"baiz/internal/agent/tool"
-	"baiz/internal/execution"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/agent/tool"
+	"hydrare/internal/execution"
 )
 
 type filePatch struct {

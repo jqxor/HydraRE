@@ -86,10 +86,10 @@ func TestDOCXContainsValidXMLAndEmbeddedEvidence(t *testing.T) {
 	if !bytes.Contains(parts["word/document.xml"], []byte("exact&lt;&amp;&gt;value")) || len(parts["word/media/image1.png"]) == 0 || !bytes.Contains(parts["word/_rels/document.xml.rels"], []byte("media/image1.png")) {
 		t.Fatal("missing body or image relationship")
 	}
-	if !bytes.Contains(parts["word/footer1.xml"], []byte("Baiz 安全测试报告")) {
+	if !bytes.Contains(parts["word/footer1.xml"], []byte("HydraRe 安全测试报告")) {
 		t.Fatal("footer does not name the report", string(parts["word/footer1.xml"]))
 	}
-	if dir := os.Getenv("BAIZ2_REPORT_QA_DIR"); dir != "" {
+	if dir := os.Getenv("HYDRARE_REPORT_QA_DIR"); dir != "" {
 		if err = os.MkdirAll(filepath.Join(dir, "screenshots"), 0700); err != nil {
 			t.Fatal(err)
 		}

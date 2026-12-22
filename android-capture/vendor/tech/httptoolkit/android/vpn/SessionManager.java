@@ -16,7 +16,7 @@
 
 package tech.httptoolkit.android.vpn;
 
-import com.baiz.capture.SafeLog;
+import com.hydrare.capture.SafeLog;
 import android.util.SparseArray;
 
 
@@ -128,7 +128,7 @@ public class SessionManager implements ICloseSession {
 		Session existingSession = table.get(keys);
 		if (existingSession != null) return existingSession;
 
-		if (table.size() >= 512 || port != 53 || com.baiz.capture.Relay.config == null || !com.baiz.capture.Relay.config.network) throw new IOException("UDP disabled");
+		if (table.size() >= 512 || port != 53 || com.hydrare.capture.Relay.config == null || !com.hydrare.capture.Relay.config.network) throw new IOException("UDP disabled");
 		Session session = new Session(SessionProtocol.UDP, srcIp, srcPort, ip, port, this);
 
 		DatagramChannel channel;
@@ -185,7 +185,7 @@ public class SessionManager implements ICloseSession {
 
 		session.setChannel(channel);
 
-		try { com.baiz.capture.Relay.connect(channel, ip, port); }
+		try { com.hydrare.capture.Relay.connect(channel, ip, port); }
 		catch (IOException e) { channel.close(); throw e; }
 		session.setConnected(true);
 

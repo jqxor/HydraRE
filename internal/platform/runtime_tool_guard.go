@@ -8,8 +8,8 @@ import (
 	"encoding/json"
 	"path/filepath"
 
-	"baiz/internal/agent"
-	"baiz/internal/guard"
+	"hydrare/internal/agent"
+	"hydrare/internal/guard"
 )
 
 func (g *taskGuard) saveToolGuardInput(request agent.ToolUseRequest) (string, string, error) {

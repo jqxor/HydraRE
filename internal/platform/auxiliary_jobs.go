@@ -1,15 +1,15 @@
 package platform
 
 import (
-	"baiz/internal/appidentity"
+	"hydrare/internal/appidentity"
 	"context"
 	"database/sql"
 	"path/filepath"
 	"time"
 
-	"baiz/internal/agent"
-	"baiz/internal/provider"
-	"baiz/internal/storage"
+	"hydrare/internal/agent"
+	"hydrare/internal/provider"
+	"hydrare/internal/storage"
 )
 
 type auxiliaryJob struct {

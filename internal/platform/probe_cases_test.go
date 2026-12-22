@@ -39,8 +39,8 @@ func TestProbeCasesRunReadOnlyCallbackAndKeepEvidenceBound(t *testing.T) {
 		// The other bridge never appears; it must not prevent the known call.
 		// Yield each simulated poll to the event loop. A zero-delay timer still
 		// consumes a clock tick on Windows, multiplied by every poll in this test.
-		script := `const vm=require('node:vm');(async()=>{const page=await(await fetch(process.argv[1])).text();const js=page.match(/<script>([\s\S]*)<\/script>/)[1];let completed;const done=new Promise(r=>completed=r);const window={biliInject:{getVersion(args){const cb=JSON.parse(args).callback;window[cb]({code:0,token:'MUST_NOT_LEAVE_CALLBACK'})}}};const state={};const document={getElementById(){return state}};let final='';Object.defineProperty(state,'textContent',{set(v){final=v;if(v.includes('BAIZ_CASE_COMPLETE')||v.includes('BAIZ_PROBE_ERROR'))completed()}});vm.runInNewContext(js,{window,document,fetch:(u,args)=>fetch(new URL(u,process.argv[1]),args),setTimeout:(f,ms)=>ms===100?setImmediate(f):setTimeout(f,ms),clearTimeout});
-		let completionTimer;await Promise.race([done,new Promise((_,reject)=>{completionTimer=setTimeout(()=>reject(Error('probe completion timeout')),10000)})]);clearTimeout(completionTimer);if(!final.includes('BAIZ_CASE_COMPLETE'))throw Error(final)})().catch(e=>{console.error(e);process.exitCode=1})`
+		script := `const vm=require('node:vm');(async()=>{const page=await(await fetch(process.argv[1])).text();const js=page.match(/<script>([\s\S]*)<\/script>/)[1];let completed;const done=new Promise(r=>completed=r);const window={biliInject:{getVersion(args){const cb=JSON.parse(args).callback;window[cb]({code:0,token:'MUST_NOT_LEAVE_CALLBACK'})}}};const state={};const document={getElementById(){return state}};let final='';Object.defineProperty(state,'textContent',{set(v){final=v;if(v.includes('HYDRARE_CASE_COMPLETE')||v.includes('HYDRARE_PROBE_ERROR'))completed()}});vm.runInNewContext(js,{window,document,fetch:(u,args)=>fetch(new URL(u,process.argv[1]),args),setTimeout:(f,ms)=>ms===100?setImmediate(f):setTimeout(f,ms),clearTimeout});
+		let completionTimer;await Promise.race([done,new Promise((_,reject)=>{completionTimer=setTimeout(()=>reject(Error('probe completion timeout')),10000)})]);clearTimeout(completionTimer);if(!final.includes('HYDRARE_CASE_COMPLETE'))throw Error(final)})().catch(e=>{console.error(e);process.exitCode=1})`
 		out, err := exec.Command(node, "-e", script, c.URL).CombinedOutput()
 		if err != nil {
 			t.Fatal(err, string(out))
@@ -163,9 +163,9 @@ func TestUniversalProbeDispatchesActualReadOnlyAPIAndRestoresCallback(t *testing
  let forwarded=0,called=0,final='',finish;
  const done=new Promise(r=>finish=r),old=()=>forwarded++;
  const window={biliInject:{biliCallbackReceived:old,postMessage(raw){called++;const q=JSON.parse(raw);if(q.method!=='global.getAllSupport'||typeof q.data.callbackId!=='string')throw Error('incorrect dispatcher contract');this.biliCallbackReceived('unrelated-call',['ignore']);setTimeout(()=>this.biliCallbackReceived(q.data.callbackId,['global.getAllSupport','MUST_NOT_CAPTURE_PAYLOAD']),1)}}};
- const state={};Object.defineProperty(state,'textContent',{set(v){final=v;if(v.includes('BAIZ_CASE_COMPLETE')||v.includes('BAIZ_PROBE_ERROR'))finish()}});
+ const state={};Object.defineProperty(state,'textContent',{set(v){final=v;if(v.includes('HYDRARE_CASE_COMPLETE')||v.includes('HYDRARE_PROBE_ERROR'))finish()}});
  vm.runInNewContext(js,{window,document:{getElementById:()=>state},fetch:(u,args)=>fetch(new URL(u,process.argv[1]),args),setTimeout,clearTimeout});
- let completionTimer;await Promise.race([done,new Promise((_,reject)=>{completionTimer=setTimeout(()=>reject(Error('probe completion timeout')),2000)})]);clearTimeout(completionTimer);if(!final.includes('BAIZ_CASE_COMPLETE')||called!==1||forwarded!==1||window.biliInject.biliCallbackReceived!==old)throw Error('callback was not correlated/restored');
+ let completionTimer;await Promise.race([done,new Promise((_,reject)=>{completionTimer=setTimeout(()=>reject(Error('probe completion timeout')),2000)})]);clearTimeout(completionTimer);if(!final.includes('HYDRARE_CASE_COMPLETE')||called!==1||forwarded!==1||window.biliInject.biliCallbackReceived!==old)throw Error('callback was not correlated/restored');
  })().catch(e=>{console.error(e);process.exitCode=1})`
 	if out, err := exec.Command(node, "-e", script, p.Cases[0].URL).CombinedOutput(); err != nil {
 		t.Fatal(err, string(out))
@@ -347,10 +347,10 @@ func TestUniversalDirectMethodCallbacksAreObservedContract(t *testing.T) {
 	  const reply=q.method==='net.getCsrf'?{csrf:'CSRF_TOKEN_PROOF'}:q.method==='account.getUserInfo'?{error_code:500,error_msg:'Method not found.'}:null;
 	  if(!reply)throw Error('unexpected method '+q.method);
 	  setTimeout(()=>window.biliInject.biliCallbackReceived(cb,reply),1)}}};
-	 const state={};Object.defineProperty(state,'textContent',{set(v){final=v;if(v.includes('BAIZ_CASE_COMPLETE')||v.includes('BAIZ_PROBE_ERROR'))completed()}});
+	 const state={};Object.defineProperty(state,'textContent',{set(v){final=v;if(v.includes('HYDRARE_CASE_COMPLETE')||v.includes('HYDRARE_PROBE_ERROR'))completed()}});
 	 vm.runInNewContext(js,{window,document:{getElementById:()=>state},fetch:(u,args)=>fetch(new URL(u,process.argv[1]),args),setTimeout,clearTimeout});
 	 let timer;await Promise.race([done,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('probe completion timeout')),3000)})]);clearTimeout(timer);
-	 if(!final.includes('BAIZ_CASE_COMPLETE')||called!==1)throw Error(final||'call not dispatched');
+	 if(!final.includes('HYDRARE_CASE_COMPLETE')||called!==1)throw Error(final||'call not dispatched');
 	})().catch(e=>{console.error(e);process.exitCode=1})`
 	for _, c := range p.Cases {
 		if out, err := exec.Command(node, "-e", script, c.URL).CombinedOutput(); err != nil {
@@ -409,9 +409,9 @@ func TestProbeArgsReachUniversalDispatchPayload(t *testing.T) {
  let forwarded=0,called=0,final='',finish,seenPayload=null;
  const done=new Promise(r=>finish=r),old=()=>forwarded++;
  const window={biliInject:{biliCallbackReceived:old,postMessage(raw){called++;seenPayload=raw;const q=JSON.parse(raw);if(q.method!=='net.uploadImage')throw Error('wrong method');if(q.data.url!=='/ak'||q.data.base64Data!=='AAAA'||typeof q.data.callbackId!=='string')throw Error('args not merged: '+raw);this.biliCallbackReceived(q.data.callbackId,{code:0})}}};
- const state={};Object.defineProperty(state,'textContent',{set(v){final=v;if(v.includes('BAIZ_CASE_COMPLETE')||v.includes('BAIZ_PROBE_ERROR'))finish()}});
+ const state={};Object.defineProperty(state,'textContent',{set(v){final=v;if(v.includes('HYDRARE_CASE_COMPLETE')||v.includes('HYDRARE_PROBE_ERROR'))finish()}});
  vm.runInNewContext(js,{window,document:{getElementById:()=>state},fetch:(u,args)=>fetch(new URL(u,process.argv[1]),args),setTimeout,clearTimeout});
- let completionTimer;await Promise.race([done,new Promise((_,reject)=>{completionTimer=setTimeout(()=>reject(Error('probe completion timeout')),2000)})]);clearTimeout(completionTimer);if(!final.includes('BAIZ_CASE_COMPLETE')||called!==1)throw Error(final);
+ let completionTimer;await Promise.race([done,new Promise((_,reject)=>{completionTimer=setTimeout(()=>reject(Error('probe completion timeout')),2000)})]);clearTimeout(completionTimer);if(!final.includes('HYDRARE_CASE_COMPLETE')||called!==1)throw Error(final);
  })().catch(e=>{console.error(e);process.exitCode=1})`
 	if out, err := exec.Command(node, "-e", script, p.Cases[0].URL).CombinedOutput(); err != nil {
 		t.Fatal(err, string(out))

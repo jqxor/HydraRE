@@ -71,7 +71,7 @@ export default function RuntimeRuns({projectId,taskId}:{projectId:string;taskId:
  const visible=sorted.filter(r=>(module==='all'||r.module===module)&&matchesHistoryFilter(r.status,filter))
  const pages=Math.max(1,Math.ceil(visible.length/PAGE_SIZE)),currentPage=Math.min(page,pages)
  const modules=[...new Set(runs.map(r=>r.module))]
- return <section className="panel execution-history" aria-label="BaizAgent 执行历史">
+ return <section className="panel execution-history" aria-label="HydraReAgent 执行历史">
   <header className="history-panel-heading"><div><h2>执行历史</h2><p>会话进度、模块结果与审计记录</p></div><span className="history-sync"><Icon name="refresh" size={13}/>自动更新</span></header>
   <NativeSessions key={taskId} taskId={taskId}/>
   <section className="history-section history-runs" aria-label="模块执行记录">

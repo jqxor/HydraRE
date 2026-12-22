@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"baiz/internal/modelapi"
+	"hydrare/internal/modelapi"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/agent/contract"
+	"hydrare/internal/agent/contract"
 )
 
 const maxModelCorrections = 2

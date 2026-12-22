@@ -97,11 +97,11 @@ func (l *Lab) UI(ctx context.Context, request UIRequest, directory string) (UIRe
 	if err != nil {
 		return result, err
 	}
-	process := "baiz-ui-" + request.Nonce
+	process := "hydrare-ui-" + request.Nonce
 	defer l.stopUIProcess(process)
 	callCtx, cancel := context.WithTimeout(ctx, 40*time.Second)
 	defer cancel()
-	args := []string{"-s", l.Serial, "shell", "CLASSPATH=" + remote, "app_process", "/system/bin", "--nice-name=" + process, "com.baiz.capture.UiRunner", base64.RawURLEncoding.EncodeToString(raw)}
+	args := []string{"-s", l.Serial, "shell", "CLASSPATH=" + remote, "app_process", "/system/bin", "--nice-name=" + process, "com.hydrare.capture.UiRunner", base64.RawURLEncoding.EncodeToString(raw)}
 	var out []byte
 	if runner, ok := l.manager.options.Runner.(interface {
 		RunOutput(context.Context, string, int, ...string) ([]byte, error)
@@ -121,14 +121,14 @@ func (l *Lab) UI(ctx context.Context, request UIRequest, directory string) (UIRe
 	}
 	found := false
 	for _, line := range strings.Split(string(out), "\n") {
-		if !strings.HasPrefix(line, "baiz_payload=") {
+		if !strings.HasPrefix(line, "hydrare_payload=") {
 			continue
 		}
 		if found {
 			return result, fmt.Errorf("界面工具返回重复确认")
 		}
 		found = true
-		err = json.Unmarshal([]byte(strings.TrimPrefix(line, "baiz_payload=")), &payload)
+		err = json.Unmarshal([]byte(strings.TrimPrefix(line, "hydrare_payload=")), &payload)
 	}
 	if !found || err != nil || payload.Nonce != request.Nonce || len(payload.Result) > 1<<20 || len(payload.PNG) > 8<<20 || len(payload.JPEG) > 2<<20 {
 		return result, fmt.Errorf("界面工具响应格式无效，操作结果可能未知；请重新观察")

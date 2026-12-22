@@ -452,7 +452,7 @@ func (p *probeServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if currentCase != nil && currentCase.HTML != "" {
-			_, _ = io.WriteString(w, strings.ReplaceAll(currentCase.HTML, "__BAIZ_HARM_TOKEN__", p.record.HarmToken))
+			_, _ = io.WriteString(w, strings.ReplaceAll(currentCase.HTML, "__HYDRARE_HARM_TOKEN__", p.record.HarmToken))
 			return
 		}
 		data := map[string]any{"Marker": p.record.HarmToken, "Nonce": nonce, "Beacon": base + "/beacon", "Bridges": p.record.Bridges, "Case": currentCase, "CaseID": caseID}

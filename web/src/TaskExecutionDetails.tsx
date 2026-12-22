@@ -51,7 +51,7 @@ export default function TaskExecutionDetails({task,project,sample,sampleId,devic
  const terminal=['completed','failed','cancelled','blocked'].includes(task.status)
  const endEmpty=terminal?'未记录':task.status==='running'?'执行中':task.status==='paused'?'已暂停 · 尚未结束':task.started_at?'等待续跑':'尚未结束'
  return <div className="task-execution-details" role="group" aria-label="任务执行信息">
-  <div className="task-execution-mode"><Icon name={native?'code':'info'} size={15}/><strong>{native?'BaizAgent 执行':'模拟执行'}</strong>
+  <div className="task-execution-mode"><Icon name={native?'code':'info'} size={15}/><strong>{native?'HydraReAgent 执行':'模拟执行'}</strong>
    {native&&<span className="task-execution-provider">{providers.length?providers.map(item=>`${item?.name} / ${item?.model}`).join(' · '):'模型信息未记录'}</span>}
    <span className="task-execution-description">{native?'模型执行记录需复核，动态验证受阻会如实记录。':'当前规划、情报、证据与动态验证由模拟执行器产生，不证明真实目标存在漏洞。'}</span>
   </div>

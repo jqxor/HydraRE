@@ -6,7 +6,7 @@ import (
 	"encoding/hex"
 	"net/http"
 
-	"baiz/internal/reportdoc"
+	"hydrare/internal/reportdoc"
 )
 
 func reportSummaryMarkdown(facts reportFacts) []byte {

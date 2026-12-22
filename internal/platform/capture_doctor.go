@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 const captureDoctorAgentID = "capture-doctor"

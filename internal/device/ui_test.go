@@ -29,8 +29,8 @@ func (f *wireUIRunner) Run(ctx context.Context, _ string, args ...string) ([]byt
 		return []byte("device"), nil
 	case cmd == "shell getprop ro.kernel.qemu":
 		return []byte("1"), nil
-	case cmd == "shell pm path com.baiz.capture":
-		return []byte("package:/data/app/baiz/base.apk"), nil
+	case cmd == "shell pm path com.hydrare.capture":
+		return []byte("package:/data/app/hydrare/base.apk"), nil
 	case strings.HasPrefix(cmd, "shell CLASSPATH="):
 		var request UIRequest
 		raw, err := base64.RawURLEncoding.DecodeString(args[len(args)-1])
@@ -48,14 +48,14 @@ func (f *wireUIRunner) Run(ctx context.Context, _ string, args ...string) ([]byt
 			request.Nonce = strings.Repeat("0", 32)
 		}
 		raw, err = json.Marshal(map[string]any{"nonce": request.Nonce, "result": UIResult{OK: true, TargetPackage: request.Package}})
-		return append([]byte("baiz_payload="), raw...), err
-	case strings.HasPrefix(cmd, "shell pidof baiz-ui-"):
+		return append([]byte("hydrare_payload="), raw...), err
+	case strings.HasPrefix(cmd, "shell pidof hydrare-ui-"):
 		return []byte("1234"), nil
 	case cmd == "exec-out cat /proc/1234/cmdline":
 		if f.foreign {
-			return []byte("com.baiz.capture\x00"), nil
+			return []byte("com.hydrare.capture\x00"), nil
 		}
-		return []byte("baiz-ui-" + f.nonce + "\x00"), nil
+		return []byte("hydrare-ui-" + f.nonce + "\x00"), nil
 	case cmd == "shell kill -TERM 1234":
 		return nil, nil
 	}
@@ -77,13 +77,13 @@ func TestUnifiedUIIsBoundedAndCancellationOnlyKillsOwnedProcess(t *testing.T) {
 			}
 			defer l.Close()
 			directory := t.TempDir()
-			_, err = l.UI(context.Background(), UIRequest{Package: "com.baiz.fixture", Action: "observe"}, directory)
+			_, err = l.UI(context.Background(), UIRequest{Package: "com.hydrare.fixture", Action: "observe"}, directory)
 			if (err != nil) != (tc.fail || tc.wrong) {
 				t.Fatal(err)
 			}
 			killed := false
 			for _, cmd := range f.calls {
-				if strings.Contains(cmd, "force-stop") || strings.Contains(cmd, "instrument") || strings.Contains(cmd, "mkdir") || strings.Contains(cmd, "com.baiz.ui/") {
+				if strings.Contains(cmd, "force-stop") || strings.Contains(cmd, "instrument") || strings.Contains(cmd, "mkdir") || strings.Contains(cmd, "com.hydrare.ui/") {
 					t.Fatal("unsafe/separate companion command", cmd)
 				}
 				if cmd == "shell kill -TERM 1234" {

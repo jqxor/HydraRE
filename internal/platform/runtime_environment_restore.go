@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 func (rt *RuntimeIntegration) journalTask(j *deviceJournal) string {

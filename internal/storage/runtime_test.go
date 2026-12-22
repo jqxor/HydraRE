@@ -1,7 +1,7 @@
 package storage
 
 import (
-	"baiz/internal/agent/contract"
+	"hydrare/internal/agent/contract"
 	"errors"
 	"path/filepath"
 	"testing"

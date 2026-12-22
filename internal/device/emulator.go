@@ -1,7 +1,7 @@
 package device
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"context"
 	"fmt"
 	"os"

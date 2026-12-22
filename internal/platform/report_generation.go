@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/appidentity"
+	"hydrare/internal/appidentity"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -19,12 +19,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"baiz/internal/agent"
-	"baiz/internal/agent/contract"
-	"baiz/internal/guard"
-	"baiz/internal/localtime"
-	"baiz/internal/provider"
-	"baiz/internal/reportdoc"
+	"hydrare/internal/agent"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/guard"
+	"hydrare/internal/localtime"
+	"hydrare/internal/provider"
+	"hydrare/internal/reportdoc"
 )
 
 const (

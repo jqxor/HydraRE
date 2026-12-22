@@ -17,7 +17,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"baiz/internal/traffic"
+	"hydrare/internal/traffic"
 )
 
 func replayFixture(t *testing.T, s *Store, target string) (Task, TrafficDetail) {
@@ -124,7 +124,7 @@ func TestTrafficReplayNeverFollowsRedirectsAndRejectsUntrustedTargets(t *testing
 }
 func TestReplayRejectsIncompleteBodiesAndSmugglingFields(t *testing.T) {
 	s := testStore(t)
-	_, d := replayFixture(t, s, "https://api.baiz.test/items")
+	_, d := replayFixture(t, s, "https://api.hydrare.test/items")
 	modified := d
 	modified.Request.Truncated = true
 	if _, err := replayRequest(context.Background(), modified, TrafficReplayInput{}); err == nil {
@@ -161,7 +161,7 @@ func TestReplayRejectsIncompleteBodiesAndSmugglingFields(t *testing.T) {
 }
 func TestReportTrafficPreservesFullBodyCookiesAndBinary(t *testing.T) {
 	s := testStore(t)
-	task, d := replayFixture(t, s, "https://api.baiz.test/items")
+	task, d := replayFixture(t, s, "https://api.hydrare.test/items")
 	// Body exceeds the AI tool's first window; reports must read the store directly.
 	full := strings.Repeat("完整正文", 5000) + " END-OF-CAPTURE ``` end"
 	raw := traffic.Exchange{ID: id("flow"), Source: "agent", Method: "GET", URL: d.URL, Scheme: "https", Host: d.Host, Path: d.Path, Status: 200, State: "completed", StartedAt: now(), Request: d.Request.Message, Response: traffic.Message{Protocol: "HTTP/2.0", Headers: http.Header{"Set-Cookie": {"raw=one", "raw=two"}}, Body: []byte(full), Bytes: int64(len(full)), SHA256: fmt.Sprintf("%x", sha256.Sum256([]byte(full))), ReadComplete: true}}

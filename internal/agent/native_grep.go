@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"baiz/internal/agent/contract"
-	"baiz/internal/execution"
-	"baiz/internal/host"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/execution"
+	"hydrare/internal/host"
 )
 
 type diagnosticBuffer struct {
@@ -42,7 +42,7 @@ func (e *engine) nativeGrep(ctx context.Context, base, glob, pattern string, off
 	}
 	job, cancel := context.WithCancel(ctx)
 	defer cancel()
-	args := []string{"--json", "--hidden", "--no-ignore", "--sort", "path", "--glob", "!**/.git/**", "--glob", "!**/.baiz2-agent/**", "--glob", "!**/.baiz-agent/**"}
+	args := []string{"--json", "--hidden", "--no-ignore", "--sort", "path", "--glob", "!**/.git/**", "--glob", "!**/.hydrare-agent/**"}
 	if glob != "" {
 		if strings.Contains(glob, "/") && rel != "." {
 			glob = filepath.ToSlash(filepath.Join(rel, glob))

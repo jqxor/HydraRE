@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/storage"
+	"hydrare/internal/storage"
 	"net/http"
 	"path/filepath"
 	"strconv"

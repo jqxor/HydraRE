@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"log"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 func (rt *RuntimeIntegration) recordWorkerStartFailure(q QueueEntry, cause error) {

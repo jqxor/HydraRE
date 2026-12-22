@@ -46,7 +46,7 @@ func TestFileLockLifetime(t *testing.T) {
 	}
 }
 func TestHostHelper(t *testing.T) {
-	if os.Getenv("BAIZ_HOST_TEST_HELPER") != "1" {
+	if os.Getenv("HYDRARE_HOST_TEST_HELPER") != "1" {
 		return
 	}
 	for i, arg := range os.Args {
@@ -55,20 +55,20 @@ func TestHostHelper(t *testing.T) {
 			os.Exit(0)
 		}
 	}
-	if os.Getenv("BAIZ_HOST_TEST_ORPHAN") == "1" {
+	if os.Getenv("HYDRARE_HOST_TEST_ORPHAN") == "1" {
 		binary, err := os.Executable()
 		if err != nil {
 			os.Exit(3)
 		}
 		child := exec.Command(binary, "-test.run=^TestHostHelper$")
-		child.Env = SetEnv(SetEnv(os.Environ(), "BAIZ_HOST_TEST_ORPHAN", ""), "BAIZ_HOST_TEST_SLEEP", "1")
+		child.Env = SetEnv(SetEnv(os.Environ(), "HYDRARE_HOST_TEST_ORPHAN", ""), "HYDRARE_HOST_TEST_SLEEP", "1")
 		child.Stdout, child.Stderr = os.Stdout, os.Stderr
 		if err = child.Start(); err != nil {
 			os.Exit(4)
 		}
 		os.Exit(0)
 	}
-	if os.Getenv("BAIZ_HOST_TEST_SLEEP") == "1" {
+	if os.Getenv("HYDRARE_HOST_TEST_SLEEP") == "1" {
 		time.Sleep(30 * time.Second)
 		os.Exit(0)
 	}
@@ -81,7 +81,7 @@ func TestProcessArgumentsAndCancellation(t *testing.T) {
 	}
 	args := []string{"空 格", "a&b", "literal%PATH%", "bang!value", `{"key":"value"}`}
 	cmd := exec.CommandContext(context.Background(), binary, append([]string{"-test.run=^TestHostHelper$", "--"}, args...)...)
-	cmd.Env = append(os.Environ(), "BAIZ_HOST_TEST_HELPER=1")
+	cmd.Env = append(os.Environ(), "HYDRARE_HOST_TEST_HELPER=1")
 	out, e := Output(cmd)
 	if e != nil {
 		t.Fatal(e)
@@ -93,7 +93,7 @@ func TestProcessArgumentsAndCancellation(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
 	cmd = exec.CommandContext(ctx, binary, "-test.run=^TestHostHelper$")
-	cmd.Env = append(os.Environ(), "BAIZ_HOST_TEST_HELPER=1", "BAIZ_HOST_TEST_SLEEP=1")
+	cmd.Env = append(os.Environ(), "HYDRARE_HOST_TEST_HELPER=1", "HYDRARE_HOST_TEST_SLEEP=1")
 	started := time.Now()
 	if e = Run(cmd); e == nil || time.Since(started) > 5*time.Second {
 		t.Fatal("process cancellation failed", e)
@@ -129,7 +129,7 @@ func TestProcessScopeBoundsInheritedOutputDrain(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, binary, "-test.run=^TestHostHelper$")
-	cmd.Env = append(os.Environ(), "BAIZ_HOST_TEST_HELPER=1", "BAIZ_HOST_TEST_ORPHAN=1")
+	cmd.Env = append(os.Environ(), "HYDRARE_HOST_TEST_HELPER=1", "HYDRARE_HOST_TEST_ORPHAN=1")
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
 	started := time.Now()

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/companion"
-	"baiz/internal/device"
+	"hydrare/internal/companion"
+	"hydrare/internal/device"
 )
 
 type DeviceEnvironmentConfig struct {
@@ -570,7 +570,7 @@ func (rt *RuntimeIntegration) registerDeviceEnvironmentRoutes(mux *http.ServeMux
 			return
 		}
 		w.Header().Set("Content-Type", "application/x-pem-file")
-		w.Header().Set("Content-Disposition", `attachment; filename="baiz-device-ca.pem"`)
+		w.Header().Set("Content-Disposition", `attachment; filename="hydrare-device-ca.pem"`)
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write(a.PEM())
 	})

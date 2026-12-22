@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/traffic"
+	"hydrare/internal/traffic"
 )
 
 func endpointRuntimeFixture(t *testing.T) (*Store, Task, func(string, string) string) {
@@ -24,18 +24,18 @@ func endpointRuntimeFixture(t *testing.T) (*Store, Task, func(string, string) st
 }
 func TestEndpointRecordAcceptsScopedHostAndRejectsConflictingURL(t *testing.T) {
 	s, task, invoke := endpointRuntimeFixture(t)
-	good := invoke("/api/internal/endpoint/record", `{"endpoints":[{"host":"API.BAIZ.TEST","method":"get","path":"/orders?page=1","source":"gui"}]}`)
+	good := invoke("/api/internal/endpoint/record", `{"endpoints":[{"host":"API.HYDRARE.TEST","method":"get","path":"/orders?page=1","source":"gui"}]}`)
 	if strings.Contains(good, `"error"`) || strings.Contains(good, "超出项目范围") {
 		t.Fatal(good)
 	}
 	items, sum := catalogOf(t, s, task.ProjectID, "", "", "")
-	if sum.Total != 1 || items[0].Host != "api.baiz.test" || items[0].Path != "/orders" {
+	if sum.Total != 1 || items[0].Host != "api.hydrare.test" || items[0].Path != "/orders" {
 		t.Fatal(good, items, sum)
 	}
 	for _, body := range []string{
-		`{"endpoints":[{"host":"api.baiz.test","method":"GET","path":"/orders","url":"https://evil.test/orders"}]}`,
-		`{"endpoints":[{"host":"api.baiz.test","method":"GET","path":"/orders","scheme":"http"}]}`,
-		`{"endpoints":[{"host":"api.baiz.test","method":"GET","path":"/orders","source":"traffic"}]}`,
+		`{"endpoints":[{"host":"api.hydrare.test","method":"GET","path":"/orders","url":"https://evil.test/orders"}]}`,
+		`{"endpoints":[{"host":"api.hydrare.test","method":"GET","path":"/orders","scheme":"http"}]}`,
+		`{"endpoints":[{"host":"api.hydrare.test","method":"GET","path":"/orders","source":"traffic"}]}`,
 	} {
 		out := invoke("/api/internal/endpoint/record", body)
 		if strings.Contains(out, `"recorded"`) {
@@ -49,11 +49,11 @@ func TestEndpointIdentityAndSourceStrength(t *testing.T) {
 	var first EndpointRecord
 	err := s.transaction(func(tx *sql.Tx) error {
 		var e error
-		first, e = upsertEndpointTx(tx, p.ID, EndpointInput{Host: "API.BAIZ.TEST:443", Scheme: "https", Method: "get", Path: "/orders?page=1", Source: "traffic"}, "a", "", "", "")
+		first, e = upsertEndpointTx(tx, p.ID, EndpointInput{Host: "API.HYDRARE.TEST:443", Scheme: "https", Method: "get", Path: "/orders?page=1", Source: "traffic"}, "a", "", "", "")
 		if e != nil {
 			return e
 		}
-		next, e := upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.baiz.test", Scheme: "https", Method: "GET", Path: "/orders?page=2", Source: "gui"}, "b", "", "", "")
+		next, e := upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.hydrare.test", Scheme: "https", Method: "GET", Path: "/orders?page=2", Source: "gui"}, "b", "", "", "")
 		if e == nil && (next.ID != first.ID || next.Source != "traffic" || next.Path != "/orders") {
 			t.Fatalf("identity/source lost: %+v", next)
 		}
@@ -62,7 +62,7 @@ func TestEndpointIdentityAndSourceStrength(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, in := range []EndpointInput{{Host: "api.baiz.test", Method: "GET x", Path: "/"}, {Host: "https://api.baiz.test", Method: "GET"}, {Host: "api.baiz.test", Method: "GET", Path: "//evil.test/x"}, {Host: "api.baiz.test", Method: "GET", Scheme: "file"}} {
+	for _, in := range []EndpointInput{{Host: "api.hydrare.test", Method: "GET x", Path: "/"}, {Host: "https://api.hydrare.test", Method: "GET"}, {Host: "api.hydrare.test", Method: "GET", Path: "//evil.test/x"}, {Host: "api.hydrare.test", Method: "GET", Scheme: "file"}} {
 		if _, err := normalizeEndpointInput(in); err == nil {
 			t.Fatal("invalid identity accepted", in)
 		}
@@ -73,7 +73,7 @@ func TestEndpointLongURLAndInvalidMetadataNeverDropTraffic(t *testing.T) {
 	p := testProject(t, s)
 	task := testTask(t, s, p, "backend")
 	for _, contentType := range []string{"application/json", strings.Repeat("x", 250)} {
-		ex := traffic.Exchange{ID: id("flow"), Method: "GET", Host: "api.baiz.test", Path: "/orders?q=" + strings.Repeat("x", 3000), URL: "https://api.baiz.test/orders?q=" + strings.Repeat("x", 3000), Scheme: "https", State: "completed", Status: 200, ContentType: contentType, StartedAt: now()}
+		ex := traffic.Exchange{ID: id("flow"), Method: "GET", Host: "api.hydrare.test", Path: "/orders?q=" + strings.Repeat("x", 3000), URL: "https://api.hydrare.test/orders?q=" + strings.Repeat("x", 3000), Scheme: "https", State: "completed", Status: 200, ContentType: contentType, StartedAt: now()}
 		if err := s.saveTraffic(TrafficCapture{ProjectID: p.ID, TaskID: task.ID, RunID: "root-run"}, ex); err != nil {
 			t.Fatal("raw traffic lost", err)
 		}
@@ -98,22 +98,22 @@ func TestEndpointTestedRequiresMatchingHTTPAndIsTaskScoped(t *testing.T) {
 	var orders, other EndpointRecord
 	err := s.transaction(func(tx *sql.Tx) error {
 		var e error
-		orders, e = upsertEndpointTx(tx, task.ProjectID, EndpointInput{Host: "api.baiz.test", Method: "GET", Path: "/orders", Source: "decompile"}, task.ID, "", "", "")
+		orders, e = upsertEndpointTx(tx, task.ProjectID, EndpointInput{Host: "api.hydrare.test", Method: "GET", Path: "/orders", Source: "decompile"}, task.ID, "", "", "")
 		if e != nil {
 			return e
 		}
-		other, e = upsertEndpointTx(tx, task.ProjectID, EndpointInput{Host: "api.baiz.test", Method: "DELETE", Path: "/never-requested", Source: "decompile"}, task.ID, "", "", "")
+		other, e = upsertEndpointTx(tx, task.ProjectID, EndpointInput{Host: "api.hydrare.test", Method: "DELETE", Path: "/never-requested", Source: "decompile"}, task.ID, "", "", "")
 		return e
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	ex := traffic.Exchange{ID: id("flow"), Method: "GET", Host: "api.baiz.test", Path: "/orders?page=2", URL: "https://api.baiz.test/orders?page=2", Scheme: "https", State: "completed", Status: 200, StartedAt: now(), Request: traffic.Message{Protocol: "HTTP/1.1"}}
+	ex := traffic.Exchange{ID: id("flow"), Method: "GET", Host: "api.hydrare.test", Path: "/orders?page=2", URL: "https://api.hydrare.test/orders?page=2", Scheme: "https", State: "completed", Status: 200, StartedAt: now(), Request: traffic.Message{Protocol: "HTTP/1.1"}}
 	if err = s.saveTraffic(TrafficCapture{ProjectID: task.ProjectID, TaskID: task.ID, RunID: "root-run"}, ex); err != nil {
 		t.Fatal(err)
 	}
 	record := func(ids []string) string {
-		body, _ := json.Marshal(map[string]any{"feature": FeatureCoverage{Name: "订单读取", Endpoint: "https://api.baiz.test/orders", Checks: []FeatureCheck{{Category: "authentication", Status: "tested", Detail: "actual GET", EvidenceIDs: []string{ex.ID}}}}, "endpoint_ids": ids})
+		body, _ := json.Marshal(map[string]any{"feature": FeatureCoverage{Name: "订单读取", Endpoint: "https://api.hydrare.test/orders", Checks: []FeatureCheck{{Category: "authentication", Status: "tested", Detail: "actual GET", EvidenceIDs: []string{ex.ID}}}}, "endpoint_ids": ids})
 		return invoke("/api/internal/work/feature_record", string(body))
 	}
 	record([]string{orders.ID, other.ID})
@@ -130,7 +130,7 @@ func TestEndpointTestedRequiresMatchingHTTPAndIsTaskScoped(t *testing.T) {
 		t.Fatal(out, sum)
 	}
 	err = s.transaction(func(tx *sql.Tx) error {
-		_, e := upsertEndpointTx(tx, task.ProjectID, EndpointInput{Host: "api.baiz.test", Method: "GET", Path: "/orders"}, "another-task", "", "", "")
+		_, e := upsertEndpointTx(tx, task.ProjectID, EndpointInput{Host: "api.hydrare.test", Method: "GET", Path: "/orders"}, "another-task", "", "", "")
 		return e
 	})
 	if err != nil {
@@ -146,7 +146,7 @@ func TestEndpointPaginationIsCompleteAndCombinesHostAndQuery(t *testing.T) {
 	s, task, invoke := endpointRuntimeFixture(t)
 	if err := s.transaction(func(tx *sql.Tx) error {
 		for i := 0; i < 507; i++ {
-			_, e := upsertEndpointTx(tx, task.ProjectID, EndpointInput{Host: "api.baiz.test", Method: "GET", Path: fmt.Sprintf("/item/%04d", i), Source: "decompile"}, task.ID, "", "", "")
+			_, e := upsertEndpointTx(tx, task.ProjectID, EndpointInput{Host: "api.hydrare.test", Method: "GET", Path: fmt.Sprintf("/item/%04d", i), Source: "decompile"}, task.ID, "", "", "")
 			if e != nil {
 				return e
 			}
@@ -159,7 +159,7 @@ func TestEndpointPaginationIsCompleteAndCombinesHostAndQuery(t *testing.T) {
 	seen := map[string]bool{}
 	offset := 0
 	for {
-		body, _ := json.Marshal(map[string]any{"scope": "task", "limit": 200, "offset": offset, "host": "api.baiz.test", "q": "/item"})
+		body, _ := json.Marshal(map[string]any{"scope": "task", "limit": 200, "offset": offset, "host": "api.hydrare.test", "q": "/item"})
 		out := invoke("/api/internal/endpoint/list", string(body))
 		var c EndpointCatalog
 		if err := json.Unmarshal([]byte(out), &c); err != nil {
@@ -191,7 +191,7 @@ func TestEndpointPaginationIsCompleteAndCombinesHostAndQuery(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	out := invoke("/api/internal/endpoint/list", `{"host":"api.baiz.test","q":"nonexistent"}`)
+	out := invoke("/api/internal/endpoint/list", `{"host":"api.hydrare.test","q":"nonexistent"}`)
 	var c EndpointCatalog
 	_ = json.Unmarshal([]byte(out), &c)
 	if len(c.Items) != 0 || c.Matched != 0 {
@@ -203,7 +203,7 @@ func TestEndpointLegacyIdentityMigrationPreservesAliasesAndOriginals(t *testing.
 	p := testProject(t, s)
 	if err := s.transaction(func(tx *sql.Tx) error {
 		for i, path := range []string{"/orders?page=1", "/orders?page=2"} {
-			r := EndpointRecord{ID: fmt.Sprintf("endpoint_old_%d", i), ProjectID: p.ID, Host: "API.BAIZ.TEST", Method: "get", Path: path, Scheme: "https", URL: "https://API.BAIZ.TEST" + path, Source: "traffic", Tasks: []string{fmt.Sprintf("task_%d", i)}, EvidenceIDs: []string{fmt.Sprintf("flow_%d", i)}, FirstSeen: now(), LastSeen: now(), TestedAt: "legacy-time", TestedSource: "feature"}
+			r := EndpointRecord{ID: fmt.Sprintf("endpoint_old_%d", i), ProjectID: p.ID, Host: "API.HYDRARE.TEST", Method: "get", Path: path, Scheme: "https", URL: "https://API.HYDRARE.TEST" + path, Source: "traffic", Tasks: []string{fmt.Sprintf("task_%d", i)}, EvidenceIDs: []string{fmt.Sprintf("flow_%d", i)}, FirstSeen: now(), LastSeen: now(), TestedAt: "legacy-time", TestedSource: "feature"}
 			if err := insertEndpointRecordTx(tx, r); err != nil {
 				return err
 			}
@@ -249,7 +249,7 @@ func TestEndpointLegacyIdentityMigrationPreservesAliasesAndOriginals(t *testing.
 func TestEndpointCoverageCriterionRejectsMissingTaskChecks(t *testing.T) {
 	h := newHostFixture(t)
 	if err := h.rt.store.transaction(func(tx *sql.Tx) error {
-		_, e := upsertEndpointTx(tx, h.t.ProjectID, EndpointInput{Host: "api.baiz.test", Method: "GET", Path: "/orders"}, h.t.ID, "", "", "")
+		_, e := upsertEndpointTx(tx, h.t.ProjectID, EndpointInput{Host: "api.hydrare.test", Method: "GET", Path: "/orders"}, h.t.ID, "", "", "")
 		return e
 	}); err != nil {
 		t.Fatal(err)
@@ -271,12 +271,12 @@ func TestEndpointSchemePathScopeAndPartialBatchRollback(t *testing.T) {
 		if e != nil {
 			return e
 		}
-		p.Scope = []string{"http://api.baiz.test:8080/allowed"}
+		p.Scope = []string{"http://api.hydrare.test:8080/allowed"}
 		return save(tx, "project", p.ID, p)
 	}); err != nil {
 		t.Fatal(err)
 	}
-	out := invoke("/api/internal/endpoint/record", `{"endpoints":[{"host":"api.baiz.test:8080","method":"GET","path":"/allowed/ok"},{"host":"api.baiz.test:8080","method":"GET","path":"/elsewhere"}]}`)
+	out := invoke("/api/internal/endpoint/record", `{"endpoints":[{"host":"api.hydrare.test:8080","method":"GET","path":"/allowed/ok"},{"host":"api.hydrare.test:8080","method":"GET","path":"/elsewhere"}]}`)
 	if !strings.Contains(out, "超出项目范围") {
 		t.Fatal(out)
 	}
@@ -284,7 +284,7 @@ func TestEndpointSchemePathScopeAndPartialBatchRollback(t *testing.T) {
 	if summary.Total != 0 {
 		t.Fatal("partial endpoint batch committed")
 	}
-	out = invoke("/api/internal/endpoint/record", `{"endpoints":[{"host":"api.baiz.test:8080","method":"GET","path":"/allowed/ok"}]}`)
+	out = invoke("/api/internal/endpoint/record", `{"endpoints":[{"host":"api.hydrare.test:8080","method":"GET","path":"/allowed/ok"}]}`)
 	items, _ := catalogOf(t, s, task.ProjectID, "", "", "")
 	if len(items) != 1 || items[0].Scheme != "http" {
 		t.Fatal("failed HTTP scope inference", out, items)
@@ -295,7 +295,7 @@ func TestEndpointClientChecksDoNotGrantServerCoverageAndReceiptsAreIdempotent(t 
 	var endpoint EndpointRecord
 	if err := s.transaction(func(tx *sql.Tx) error {
 		var e error
-		endpoint, e = upsertEndpointTx(tx, task.ProjectID, EndpointInput{Host: "api.baiz.test", Scheme: "https", Method: "GET", Path: "/orders"}, task.ID, "", "", "")
+		endpoint, e = upsertEndpointTx(tx, task.ProjectID, EndpointInput{Host: "api.hydrare.test", Scheme: "https", Method: "GET", Path: "/orders"}, task.ID, "", "", "")
 		if e != nil {
 			return e
 		}
@@ -308,7 +308,7 @@ func TestEndpointClientChecksDoNotGrantServerCoverageAndReceiptsAreIdempotent(t 
 	if sum.Tested != 0 {
 		t.Fatal("client observation granted server check", sum)
 	}
-	ex := traffic.Exchange{ID: id("flow"), Method: "GET", Host: "api.baiz.test", Path: "/orders", URL: "https://api.baiz.test/orders", Scheme: "https", State: "completed", Status: 200, StartedAt: now(), Request: traffic.Message{Protocol: "HTTP/1.1"}}
+	ex := traffic.Exchange{ID: id("flow"), Method: "GET", Host: "api.hydrare.test", Path: "/orders", URL: "https://api.hydrare.test/orders", Scheme: "https", State: "completed", Status: 200, StartedAt: now(), Request: traffic.Message{Protocol: "HTTP/1.1"}}
 	if err := s.saveTraffic(TrafficCapture{ProjectID: task.ProjectID, TaskID: task.ID, RunID: "root-run"}, ex); err != nil {
 		t.Fatal(err)
 	}

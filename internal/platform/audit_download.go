@@ -11,18 +11,18 @@ import (
 	"path/filepath"
 	"time"
 
-	"baiz/internal/host"
-	"baiz/internal/traffic"
+	"hydrare/internal/host"
+	"hydrare/internal/traffic"
 )
 
 func (s *Store) downloadRows(w http.ResponseWriter, r *http.Request, name, media, statement string, args []any, encode func(io.Writer, *sql.Rows) error) {
-	db, err := sql.Open("sqlite3", host.SQLiteURI(filepath.Join(s.Root, "baiz.sqlite"), "mode=ro&_busy_timeout=5000"))
+	db, err := sql.Open("sqlite3", host.SQLiteURI(filepath.Join(s.Root, "hydrare.sqlite"), "mode=ro&_busy_timeout=5000"))
 	if err != nil {
 		respond(w, 500, nil, err)
 		return
 	}
 	defer db.Close()
-	file, err := os.CreateTemp("", "baiz-audit-*")
+	file, err := os.CreateTemp("", "hydrare-audit-*")
 	if err != nil {
 		respond(w, 500, nil, err)
 		return

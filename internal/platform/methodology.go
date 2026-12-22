@@ -34,7 +34,7 @@ func methodologyReport(t Task) string {
 	var b strings.Builder
 	label := "当前仅模拟执行，不把候选当作真实漏洞。"
 	if t.Mode == "native" {
-		label = "BaizAgent 执行记录需人工复核，不把模型候选当作已确认漏洞。"
+		label = "HydraReAgent 执行记录需人工复核，不把模型候选当作已确认漏洞。"
 	}
 	b.WriteString("\n## 双方向方法论与证据完整度\n\n来源：" + policy.Source + "。" + label + "\n\n")
 	for _, module := range selectedModules(t) {

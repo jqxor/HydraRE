@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/modelapi"
+	"hydrare/internal/modelapi"
 	"crypto/rand"
 	"database/sql"
 	"encoding/json"
@@ -93,8 +93,8 @@ type runtimeSecret struct {
 var runtimeID = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,63}$`)
 
 // reservedIntelMCPID is generated per run and bound to the task; a managed
-// record with the same ID would collide in the generated BaizAgent config.
-const reservedIntelMCPID = "baiz_intel"
+// record with the same ID would collide in the generated HydraReAgent config.
+const reservedIntelMCPID = "hydrare_intel"
 
 const (
 	capabilityResearchAgentID = "capability-research"
@@ -264,7 +264,7 @@ func (s *Store) SaveRuntime(kind string, input RuntimeInput) (RuntimeItem, error
 			return v, bad("Provider 需要 HTTPS Base URL 和模型 ID；本地服务允许 loopback HTTP")
 		}
 		if v.ContextWindow != 0 && (v.ContextWindow < 1000 || v.ContextWindow > 10000000) {
-			return v, bad("上下文窗口需为 1000–10000000 tokens；留空使用 BaizAgent 默认")
+			return v, bad("上下文窗口需为 1000–10000000 tokens；留空使用 HydraReAgent 默认")
 		}
 	case "mcp":
 		if v.ID == reservedIntelMCPID {
@@ -358,7 +358,7 @@ func (s *Store) SaveRuntime(kind string, input RuntimeInput) (RuntimeItem, error
 				}
 				v.EnvironmentKeys = []string{}
 				for key, value := range *input.Environment {
-					if !regexp.MustCompile(`^[A-Z_][A-Z0-9_]{0,63}$`).MatchString(key) || key == "PATH" || key == "HOME" || key == "BAIZ2_AGENT_HOME" || (strings.HasPrefix(key, "BAIZ2_") || strings.HasPrefix(key, "BAIZ_")) || strings.HasPrefix(key, "DYLD_") || strings.HasPrefix(key, "LD_") || strings.ContainsRune(value, 0) || len(value) > 16000 {
+					if !regexp.MustCompile(`^[A-Z_][A-Z0-9_]{0,63}$`).MatchString(key) || key == "PATH" || key == "HOME" || key == "HYDRARE_AGENT_HOME" || strings.HasPrefix(key, "HYDRARE_") || strings.HasPrefix(key, "DYLD_") || strings.HasPrefix(key, "LD_") || strings.ContainsRune(value, 0) || len(value) > 16000 {
 						return bad("MCP 环境变量名或内容无效，不支持覆盖主机路径与加载器设置")
 					}
 					v.EnvironmentKeys = append(v.EnvironmentKeys, key)

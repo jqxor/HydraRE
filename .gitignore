@@ -15,8 +15,7 @@ playwright-artifacts/
 __pycache__/
 *.pyc
 
-/baiz
-/baiz2
+/hydrare
 
 *.apk.idsig
 

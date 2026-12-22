@@ -178,7 +178,7 @@ func TestKnowledgePreviewSelectedImportDedupExportDeleteAndTaskRetrieval(t *test
 		t.Fatal("partial import occurred")
 	}
 }
-func TestBaizAgentKnowledgeIsImmediatelyStoredAndLegacyCreationIsIdempotent(t *testing.T) {
+func TestHydraReAgentKnowledgeIsImmediatelyStoredAndLegacyCreationIsIdempotent(t *testing.T) {
 	s := testStore(t)
 	p := executionProject(t, s, testProject(t, s))
 	task := runtimeTask(t, s, p)
@@ -191,7 +191,7 @@ func TestBaizAgentKnowledgeIsImmediatelyStoredAndLegacyCreationIsIdempotent(t *t
 	if e != nil || first.ID != second.ID {
 		t.Fatal("duplicate task knowledge", first, second, e)
 	}
-	// Simulate the older random-ID BaizAgent record. The task relation remains the key.
+	// Simulate the older random-ID HydraReAgent record. The task relation remains the key.
 	s.transaction(func(tx *sql.Tx) error {
 		tx.Exec("DELETE FROM records WHERE kind='knowledge' AND id=?", first.ID)
 		first.ID = "old-random-id"

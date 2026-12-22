@@ -1,7 +1,7 @@
 package execution
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -63,7 +63,7 @@ func Write(root, name string, data []byte) error {
 	if err = os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(filepath.Dir(path), ".baiz-write-*")
+	f, err := os.CreateTemp(filepath.Dir(path), ".hydrare-write-*")
 	if err != nil {
 		return err
 	}

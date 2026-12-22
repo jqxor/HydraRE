@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/agent"
-	"baiz/internal/guard"
+	"hydrare/internal/agent"
+	"hydrare/internal/guard"
 )
 
 func TestTaskPolicyVersionsFreezeAtAdmissionAndKeepHistory(t *testing.T) {
@@ -120,8 +120,8 @@ func TestUnifiedHostToolGuardRecordsVersionAndLeavesDeviceAndArtifactsAvailable(
 	g, s, task, _ := guardFixture(t, nil)
 	for index, request := range []agent.ToolUseRequest{
 		{Tool: "workspace_write", Arguments: json.RawMessage(`{"path":"report.md","content":"DELETE FROM; curl -X PATCH"}`)},
-		{Tool: "baiz_intel__device_launch", Server: "baiz_intel", RemoteTool: "device_launch", Platform: true, Arguments: json.RawMessage(`{}`)},
-		{Tool: "external__request", Server: "external", RemoteTool: "request", Arguments: json.RawMessage(`{"method":"PATCH","url":"https://api.baiz.test/profile"}`)},
+		{Tool: "hydrare_intel__device_launch", Server: "hydrare_intel", RemoteTool: "device_launch", Platform: true, Arguments: json.RawMessage(`{}`)},
+		{Tool: "external__request", Server: "external", RemoteTool: "request", Arguments: json.RawMessage(`{"method":"PATCH","url":"https://api.hydrare.test/profile"}`)},
 		{Tool: "external__request", Server: "external", RemoteTool: "request", Arguments: json.RawMessage(`{"method":"GET","url":"https://outside.invalid/profile"}`)},
 	} {
 		request.TaskID = task.ID

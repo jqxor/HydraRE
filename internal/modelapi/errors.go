@@ -12,11 +12,11 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/localtime"
+	"hydrare/internal/localtime"
 )
 
 // Diagnostics contain controlled summaries, never upstream bodies or echoed
-// prompts/credentials. Keep the HTTP status and phase even if BaizAgent hides them.
+// prompts/credentials. Keep the HTTP status and phase even if HydraReAgent hides them.
 type Diagnostic struct {
 	ResponseID   string `json:"response_id"`
 	Operation    string `json:"operation"`

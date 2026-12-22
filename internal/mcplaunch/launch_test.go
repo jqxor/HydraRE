@@ -11,7 +11,7 @@ import (
 )
 
 func TestEnvironmentScopesCredentialsToOneMCP(t *testing.T) {
-	base := []string{"PATH=/usr/bin:/bin", "HOME=/isolated", "SERVICE_TOKEN=previous", "BAIZ2_PROVIDER_TOKEN=provider-secret", "BAIZ2_INTEL_TOKEN=intel-secret", Prefix + `A={"SERVICE_TOKEN":"synthetic-A"}`, Prefix + `B={"SERVICE_TOKEN":"synthetic-B"}`}
+	base := []string{"PATH=/usr/bin:/bin", "HOME=/isolated", "SERVICE_TOKEN=previous", "HYDRARE_PROVIDER_TOKEN=provider-secret", "HYDRARE_INTEL_TOKEN=intel-secret", Prefix + `A={"SERVICE_TOKEN":"synthetic-A"}`, Prefix + `B={"SERVICE_TOKEN":"synthetic-B"}`}
 	for _, id := range []string{"A", "B"} {
 		env, err := Environment(Prefix+id, base)
 		if err != nil {
@@ -21,7 +21,7 @@ func TestEnvironmentScopesCredentialsToOneMCP(t *testing.T) {
 			t.Fatal("missing own environment", id)
 		}
 		for _, value := range env {
-			if strings.HasPrefix(value, "BAIZ2_") || value == "SERVICE_TOKEN=previous" {
+			if strings.HasPrefix(value, "HYDRARE_") || value == "SERVICE_TOKEN=previous" {
 				t.Fatal("unrelated environment forwarded")
 			}
 		}
@@ -29,7 +29,7 @@ func TestEnvironmentScopesCredentialsToOneMCP(t *testing.T) {
 }
 
 func TestInvalidEnvelopeDoesNotDiscloseValue(t *testing.T) {
-	for _, tt := range []struct{ key, raw string }{{"OTHER", "{}"}, {Prefix + "A", "secret-invalid-json"}, {Prefix + "A", `{"BAIZ2_PROVIDER_TOKEN":"secret-value"}`}, {Prefix + "A", `{"BAD=KEY":"secret-value"}`}} {
+	for _, tt := range []struct{ key, raw string }{{"OTHER", "{}"}, {Prefix + "A", "secret-invalid-json"}, {Prefix + "A", `{"HYDRARE_PROVIDER_TOKEN":"secret-value"}`}, {Prefix + "A", `{"BAD=KEY":"secret-value"}`}} {
 		_, err := Environment(tt.key, []string{tt.key + "=" + tt.raw})
 		if err == nil || strings.Contains(err.Error(), "secret") {
 			t.Fatal("invalid environment accepted or disclosed")
@@ -39,7 +39,7 @@ func TestInvalidEnvelopeDoesNotDiscloseValue(t *testing.T) {
 
 func TestLauncherExecPreservesStdioAndArguments(t *testing.T) {
 	if os.Getenv("GO_WANT_MCP_LAUNCH_TARGET") == "1" {
-		if os.Getenv("SERVICE_TOKEN") != "synthetic-A" || os.Getenv("BAIZ2_PROVIDER_TOKEN") != "" {
+		if os.Getenv("SERVICE_TOKEN") != "synthetic-A" || os.Getenv("HYDRARE_PROVIDER_TOKEN") != "" {
 			os.Exit(3)
 		}
 		line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
@@ -58,7 +58,7 @@ func TestLauncherExecPreservesStdioAndArguments(t *testing.T) {
 		t.Fatal(err)
 	}
 	cmd := exec.Command(binary, "-test.run=^TestLauncherExecPreservesStdioAndArguments$")
-	cmd.Env = append(os.Environ(), "GO_WANT_MCP_LAUNCH_TEST=1", Prefix+`A={"SERVICE_TOKEN":"synthetic-A"}`, "BAIZ2_PROVIDER_TOKEN=provider-secret")
+	cmd.Env = append(os.Environ(), "GO_WANT_MCP_LAUNCH_TEST=1", Prefix+`A={"SERVICE_TOKEN":"synthetic-A"}`, "HYDRARE_PROVIDER_TOKEN=provider-secret")
 	cmd.Stdin = strings.NewReader("stdio request\n")
 	result, err := cmd.CombinedOutput()
 	if err != nil || string(result) != "argument with spaces:stdio request" {

@@ -1,7 +1,7 @@
 package device
 
 import (
-	"baiz/internal/downloads"
+	"hydrare/internal/downloads"
 	"context"
 )
 

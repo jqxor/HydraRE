@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"baiz/internal/agent"
-	"baiz/internal/modelapi"
+	"hydrare/internal/agent"
+	"hydrare/internal/modelapi"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -33,18 +33,18 @@ func TestNativeWorkbenchDirectProviderAndScopedTool(t *testing.T) {
 		n := calls.Add(1)
 		if n == 1 {
 			raw, _ := json.Marshal(input)
-			if !strings.Contains(string(raw), "tool_search") || strings.Contains(string(raw), `"name":"baiz_intel__intel_list"`) {
+			if !strings.Contains(string(raw), "tool_search") || strings.Contains(string(raw), `"name":"hydrare_intel__intel_list"`) {
 				t.Error("deferred tool definitions not withheld")
 			}
-			json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"finish_reason": "tool_calls", "message": map[string]any{"tool_calls": []any{map[string]any{"id": "discover", "type": "function", "function": map[string]any{"name": "tool_search", "arguments": `{"names":["baiz_intel__intel_list"]}`}}}}}}})
+			json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"finish_reason": "tool_calls", "message": map[string]any{"tool_calls": []any{map[string]any{"id": "discover", "type": "function", "function": map[string]any{"name": "tool_search", "arguments": `{"names":["hydrare_intel__intel_list"]}`}}}}}}})
 			return
 		}
 		if n == 2 {
 			raw, _ := json.Marshal(input)
-			if !strings.Contains(string(raw), "baiz_intel__intel_list") {
+			if !strings.Contains(string(raw), "hydrare_intel__intel_list") {
 				t.Error("native tools missing")
 			}
-			json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"finish_reason": "tool_calls", "message": map[string]any{"tool_calls": []any{map[string]any{"id": "call_intel", "type": "function", "function": map[string]any{"name": "baiz_intel__intel_list", "arguments": "{}"}}}}}}, "usage": map[string]int{"prompt_tokens": 10, "completion_tokens": 2}})
+			json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"finish_reason": "tool_calls", "message": map[string]any{"tool_calls": []any{map[string]any{"id": "call_intel", "type": "function", "function": map[string]any{"name": "hydrare_intel__intel_list", "arguments": "{}"}}}}}}, "usage": map[string]int{"prompt_tokens": 10, "completion_tokens": 2}})
 			return
 		}
 		raw, _ := json.Marshal(input)

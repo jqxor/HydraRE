@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/agent/contract"
-	"baiz/internal/agent/tool"
-	"baiz/internal/storage"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/agent/tool"
+	"hydrare/internal/storage"
 )
 
 func TestRootChildAndGrandchildShareAndExecuteCompleteCatalog(t *testing.T) {
@@ -99,7 +99,7 @@ func TestRootChildAndGrandchildShareAndExecuteCompleteCatalog(t *testing.T) {
 				{ID: "skill_" + key, Name: "skill_read", Arguments: json.RawMessage(`{"id":"large"}`)},
 				{ID: "read_" + key, Name: "workspace_read", Arguments: json.RawMessage(`{"path":"input.txt"}`)},
 				{ID: "mcp_" + key, Name: "fixture__echo", Arguments: args},
-				{ID: "device_" + key, Name: "baiz_intel__device_status", Arguments: json.RawMessage(`{}`)},
+				{ID: "device_" + key, Name: "hydrare_intel__device_status", Arguments: json.RawMessage(`{}`)},
 				{ID: "shell_" + key, Name: "shell", Arguments: json.RawMessage(fmt.Sprintf(`{"command":%q,"max_output_tokens":2000}`, shellCommand))},
 			}
 			write, _ := json.Marshal(map[string]string{"path": key + ".txt", "content": "inherited workspace access"})
@@ -138,7 +138,7 @@ func TestRootChildAndGrandchildShareAndExecuteCompleteCatalog(t *testing.T) {
 	s.ContextWindow = 1 << 20
 	s.IdleTimeout = idleTimeout
 	s.Roles = []Role{{ID: "worker", Name: "Worker", Instructions: "shared worker rules"}}
-	s.Servers = []MCPServer{{ID: "fixture", Transport: "http", URL: external.URL, Token: "mcp-token"}, {ID: "baiz_intel", Transport: "inprocess", URL: host.URL, Token: "task-token"}}
+	s.Servers = []MCPServer{{ID: "fixture", Transport: "http", URL: external.URL, Token: "mcp-token"}, {ID: "hydrare_intel", Transport: "inprocess", URL: host.URL, Token: "task-token"}}
 	if err := os.MkdirAll(filepath.Join(s.Workspace, ".agents/skills/large"), 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +176,7 @@ func TestRootChildAndGrandchildShareAndExecuteCompleteCatalog(t *testing.T) {
 			t.Fatal("descendant file tools failed", key, err)
 		}
 	}
-	for _, required := range []string{"agent_spawn", "agent_resume", "agent_wait", "agent_stop", "agent_send", "agent_list", "skill_read", "shell", "baiz_intel__skill_load", "baiz_intel__intel_submit", "baiz_intel__device_ui_action", "baiz_intel__traffic_replay", "baiz_intel__decompile_start", "baiz_intel__probe_server_start", "baiz_intel__validation_record", "baiz_intel__knowledge_get"} {
+	for _, required := range []string{"agent_spawn", "agent_resume", "agent_wait", "agent_stop", "agent_send", "agent_list", "skill_read", "shell", "hydrare_intel__skill_load", "hydrare_intel__intel_submit", "hydrare_intel__device_ui_action", "hydrare_intel__traffic_replay", "hydrare_intel__decompile_start", "hydrare_intel__probe_server_start", "hydrare_intel__validation_record", "hydrare_intel__knowledge_get"} {
 		if !containsTool(catalogs["root"], required) {
 			t.Fatal("task capability missing", required)
 		}
@@ -218,7 +218,7 @@ func TestRootChildAndGrandchildShareAndExecuteCompleteCatalog(t *testing.T) {
 				if !reflect.DeepEqual(data.Tools, catalogs["root"]) {
 					t.Fatal("catalog evidence mismatch", session.ID)
 				}
-				if data.Sources["fixture__echo"].Tool != "echo" || data.Sources["baiz_intel__device_status"].Server != "baiz_intel" {
+				if data.Sources["fixture__echo"].Tool != "echo" || data.Sources["hydrare_intel__device_status"].Server != "hydrare_intel" {
 					t.Fatal("tool origin mapping lost")
 				}
 			}

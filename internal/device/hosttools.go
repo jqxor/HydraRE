@@ -1,7 +1,7 @@
 package device
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"context"
 	"os"
 	"path/filepath"
@@ -32,7 +32,7 @@ type AndroidHostTools struct {
 	Apkanalyzer  bool   `json:"apkanalyzer"`
 }
 
-// Complete reports whether every executable Baiz depends on is present.
+// Complete reports whether every executable HydraRe depends on is present.
 func (t AndroidHostTools) Complete() bool {
 	return t.Aapt && t.Aapt2 && t.Apksigner && t.Dexdump && t.Apkanalyzer
 }
@@ -123,7 +123,7 @@ func (m *Manager) HostTools() AndroidHostTools {
 	return out
 }
 
-// EnsureAndroidHostTools installs the SDK pieces Baiz needs at runtime:
+// EnsureAndroidHostTools installs the SDK pieces HydraRe needs at runtime:
 // cmdline-tools (apkanalyzer) and build-tools (aapt, aapt2, apksigner,
 // dexdump). It never overwrites an existing complete installation.
 func (m *Manager) EnsureAndroidHostTools(ctx context.Context, progress ProgressFunc) error {
@@ -137,7 +137,7 @@ func (m *Manager) EnsureAndroidHostTools(ctx context.Context, progress ProgressF
 		return failure(400, "一键安装支持 macOS ARM/Intel、Windows x64 与 Linux x86_64")
 	}
 	if !m.SDKStatus().Java {
-		return failure(503, "未找到可用 JDK；请先安装 JDK 17 或更新版本，或配置 JAVA_HOME 后重启 Baiz")
+		return failure(503, "未找到可用 JDK；请先安装 JDK 17 或更新版本，或配置 JAVA_HOME 后重启 HydraRe")
 	}
 	if m.HostTools().Complete() {
 		return nil
@@ -186,7 +186,7 @@ func (m *Manager) EnsureEmulatorEnvironment(parent context.Context, progress Pro
 		return failure(400, "一键安装支持 macOS ARM/Intel、Windows x64 与 Linux x86_64")
 	}
 	if !status.Java {
-		return failure(503, "未找到可用 JDK；请先安装 JDK 17 或更新版本，或配置 JAVA_HOME 后重启 Baiz")
+		return failure(503, "未找到可用 JDK；请先安装 JDK 17 或更新版本，或配置 JAVA_HOME 后重启 HydraRe")
 	}
 	if status.PlatformTools && status.Emulator {
 		return nil

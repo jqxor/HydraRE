@@ -1,6 +1,6 @@
 // Passive observers only: no TLS unpinning, request mutation or body consumption.
 Java.perform(function () {
-  function emit(x) { console.log('BAIZ_OBSERVE:' + JSON.stringify(x)); }
+  function emit(x) { console.log('HYDRARE_OBSERVE:' + JSON.stringify(x)); }
   let installed = 0;
   try {
     const URL = Java.use('java.net.URL');

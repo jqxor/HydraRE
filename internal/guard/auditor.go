@@ -1,7 +1,7 @@
 package guard
 
 import (
-	"baiz/internal/modelapi"
+	"hydrare/internal/modelapi"
 	"bytes"
 	"context"
 	"encoding/json"

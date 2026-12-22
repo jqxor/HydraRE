@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="web/public/brand/baize-cinnabar-c-v1.png" width="88" alt="Baiz">
+  <img src="web/public/brand/hydrare-mark.png" width="88" alt="HydraRe">
 </p>
 
-<h1 align="center">Baiz · 白泽</h1>
+<h1 align="center">HydraRe</h1>
 
 <p align="center">
   面向 Android 应用与后端 API 的本地安全审查工作台
@@ -13,8 +13,8 @@
   <img alt="Go 1.25+" src="https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white">
   <img alt="Node.js 22.13+" src="https://img.shields.io/badge/Node.js-22.13%2B-339933?logo=nodedotjs&logoColor=white">
   <img alt="macOS + Windows" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-555">
-  <a href="https://github.com/Seren0721/Biaz/actions/workflows/local-web.yml"><img alt="CI" src="https://github.com/Seren0721/Biaz/actions/workflows/local-web.yml/badge.svg"></a>
-  <a href="https://github.com/Seren0721/Biaz/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Seren0721/Biaz?include_prereleases&sort=semver"></a>
+  <a href="https://github.com/jqxor/HydraRE/actions/workflows/local-web.yml"><img alt="CI" src="https://github.com/jqxor/HydraRE/actions/workflows/local-web.yml/badge.svg"></a>
+  <a href="https://github.com/jqxor/HydraRE/releases"><img alt="Release" src="https://img.shields.io/github/v/release/jqxor/HydraRE?include_prereleases&sort=semver"></a>
 </p>
 
 <p align="center">
@@ -27,13 +27,13 @@
   <a href="README.en.md">English</a>
 </p>
 
-![Baiz 工作总览](assets/screenshots/overview.png)
+![HydraRe 工作总览](assets/screenshots/overview.png)
 
 > **数据留在本机。** 工作台、SQLite 和证据都在你的电脑上；只有你主动配置外部模型时，任务上下文才会发送到对应服务地址。
 
-Baiz 把一次移动应用安全审查拆成可复核的步骤：选样本、定范围、跑 Agent、留证据、出报告。客户端和服务端可以放在同一个任务里——页面从哪里取数据、服务器实际返回什么、账号和对象是否对得上，都能沿着证据编号查回当时的版本和记录。
+HydraRe 把一次移动应用安全审查拆成可复核的步骤：选样本、定范围、跑 Agent、留证据、出报告。客户端和服务端可以放在同一个任务里——页面从哪里取数据、服务器实际返回什么、账号和对象是否对得上，都能沿着证据编号查回当时的版本和记录。
 
-## 为什么是 Baiz
+## 为什么是 HydraRe
 
 - **证据先行，而不是一句话结论。** 每个发现都引用证据编号；报告把已确认漏洞、候补漏洞、受阻项和测试缺口分开写。
 - **客户端 + 服务端联动。** 同一个任务里可以同时分析 APK、Hook、明文流量和后端接口，核对页面显示与响应对象是否一致。
@@ -62,16 +62,16 @@ Baiz 把一次移动应用安全审查拆成可复核的步骤：选样本、定
 
 ### 方式一：下载发布包（推荐给普通用户）
 
-到 [Releases](https://github.com/Seren0721/Biaz/releases/latest) 下载对应系统的压缩包，解压到可写目录，双击启动脚本。
+到 [Releases](https://github.com/jqxor/HydraRE/releases/latest) 下载对应系统的压缩包，解压到可写目录，双击启动脚本。
 
 | 系统 | 发布包 | 启动方式 |
 | --- | --- | --- |
-| macOS（Apple Silicon） | `baiz-darwin-arm64.tar.gz` | 双击 `start-baiz.command` |
-| Windows x64 | `baiz-windows-amd64.zip` | 双击 `start-baiz.bat` |
+| macOS（Apple Silicon） | `hydrare-darwin-arm64.tar.gz` | 双击 `start-hydrare.command` |
+| Windows x64 | `hydrare-windows-amd64.zip` | 双击 `start-hydrare.bat` |
 
 发布包已包含宿主程序和前端资源。使用工作台只需对应架构的系统、可写目录和浏览器。
 
-macOS Intel 机器请从源码构建。若 macOS 提示“无法验证开发者”，右键点击脚本 → **打开**，或在终端执行一次 `xattr -d com.apple.quarantine start-baiz.command`。
+macOS Intel 机器请从源码构建。若 macOS 提示“无法验证开发者”，右键点击脚本 → **打开**，或在终端执行一次 `xattr -d com.apple.quarantine start-hydrare.command`。
 
 ### 方式二：从源码一键启动（推荐给开发者）
 
@@ -89,8 +89,8 @@ macOS Intel 机器请从源码构建。若 macOS 提示“无法验证开发者�
 **macOS / Linux**
 
 ```sh
-git clone https://github.com/Seren0721/Biaz.git
-cd Biaz
+git clone https://github.com/jqxor/HydraRE.git
+cd HydraRE
 ./start.command
 ```
 
@@ -99,8 +99,8 @@ cd Biaz
 **Windows**
 
 ```bat
-git clone https://github.com/Seren0721/Biaz.git
-cd Biaz
+git clone https://github.com/jqxor/HydraRE.git
+cd HydraRE
 start.bat
 ```
 
@@ -128,7 +128,7 @@ macOS / Linux：
 ```sh
 npm --prefix web ci
 python3 scripts/build.py
-./bin/baiz -open
+./bin/hydrare -open
 ```
 
 Windows PowerShell（先准备好 MinGW-w64 GCC）：
@@ -136,7 +136,7 @@ Windows PowerShell（先准备好 MinGW-w64 GCC）：
 ```powershell
 npm --prefix web ci
 python scripts/build.py
-.\bin\baiz.exe -open
+.\bin\hydrare.exe -open
 ```
 
 `scripts/build.py` 会额外校验仓库自带的 Android 设备助手，需要 Python 3。只跑宿主时，一键脚本已经足够。
@@ -184,7 +184,7 @@ python scripts/build.py
 
 | 源码入口 | 职责 |
 | --- | --- |
-| `cmd/baiz/` | 单二进制入口；`report`、`import-legacy`、`mcp-intel`、`mcp-exec` 子命令 |
+| `cmd/hydrare/` | 单二进制入口；`report`、`import-legacy`、`mcp-intel`、`mcp-exec` 子命令 |
 | `internal/agent/` | Go 实现的 Agent 运行时：会话、turn 状态机、上下文预算、工具调度、子 Agent |
 | `internal/platform/` | 项目、任务、证据、队列、护栏、设备、流量、情报、报告生成 |
 | `internal/modelapi/` | Responses / Chat Completions / Anthropic Messages 协议适配 |
@@ -213,7 +213,7 @@ python scripts/build.py
 
 ## 报告如何处理不确定性
 
-Baiz 从本机记录生成内审摘要：按严重度列出已确认发现，并单列待确认、受阻和未满足的验收项。即使任务还没完成，也可以先打开报告页查看已有结果。模型收尾时漏填的证据编号，宿主会尝试从同一任务中唯一关联的现有记录补回并写明来源；关联存在歧义时，摘要保留观察和缺口。
+HydraRe 从本机记录生成内审摘要：按严重度列出已确认发现，并单列待确认、受阻和未满足的验收项。即使任务还没完成，也可以先打开报告页查看已有结果。模型收尾时漏填的证据编号，宿主会尝试从同一任务中唯一关联的现有记录补回并写明来源；关联存在歧义时，摘要保留观察和缺口。
 
 ## 数据放在哪里
 
@@ -225,7 +225,7 @@ Baiz 从本机记录生成内审摘要：按严重度列出已确认发现，并
 
 ## 合规使用
 
-Baiz 适用于自有系统的内部安全审查、受明确授权的委托测试和使用合成数据的教学演示。在中国大陆开展真实测试时，建议按以下原则处理授权、证据和漏洞信息。以下内容不构成法律意见。
+HydraRe 适用于自有系统的内部安全审查、受明确授权的委托测试和使用合成数据的教学演示。在中国大陆开展真实测试时，建议按以下原则处理授权、证据和漏洞信息。以下内容不构成法律意见。
 
 - **测试授权。** 在委托书或项目工单中列明 App 包名、API 域名、测试账号、允许的操作和测试时段。App 调用第三方支付或登录服务时，对第三方接口开展主动测试前应另行核实授权。法律禁止非法侵入他人网络、干扰网络正常功能和窃取网络数据。[《网络安全法》第二十九条](https://www.cac.gov.cn/2025-12/29/c_1768735112911946.htm) · [《刑法》第二百八十五、二百八十六条](https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2025/art_890f1333b6284c3cbb225c3cd2647c4b.html)
 - **证据留存。** 优先使用测试账号和合成订单；截图、报文或日志涉及可识别个人时，应明确处理目的和合法依据，只收集审查所需字段，并限制查阅和导出权限。[《数据安全法》第二十七、三十二条](https://sxca.miit.gov.cn/zwgk/zcwj/flfg/art/2021/art_2a2b4638efae428ebf67ac4e0fdda8a6.html) · [《个人信息保护法》第六、十三、十九、五十一条](https://hbca.miit.gov.cn/xxgk/zcwj/flfg/art/2022/art_bdbf836daf6049788148d12f343c4a77.html)
@@ -243,7 +243,7 @@ Baiz 适用于自有系统的内部安全审查、受明确授权的委托测试
 右键 → 打开，或在终端执行 `xattr -d com.apple.quarantine start.command`。也可以直接运行 `./scripts/start.sh`。
 
 **端口 39190 被占用**
-换一个地址：`./start.command --addr 127.0.0.1:39195`；Windows 用 `start.bat -Addr 127.0.0.1:39195`。如果占用者就是已启动的 Baiz，带 `-open` 启动会直接打开现有工作台。
+换一个地址：`./start.command --addr 127.0.0.1:39195`；Windows 用 `start.bat -Addr 127.0.0.1:39195`。如果占用者就是已启动的 HydraRe，带 `-open` 启动会直接打开现有工作台。
 
 **`npm ci` 失败**
 先确认 Node.js 版本 ≥ 22.13，再删除 `web/node_modules` 重试。网络受限时可以先配置 npm 镜像。
@@ -268,7 +268,7 @@ make web        # Vite 开发服务器
 make test       # Go 全量测试 + 前端测试 + 构建
 make test-go    # go test -race ./...
 make test-web   # npm --prefix web test && npm --prefix web run build
-make build      # 校验设备助手、构建前端、编译 bin/baiz
+make build      # 校验设备助手、构建前端、编译 bin/hydrare
 make package    # 生成当前系统的发布包
 ```
 
@@ -289,10 +289,12 @@ make package    # 生成当前系统的发布包
 
 本项目以 **GNU Affero General Public License v3.0（AGPL-3.0-only）** 发布，见 [LICENSE](LICENSE)。
 
-`android-capture/` 是 Android 设备助手，派生自 [HTTP Toolkit for Android](https://github.com/httptoolkit/httptoolkit-android)，同样以 AGPL-3.0 发布；其来源、修改和第三方声明见 [android-capture/THIRD_PARTY.md](android-capture/THIRD_PARTY.md) 与 [android-capture/LICENSE](android-capture/LICENSE)。内置 APK（`internal/companion/baiz-device.apk`）由该目录构建。
+HydraRe 是基于 [Baiz](https://github.com/Seren0721/Biaz)（Copyright (C) 2026 Baiz contributors）修改的衍生版本；原项目的版权与许可证声明按 AGPL-3.0 保留，详见 [NOTICE](NOTICE)。
+
+`android-capture/` 是 Android 设备助手，派生自 [HTTP Toolkit for Android](https://github.com/httptoolkit/httptoolkit-android)，同样以 AGPL-3.0 发布；其来源、修改和第三方声明见 [android-capture/THIRD_PARTY.md](android-capture/THIRD_PARTY.md) 与 [android-capture/LICENSE](android-capture/LICENSE)。内置 APK（`internal/companion/hydrare-device.apk`）由该目录构建。
 
 界面字体 IBM Plex Sans / IBM Plex Mono 使用 SIL Open Font License 1.1，许可文件在 `web/public/fonts/`。其余依赖的许可证随各自模块保留。完整说明见 [NOTICE](NOTICE)。
 
 ---
 
-Baiz 用于**授权范围内**的安全审查。请先取得授权，再开始测试。
+HydraRe 用于**授权范围内**的安全审查。请先取得授权，再开始测试。

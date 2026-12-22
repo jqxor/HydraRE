@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"baiz/internal/localtime"
-	"baiz/internal/reportdoc"
+	"hydrare/internal/localtime"
+	"hydrare/internal/reportdoc"
 )
 
 // Table widths are twips for the text column of the exported Word page.
@@ -22,11 +22,11 @@ var (
 // The disclaimer is fixed text. The tool's author neither runs nor reviews a
 // test, so nothing the writer returns may reword it.
 var reportDisclaimer = []string{
-	"本报告由安全测试工具 Baiz 自动生成。报告中的测试由运行该工具的使用者发起，测试目标、测试时间、测试账号和测试环境都由使用者自行选择和提供，测试过程由 AI 模型按使用者设定的目标自动执行。",
-	"Baiz 的作者只提供工具本身，没有参与、授意或知晓任何一次具体的测试。使用者用本工具测什么、怎么测、测完之后如何使用和传播报告，都是使用者自己的行为，与 Baiz 作者无关。",
+	"本报告由安全测试工具 HydraRe 自动生成。报告中的测试由运行该工具的使用者发起，测试目标、测试时间、测试账号和测试环境都由使用者自行选择和提供，测试过程由 AI 模型按使用者设定的目标自动执行。",
+	"HydraRe 的作者只提供工具本身，没有参与、授意或知晓任何一次具体的测试。使用者用本工具测什么、怎么测、测完之后如何使用和传播报告，都是使用者自己的行为，与 HydraRe 作者无关。",
 	"使用者应当在测试前取得目标应用所有者的明确授权，并遵守法律法规和目标方的安全测试规则。未获授权的测试所产生的一切后果，由使用者自行承担。",
-	"本工具按现状提供，不作任何明示或默示的保证。AI 模型可能产生误报、漏报或不当操作，对因使用或无法使用本工具造成的任何损失，Baiz 作者不承担责任。",
-	"报告内容来自测试过程中采集的证据，没有经过 Baiz 作者的审阅或确认。第四章的候补漏洞没有经过端到端验证，不构成已确认漏洞。",
+	"本工具按现状提供，不作任何明示或默示的保证。AI 模型可能产生误报、漏报或不当操作，对因使用或无法使用本工具造成的任何损失，HydraRe 作者不承担责任。",
+	"报告内容来自测试过程中采集的证据，没有经过 HydraRe 作者的审阅或确认。第四章的候补漏洞没有经过端到端验证，不构成已确认漏洞。",
 	"不同意以上条款的，请不要使用本工具，也不要传播本报告。",
 }
 

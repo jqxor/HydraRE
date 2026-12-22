@@ -1,7 +1,7 @@
 package device
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"bytes"
 	"context"
 	"errors"
@@ -206,9 +206,9 @@ func resolveTool(tool, configured string) (string, error) {
 			return path, nil
 		}
 	}
-	variable := "BAIZ_ADB_BIN"
+	variable := "HYDRARE_ADB_BIN"
 	if tool == "emulator" {
-		variable = "BAIZ_EMULATOR_BIN"
+		variable = "HYDRARE_EMULATOR_BIN"
 	}
 	return "", fmt.Errorf("未找到 %s；请安装 Android SDK 并配置 %s 或 ANDROID_HOME", tool, variable)
 }

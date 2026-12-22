@@ -16,8 +16,8 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/downloads"
-	"baiz/internal/host"
+	"hydrare/internal/downloads"
+	"hydrare/internal/host"
 )
 
 type fridaBootstrapTransport func(*http.Request) (*http.Response, error)
@@ -209,8 +209,8 @@ func TestFridaBootstrapUVUsesOfficialDigest(t *testing.T) {
 			requests := 0
 			pythonDistributionClient = &http.Client{Transport: fridaBootstrapTransport(func(r *http.Request) (*http.Response, error) {
 				requests++
-				if tc.mode == downloads.Mirror && r.UserAgent() != "baiz-host-tools" {
-					return nil, fmt.Errorf("missing Baiz installer user agent")
+				if tc.mode == downloads.Mirror && r.UserAgent() != "hydrare-host-tools" {
+					return nil, fmt.Errorf("missing HydraRe installer user agent")
 				}
 				if r.Method != http.MethodGet || r.URL.String() != expected {
 					return nil, fmt.Errorf("unexpected bootstrap request %s %s", r.Method, r.URL)
@@ -300,7 +300,7 @@ func TestFridaBootstrapIgnoresUncommittedUVStage(t *testing.T) {
 	t.Cleanup(func() { SetManagedToolsRoot(old) })
 	root := t.TempDir()
 	SetManagedToolsRoot(root)
-	stage := filepath.Join(root, "uv", ".baiz-install-uncommitted", "unpacked")
+	stage := filepath.Join(root, "uv", ".hydrare-install-uncommitted", "unpacked")
 	if err := os.MkdirAll(stage, 0700); err != nil {
 		t.Fatal(err)
 	}

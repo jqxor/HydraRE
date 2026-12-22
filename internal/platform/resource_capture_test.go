@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/device"
+	"hydrare/internal/device"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -16,9 +16,9 @@ type captureRunner struct{ base routeDeviceRunner }
 func (f *captureRunner) Run(ctx context.Context, binary string, args ...string) ([]byte, error) {
 	key := strings.Join(args, " ")
 	switch {
-	case strings.HasSuffix(key, "com.baiz.capture.AppCatalog"):
-		return []byte(`baiz_apps=[{"package":"com.example.app","name":"示例购物"},{"package":"com.other.pkg","name":"Example Reader"}]`), nil
-	case strings.HasSuffix(key, "shell pm path com.baiz.capture"):
+	case strings.HasSuffix(key, "com.hydrare.capture.AppCatalog"):
+		return []byte(`hydrare_apps=[{"package":"com.example.app","name":"示例购物"},{"package":"com.other.pkg","name":"Example Reader"}]`), nil
+	case strings.HasSuffix(key, "shell pm path com.hydrare.capture"):
 		return []byte("package:/data/app/companion/base.apk"), nil
 	case strings.Contains(key, "shell pm path"):
 		return []byte("package:/data/app/test/base.apk\npackage:/data/app/test/split_config.apk\n"), nil

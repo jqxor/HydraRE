@@ -2,8 +2,8 @@
 package agent
 
 import (
-	agentcontext "baiz/internal/agent/context"
-	"baiz/internal/agent/contract"
+	agentcontext "hydrare/internal/agent/context"
+	"hydrare/internal/agent/contract"
 	"context"
 	"encoding/json"
 	"strings"

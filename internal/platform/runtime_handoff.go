@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/appidentity"
+	"hydrare/internal/appidentity"
 	"database/sql"
 	"encoding/json"
 	"fmt"

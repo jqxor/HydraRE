@@ -33,7 +33,7 @@ func TestTechnicalIntelMetadataCRUDAndScope(t *testing.T) {
 	task := testTask(t, s, p, "backend")
 	other := testProject(t, s)
 	h := testHandler(t, s)
-	in := IntelInput{ProjectID: p.ID, TaskID: task.ID, Type: "web_service", Name: "边缘网关", Value: "nginx", Version: "1.24.0", Asset: "https://api.baiz.test", Method: "get", Notes: "反向代理与 TLS 终止", Source: "响应头 Server"}
+	in := IntelInput{ProjectID: p.ID, TaskID: task.ID, Type: "web_service", Name: "边缘网关", Value: "nginx", Version: "1.24.0", Asset: "https://api.hydrare.test", Method: "get", Notes: "反向代理与 TLS 终止", Source: "响应头 Server"}
 	body, _ := json.Marshal(in)
 	r := call(h, "POST", "/api/intelligence", string(body))
 	if r.Code != 201 {

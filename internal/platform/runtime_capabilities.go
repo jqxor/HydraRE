@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/guard"
+	"hydrare/internal/guard"
 	"fmt"
 	"sort"
 	"strings"
@@ -59,7 +59,7 @@ func capabilityPolicy(b *RuntimeBundle, child bool) string {
 		text.WriteString("本次快照没有其他启用的 Agent，直接执行；不得调用未注册角色。\n")
 	}
 	if _, enabled := managedGuardRole(b); enabled {
-		text.WriteString("\n### 隔离审计子 Agent：guard-auditor\n通过 baiz_intel 的 guard_audit_review 工具按需委派。此角色由平台以无工具 worker 执行，只接收当前任务宿主审计记录，返回结构化建议；不得通过 agent_spawn 创建同名角色。审计记录不足不代表全部操作合规。\n")
+		text.WriteString("\n### 隔离审计子 Agent：guard-auditor\n通过 hydrare_intel 的 guard_audit_review 工具按需委派。此角色由平台以无工具 worker 执行，只接收当前任务宿主审计记录，返回结构化建议；不得通过 agent_spawn 创建同名角色。审计记录不足不代表全部操作合规。\n")
 	}
 	text.WriteString("\n### 可用 Skill\n")
 	for _, skill := range b.Skills {
@@ -72,7 +72,7 @@ func capabilityPolicy(b *RuntimeBundle, child bool) string {
 	for _, mcp := range b.MCP {
 		fmt.Fprintf(&text, "- %s（%s）\n", mcp.ID, mcp.Name)
 	}
-	text.WriteString("- baiz_intel：设备状态、App 启动、Hook、HTTPS 重试、明文流量查询/详情、任务/项目情报查询与当前任务登记、全局知识导览/检索；两个方向均可按需使用。情报登记连接不可用时使用最终 JSON 的 intel_updates 兜底。\n按实际可见工具选择调用。MCP 连接失败时改用可用工具或标记为阻塞，不得声称调用成功。未配置、已停用或连接失败的能力应说明实际原因，不将工具离线描述为角色权限不足。\n子 Agent 的结论只是证据材料，不得据此自动授予 E1–E4 / D1–D4 或动态验证通过；最终结论必须复核可追溯证据。执行记录与最终 steps 应说明实际选用的角色、技能、工具及用途。\n")
+	text.WriteString("- hydrare_intel：设备状态、App 启动、Hook、HTTPS 重试、明文流量查询/详情、任务/项目情报查询与当前任务登记、全局知识导览/检索；两个方向均可按需使用。情报登记连接不可用时使用最终 JSON 的 intel_updates 兜底。\n按实际可见工具选择调用。MCP 连接失败时改用可用工具或标记为阻塞，不得声称调用成功。未配置、已停用或连接失败的能力应说明实际原因，不将工具离线描述为角色权限不足。\n子 Agent 的结论只是证据材料，不得据此自动授予 E1–E4 / D1–D4 或动态验证通过；最终结论必须复核可追溯证据。执行记录与最终 steps 应说明实际选用的角色、技能、工具及用途。\n")
 	return text.String()
 }
 

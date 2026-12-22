@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/intelmeta"
+	"hydrare/internal/intelmeta"
 	"encoding/json"
 	"reflect"
 )

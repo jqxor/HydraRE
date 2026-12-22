@@ -16,7 +16,7 @@
 
 package tech.httptoolkit.android.vpn;
 
-import com.baiz.capture.SafeLog;
+import com.hydrare.capture.SafeLog;
 
 import tech.httptoolkit.android.vpn.transport.ip.IPv4Header;
 import tech.httptoolkit.android.vpn.socket.ICloseSession;

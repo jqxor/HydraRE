@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/agent"
-	"baiz/internal/device"
-	"baiz/internal/reportdoc"
+	"hydrare/internal/agent"
+	"hydrare/internal/device"
+	"hydrare/internal/reportdoc"
 )
 
 func TestReportIntroducesVerifiedAppNameAndPutsImpactBeforeRawEvidence(t *testing.T) {
@@ -207,7 +207,7 @@ func TestFinalReportAgentSelectionExportsAndIdempotency(t *testing.T) {
 			}
 		}
 	}
-	if dir := os.Getenv("BAIZ2_REPORT_QA_DIR"); dir != "" {
+	if dir := os.Getenv("HYDRARE_REPORT_QA_DIR"); dir != "" {
 		if raw, e := json.Marshal(current); e == nil {
 			if e := workspaceWrite(dir, filepath.Join("pipeline", "task.json"), raw); e != nil {
 				t.Fatal(e)

@@ -115,7 +115,7 @@ export default function RuntimeDefaults({
       <div className="runtime-tools-directory-info">
         <span><Icon name="folder" size={16} /><strong>工具安装目录</strong></span>
         <code>{status.tools_directory}</code>
-        <p>由当前 Baiz 数据目录决定；一键安装的工具会自动加入 Baiz 运行 PATH。如需在外部终端直接使用，可点击右侧「加入系统 PATH」。</p>
+        <p>由当前 HydraRe 数据目录决定；一键安装的工具会自动加入 HydraRe 运行 PATH。如需在外部终端直接使用，可点击右侧「加入系统 PATH」。</p>
         {!status.tools_directory_available && <p>{status.tools_directory_error || '首次安装工具后自动创建。'}</p>}
       </div>
       <div className="runtime-tools-directory-actions">
@@ -129,7 +129,7 @@ export default function RuntimeDefaults({
     {showCustomPaths && <section className="runtime-custom-paths" aria-label="自定义工具搜索目录">
       <div className="runtime-custom-paths-head">
         <span><Icon name="search" size={15} /><strong>本机已有工具目录（自动扫描并加入运行 PATH）</strong></span>
-        <p>填写已有工具的根目录（如 <code>/opt/tools</code> 或 <code>D:\Tools</code>），Baiz 会自动向下扫描子目录中的 jadx、apktool、Android SDK、JDK 等并自动加入运行 PATH，无需手动改系统环境变量。</p>
+        <p>填写已有工具的根目录（如 <code>/opt/tools</code> 或 <code>D:\Tools</code>），HydraRe 会自动向下扫描子目录中的 jadx、apktool、Android SDK、JDK 等并自动加入运行 PATH，无需手动改系统环境变量。</p>
       </div>
       <form className="runtime-custom-paths-form" onSubmit={e => void addCustomPath(e)}>
         <input

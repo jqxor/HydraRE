@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/agent"
-	"baiz/internal/device"
+	"hydrare/internal/agent"
+	"hydrare/internal/device"
 )
 
 func queuePlanTask(t *testing.T, s *Store, p Project, serial, module string) Task {

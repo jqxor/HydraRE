@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 func TestNewRuntimeSnapshotsOmitRetiredTimeout(t *testing.T) {
@@ -15,7 +15,7 @@ func TestNewRuntimeSnapshotsOmitRetiredTimeout(t *testing.T) {
 	p := executionProject(t, s, testProject(t, s))
 	saveProvider(t, s)
 	for _, seconds := range []int{0, 30, 1800, 7200, -1} {
-		task, err := s.CreateTaskWithOptions(p.ID, "无任务时限", "both", "https://api.baiz.test/x", "只读验证", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test", TimeoutSeconds: seconds}})
+		task, err := s.CreateTaskWithOptions(p.ID, "无任务时限", "both", "https://api.hydrare.test/x", "只读验证", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test", TimeoutSeconds: seconds}})
 		if err != nil {
 			t.Fatal(err)
 		}

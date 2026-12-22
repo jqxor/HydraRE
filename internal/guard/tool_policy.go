@@ -249,5 +249,5 @@ func (e *Engine) evaluateTool(ctx context.Context, r ToolRequest) Decision {
 }
 
 func DecisionMessage(decision Decision) string {
-	return fmt.Sprintf("【Baiz 平台管控·非目标防御】%s；origin=platform_guard；policy.v%d；本次调用未执行，不构成目标响应。", decision.Reason, decision.PolicyRevision)
+	return fmt.Sprintf("【HydraRe 平台管控·非目标防御】%s；origin=platform_guard；policy.v%d；本次调用未执行，不构成目标响应。", decision.Reason, decision.PolicyRevision)
 }

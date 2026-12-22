@@ -2,9 +2,9 @@ package platform
 
 import (
 	"archive/zip"
-	"baiz/internal/device"
-	"baiz/internal/downloads"
-	"baiz/internal/host"
+	"hydrare/internal/device"
+	"hydrare/internal/downloads"
+	"hydrare/internal/host"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -39,7 +39,7 @@ const (
 )
 
 // defaultGithubMirrors accelerates GitHub downloads from mainland China.
-// BAIZ_GITHUB_MIRROR overrides the comma separated prefixes; set it to "off"
+// HYDRARE_GITHUB_MIRROR overrides the comma separated prefixes; set it to "off"
 // to use only official endpoints.
 var defaultGithubMirrors = []string{"https://gh-proxy.org/", "https://gh-proxy.com/", "https://ghfast.top/", "https://hk.gh-proxy.org/"}
 
@@ -144,7 +144,7 @@ func allowedDownloadURLContext(ctx context.Context, u *url.URL) bool {
 
 // githubMirrors returns the configured GitHub accelerators in priority order.
 func githubMirrors() []string {
-	raw, ok := os.LookupEnv("BAIZ_GITHUB_MIRROR")
+	raw, ok := os.LookupEnv("HYDRARE_GITHUB_MIRROR")
 	raw = strings.TrimSpace(raw)
 	if ok && raw != "" {
 		switch strings.ToLower(raw) {
@@ -262,7 +262,7 @@ func githubLatestRelease(ctx context.Context, repo string) (githubRelease, error
 		return githubRelease{}, err
 	}
 	request.Header.Set("Accept", "application/vnd.github+json")
-	request.Header.Set("User-Agent", "baiz-host-tools")
+	request.Header.Set("User-Agent", "hydrare-host-tools")
 	response, err := hostToolsClient.Do(request)
 	if err != nil {
 		return githubRelease{}, fmt.Errorf("读取 %s 版本信息失败：%w", repo, err)
@@ -310,7 +310,7 @@ func downloadURL(ctx context.Context, address, accept, dest string, limit, expec
 	if err != nil {
 		return 0, err
 	}
-	request.Header.Set("User-Agent", "baiz-host-tools")
+	request.Header.Set("User-Agent", "hydrare-host-tools")
 	if accept != "" {
 		request.Header.Set("Accept", accept)
 	}
@@ -555,7 +555,7 @@ func makeExecutable(path string) error {
 func writeToolWrapper(name string, spec toolWrapper) error {
 	bin := managedToolBin()
 	if bin == "" {
-		return errors.New("未配置 Baiz 工具目录")
+		return errors.New("未配置 HydraRe 工具目录")
 	}
 	if err := os.MkdirAll(bin, 0755); err != nil {
 		return err
@@ -620,7 +620,7 @@ func cleanStaleStages(parent string) {
 		return
 	}
 	for _, entry := range entries {
-		if !entry.IsDir() || !strings.HasPrefix(entry.Name(), ".baiz-install-") {
+		if !entry.IsDir() || !strings.HasPrefix(entry.Name(), ".hydrare-install-") {
 			continue
 		}
 		info, err := entry.Info()
@@ -640,7 +640,7 @@ func prepareInstallDir(final string) (stage string, commit func(source string) e
 		return "", nil, nil, err
 	}
 	cleanStaleStages(parent)
-	stage, err = os.MkdirTemp(parent, ".baiz-install-")
+	stage, err = os.MkdirTemp(parent, ".hydrare-install-")
 	if err != nil {
 		return "", nil, nil, err
 	}
@@ -880,7 +880,7 @@ func verifyArchiveChecksum(archive, checksums, name string) error {
 		return err
 	}
 	if actual := hex.EncodeToString(hash.Sum(nil)); actual != expected {
-		return errors.New("安装包校验失败：SHA-256 与官方不一致，请重试或设置 BAIZ_GITHUB_MIRROR=off 直连官方")
+		return errors.New("安装包校验失败：SHA-256 与官方不一致，请重试或设置 HYDRARE_GITHUB_MIRROR=off 直连官方")
 	}
 	return nil
 }
@@ -986,7 +986,7 @@ func missingToolByID(tools []ToolStatus, id string) bool {
 	return false
 }
 
-// installMissingHostTools installs every missing executable Baiz knows how to
+// installMissingHostTools installs every missing executable HydraRe knows how to
 // provision. Frida installs host CLI tools here; device servers remain owned
 // by their task and are prepared only for its selected ABI. Java stays manual.
 func (rt *RuntimeIntegration) installMissingHostTools(ctx context.Context, missing []ToolStatus, tc Toolchain, report func(hostToolProgress)) hostToolSummary {

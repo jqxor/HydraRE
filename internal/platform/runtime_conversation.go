@@ -13,7 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 type conversationItem struct {

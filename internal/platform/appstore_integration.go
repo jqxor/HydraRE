@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"baiz/internal/appstore"
+	"hydrare/internal/appstore"
 )
 
 const appStoreJobKind = "appstore_download"

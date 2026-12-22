@@ -12,7 +12,7 @@ import (
 )
 
 func binaryManifest() []byte {
-	strings := []string{"manifest", "package", "com.baiz.test"}
+	strings := []string{"manifest", "package", "com.hydrare.test"}
 	data := []byte{}
 	offsets := []uint32{}
 	for _, s := range strings {
@@ -43,9 +43,9 @@ func binaryManifest() []byte {
 	return out.Bytes()
 }
 func TestAPKManifestXMLBinaryAndBounds(t *testing.T) {
-	for _, raw := range [][]byte{[]byte(`<manifest package="com.baiz.test"/>`), binaryManifest()} {
+	for _, raw := range [][]byte{[]byte(`<manifest package="com.hydrare.test"/>`), binaryManifest()} {
 		pkg, e := manifestPackage(raw)
-		if e != nil || pkg != "com.baiz.test" {
+		if e != nil || pkg != "com.hydrare.test" {
 			t.Fatal(pkg, e)
 		}
 		for i := 0; i < len(raw); i++ {
@@ -60,13 +60,13 @@ func TestAPKManifestXMLBinaryAndBounds(t *testing.T) {
 	w.Close()
 	file.Close()
 	pkg, e := APKPackage(path)
-	if e != nil || pkg != "com.baiz.test" {
+	if e != nil || pkg != "com.hydrare.test" {
 		t.Fatal(pkg, e)
 	}
 }
 func FuzzManifestPackage(f *testing.F) {
 	f.Add(binaryManifest())
-	f.Add([]byte(`<manifest package="com.baiz.test"/>`))
+	f.Add([]byte(`<manifest package="com.hydrare.test"/>`))
 	f.Fuzz(func(t *testing.T, b []byte) {
 		if len(b) <= 4<<20 {
 			manifestPackage(b)
@@ -90,7 +90,7 @@ func (r *stagingRunner) Run(ctx context.Context, _ string, args ...string) ([]by
 			r.t.Error("staging file not private", e)
 		}
 		pkg, e := APKPackage(r.path)
-		if e != nil || pkg != "com.baiz.test" {
+		if e != nil || pkg != "com.hydrare.test" {
 			r.t.Error("staged content invalid", pkg, e)
 		}
 		if len(args) != 4 {
@@ -113,7 +113,7 @@ func TestLabInstallsBlobAsPrivateAPKAndRemovesStaging(t *testing.T) {
 	defer manager.Close()
 	lab := &Lab{manager: manager, binary: "fake-adb", Serial: "emulator-test"}
 	pkg, e := lab.EnsureAPK(context.Background(), path)
-	if e != nil || pkg != "com.baiz.test" {
+	if e != nil || pkg != "com.hydrare.test" {
 		t.Fatal(pkg, e)
 	}
 	if _, e = os.Stat(runner.path); !os.IsNotExist(e) {

@@ -16,10 +16,10 @@ func TestAPKIdentityReadsTextBinaryAndRefusesDuplicateManifest(t *testing.T) {
 		wantName, wantCode string
 		bad                bool
 	}{
-		{"xml", []byte(`<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.baiz.test" android:versionName="8.3.1" android:versionCode="8031300"/>`), 1, "8.3.1", "8031300", false},
+		{"xml", []byte(`<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.hydrare.test" android:versionName="8.3.1" android:versionCode="8031300"/>`), 1, "8.3.1", "8031300", false},
 		{"binary", binaryManifest(), 1, "", "", false},
 		{"duplicate", binaryManifest(), 2, "", "", true},
-		{"long-code", []byte(`<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.baiz.test" android:versionCode="3" android:versionCodeMajor="1"/>`), 1, "", "4294967299", false},
+		{"long-code", []byte(`<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.hydrare.test" android:versionCode="3" android:versionCodeMajor="1"/>`), 1, "", "4294967299", false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "app.apk")
@@ -38,7 +38,7 @@ func TestAPKIdentityReadsTextBinaryAndRefusesDuplicateManifest(t *testing.T) {
 				}
 				return
 			}
-			if err != nil || id.Package != "com.baiz.test" || id.VersionName != test.wantName || id.VersionCode != test.wantCode {
+			if err != nil || id.Package != "com.hydrare.test" || id.VersionName != test.wantName || id.VersionCode != test.wantCode {
 				t.Fatal(id, err)
 			}
 		})
@@ -76,9 +76,9 @@ func TestAPKIdentityCountsSdkPermissionsAndExportedComponents(t *testing.T) {
 		<activity android:name=".Hidden"/>
 		<activity android:name=".Off" android:exported="true" android:enabled="false"/>
 		<activity-alias android:name=".Alias" android:targetActivity=".Public" android:exported="true"/>
-		<service android:name=".ImplicitService"><intent-filter><action android:name="com.baiz.test.ACTION"/></intent-filter></service>
+		<service android:name=".ImplicitService"><intent-filter><action android:name="com.hydrare.test.ACTION"/></intent-filter></service>
 		<receiver android:name=".ExportedReceiver" android:exported="true"/>
-		<provider android:name="androidx.core.content.FileProvider" android:authorities="com.baiz.test.files"/>
+		<provider android:name="androidx.core.content.FileProvider" android:authorities="com.hydrare.test.files"/>
 	</application>`
 	const permissions = `<uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.CAMERA"/><uses-permission android:name="android.permission.INTERNET"/><uses-permission-sdk-23 android:name="android.permission.CAMERA"/>`
 	for _, test := range []struct {
@@ -95,7 +95,7 @@ func TestAPKIdentityCountsSdkPermissionsAndExportedComponents(t *testing.T) {
 			f, _ := os.Create(path)
 			z := zip.NewWriter(f)
 			m, _ := z.Create("AndroidManifest.xml")
-			m.Write([]byte(`<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.baiz.test" android:versionName="1.0" android:versionCode="1">` + test.sdk + permissions + components + `</manifest>`))
+			m.Write([]byte(`<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.hydrare.test" android:versionName="1.0" android:versionCode="1">` + test.sdk + permissions + components + `</manifest>`))
 			z.Close()
 			f.Close()
 			identity, err := ReadAPKIdentity(path)

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/agent/contract"
-	"baiz/internal/mcp"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/mcp"
 )
 
 type toolSource struct {

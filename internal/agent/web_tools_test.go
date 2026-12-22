@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"baiz/internal/agent/contract"
+	"hydrare/internal/agent/contract"
 	"context"
 	"encoding/json"
 	"html"

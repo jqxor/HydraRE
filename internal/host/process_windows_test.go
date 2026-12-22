@@ -34,7 +34,7 @@ func TestWindowsBatchArguments(t *testing.T) {
 	}
 	args := []string{"中文 空格", "a&b", "literal%PATH%", "bang!value", `{"key":"value"}`, `{"key":"v&x"}`, `double "quoted" space`, `quote"&echo UNEXPECTED&"tail`, `end\`}
 	cmd := exec.CommandContext(context.Background(), batch, args...)
-	cmd.Env = append(os.Environ(), "BAIZ_HOST_TEST_HELPER=1")
+	cmd.Env = append(os.Environ(), "HYDRARE_HOST_TEST_HELPER=1")
 	var out, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &stderr
 	if e = Run(cmd); e != nil {
@@ -46,7 +46,7 @@ func TestWindowsBatchArguments(t *testing.T) {
 	}
 }
 func TestWindowsTreeHelper(t *testing.T) {
-	mode := os.Getenv("BAIZ_TREE_MODE")
+	mode := os.Getenv("HYDRARE_TREE_MODE")
 	if mode == "" {
 		return
 	}
@@ -56,16 +56,16 @@ func TestWindowsTreeHelper(t *testing.T) {
 	}
 	cmd := exec.CommandContext(context.Background(), os.Args[0], "-test.run=^TestWindowsTreeHelper$")
 	if mode == "supervisor" {
-		cmd.Env = SetEnv(os.Environ(), "BAIZ_TREE_MODE", "branch")
+		cmd.Env = SetEnv(os.Environ(), "HYDRARE_TREE_MODE", "branch")
 		if e := Run(cmd); e != nil {
 			os.Exit(3)
 		}
 	} else {
-		cmd.Env = SetEnv(os.Environ(), "BAIZ_TREE_MODE", "sleep")
+		cmd.Env = SetEnv(os.Environ(), "HYDRARE_TREE_MODE", "sleep")
 		if e := cmd.Start(); e != nil {
 			os.Exit(4)
 		}
-		_ = os.WriteFile(os.Getenv("BAIZ_TREE_PID"), []byte(strconv.Itoa(cmd.Process.Pid)), 0600)
+		_ = os.WriteFile(os.Getenv("HYDRARE_TREE_PID"), []byte(strconv.Itoa(cmd.Process.Pid)), 0600)
 		_ = cmd.Wait()
 	}
 	os.Exit(0)
@@ -73,7 +73,7 @@ func TestWindowsTreeHelper(t *testing.T) {
 func TestWindowsHostCrashReapsDescendants(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "grandchild.pid")
 	cmd := exec.Command(os.Args[0], "-test.run=^TestWindowsTreeHelper$")
-	cmd.Env = append(os.Environ(), "BAIZ_TREE_MODE=supervisor", "BAIZ_TREE_PID="+file)
+	cmd.Env = append(os.Environ(), "HYDRARE_TREE_MODE=supervisor", "HYDRARE_TREE_PID="+file)
 	if e := cmd.Start(); e != nil {
 		t.Fatal(e)
 	}

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/traffic"
+	"hydrare/internal/traffic"
 )
 
 func TestAPIDiscoveryWithoutEntry(t *testing.T) {

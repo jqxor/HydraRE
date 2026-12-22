@@ -6,7 +6,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 // Renaming is registry metadata only; serials and execution snapshots stay fixed.

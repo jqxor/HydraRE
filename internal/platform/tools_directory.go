@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"baiz/internal/host"
+	"hydrare/internal/host"
 )
 
 func (s *Store) toolsDirectory() (string, error) {

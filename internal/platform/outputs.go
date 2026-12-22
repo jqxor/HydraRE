@@ -77,7 +77,7 @@ func knowledgeForTask(t Task) Knowledge {
 	if len(dynamicEvidence) == 0 {
 		dynamicEvidence = append(dynamicEvidence, t.ID+"_evidence_dynamic")
 	}
-	content := fmt.Sprintf("## 原理与适用条件\n\n%s。此条目来自 Baiz 内置模拟场景，只用于演示知识沉淀结构。\n\n## 方法与验证\n\n%s\n\n## 实战案例与来源\n\n- 来源任务：%s\n- 任务图版本：v%d\n- 模拟验证证据：%s\n- 结论：模拟验证通过（verified_simulation）；不证明真实目标存在漏洞。\n\n## 失败与限制\n\n真实目标、设备、模型和工具未接入。未验证假设不得当作真实漏洞结论。凭证与原始观察保留原值和来源。", topic, steps, t.ID, t.GraphVersion, strings.Join(dynamicEvidence, "；"))
+	content := fmt.Sprintf("## 原理与适用条件\n\n%s。此条目来自 HydraRe 内置模拟场景，只用于演示知识沉淀结构。\n\n## 方法与验证\n\n%s\n\n## 实战案例与来源\n\n- 来源任务：%s\n- 任务图版本：v%d\n- 模拟验证证据：%s\n- 结论：模拟验证通过（verified_simulation）；不证明真实目标存在漏洞。\n\n## 失败与限制\n\n真实目标、设备、模型和工具未接入。未验证假设不得当作真实漏洞结论。凭证与原始观察保留原值和来源。", topic, steps, t.ID, t.GraphVersion, strings.Join(dynamicEvidence, "；"))
 	content += "\n\n## 方法论与待完成验证\n\n"
 	for _, module := range selectedModules(t) {
 		if module == "reverse" {

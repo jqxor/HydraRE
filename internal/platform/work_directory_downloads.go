@@ -54,7 +54,7 @@ func validPublicationID(id string) bool {
 	return true
 }
 
-// Remove only registered staging directories or directories bearing Baiz's
+// Remove only registered staging directories or directories bearing HydraRe's
 // publication marker. Unrelated files in a chosen working directory survive.
 func (a *AppStoreIntegration) cleanupDownloadStaging(recover bool) error {
 	jobs, err := a.Jobs()

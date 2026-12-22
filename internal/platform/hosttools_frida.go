@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/downloads"
-	"baiz/internal/host"
+	"hydrare/internal/downloads"
+	"hydrare/internal/host"
 )
 
 var pythonDistributionClient = &http.Client{Timeout: 2 * time.Minute, CheckRedirect: func(r *http.Request, via []*http.Request) error {
@@ -242,7 +242,7 @@ func (rt *RuntimeIntegration) verifyExistingFrida(ctx context.Context, tc Toolch
 
 func (rt *RuntimeIntegration) installFridaTools(parent context.Context, tc Toolchain, report func(string, int64, int64)) error {
 	if ManagedToolsRoot() == "" {
-		return fmt.Errorf("未配置 Baiz 工具目录")
+		return fmt.Errorf("未配置 HydraRe 工具目录")
 	}
 	var policyErr error
 	parent, policyErr = rt.downloadContext(parent)

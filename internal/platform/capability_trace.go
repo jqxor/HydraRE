@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 type CapabilityUse struct {

@@ -1,4 +1,4 @@
-package com.baiz.capture;
+package com.hydrare.capture;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;

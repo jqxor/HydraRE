@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/agent/contract"
-	"baiz/internal/localtime"
-	"baiz/internal/storage"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/localtime"
+	"hydrare/internal/storage"
 )
 
 func (e *engine) requestModel(ctx context.Context, id string, req contract.Request, delta func(string) error) (contract.Response, error) {

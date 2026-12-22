@@ -29,7 +29,7 @@ type CertificateLease struct {
 	Original         map[string]string `json:"original"`
 }
 
-var caDirPattern = regexp.MustCompile(`^/data/local/tmp/baiz-ca-[a-f0-9]{32}$`)
+var caDirPattern = regexp.MustCompile(`^/data/local/tmp/hydrare-ca-[a-f0-9]{32}$`)
 var caNamePattern = regexp.MustCompile(`^[a-f0-9]{8}\.[0-9]+$`)
 
 func (l *Lab) PlanCertificate(ctx context.Context, certificate []byte) (*CertificateLease, error) {
@@ -39,7 +39,7 @@ func (l *Lab) PlanCertificate(ctx context.Context, certificate []byte) (*Certifi
 			return nil, fmt.Errorf("模拟器尚未 Root，请先在设备页启用 Root，或手动配置证书")
 		}
 	} else if !l.RootAvailable(ctx) {
-		return nil, fmt.Errorf("自动系统 CA 需要 Root 权限：请在设备上允许 Baiz 的 su 请求后重试，或手动配置 App 信任")
+		return nil, fmt.Errorf("自动系统 CA 需要 Root 权限：请在设备上允许 HydraRe 的 su 请求后重试，或手动配置 App 信任")
 	}
 	sdk, e := l.Command(ctx, "shell", "getprop", "ro.build.version.sdk")
 	api, _ := strconv.Atoi(strings.TrimSpace(string(sdk)))
@@ -53,11 +53,11 @@ func (l *Lab) PlanCertificate(ctx context.Context, certificate []byte) (*Certifi
 	mounted := certificateMount(string(mount))
 	sharedOwner := ""
 	if mounted != nil && !certificateOverlay(mounted) {
-		// A prior Baiz installation can keep its own CA mount. Add one public
+		// A prior HydraRe installation can keep its own CA mount. Add one public
 		// certificate to that existing store; never replace or unmount it.
-		marker, err := l.Command(ctx, "shell", "cat", systemCAStore+"/.baiz-owner")
+		marker, err := l.Command(ctx, "shell", "cat", systemCAStore+"/.hydrare-owner")
 		sharedOwner = strings.TrimSpace(string(marker))
-		if err != nil || !regexp.MustCompile(`^[a-f0-9]{32}$`).MatchString(sharedOwner) || mounted[3] != "/local/tmp/baiz-ca-"+sharedOwner+"/roots" {
+		if err != nil || !regexp.MustCompile(`^[a-f0-9]{32}$`).MatchString(sharedOwner) || mounted[3] != "/local/tmp/hydrare-ca-"+sharedOwner+"/roots" {
 			return nil, fmt.Errorf("系统 CA 目录已有其他挂载，未覆盖其证书配置")
 		}
 	}
@@ -91,7 +91,7 @@ func (l *Lab) PlanCertificate(ctx context.Context, certificate []byte) (*Certifi
 	if name == "" {
 		return nil, fmt.Errorf("CA 同名证书槽位已满")
 	}
-	lease := &CertificateLease{Directory: "/data/local/tmp/baiz-ca-" + hex.EncodeToString(nonce), Filename: name, FileSHA256: hex.EncodeToString(sum[:]), Owner: hex.EncodeToString(nonce), Original: original, SharedMountOwner: sharedOwner}
+	lease := &CertificateLease{Directory: "/data/local/tmp/hydrare-ca-" + hex.EncodeToString(nonce), Filename: name, FileSHA256: hex.EncodeToString(sum[:]), Owner: hex.EncodeToString(nonce), Original: original, SharedMountOwner: sharedOwner}
 	if mounted != nil && !certificateOverlay(mounted) {
 		lease.MountID = mounted[0]
 	}
@@ -124,7 +124,7 @@ func certificateMount(text string) []string {
 
 // certificateOverlay recognizes platform directory overlays (for example the
 // tmpfs mirror Magisk uses to expose module-modified certificates). They bind
-// the directory onto itself or a tmpfs root, so stacking a Baiz lease on top
+// the directory onto itself or a tmpfs root, so stacking a HydraRe lease on top
 // copies every visible certificate and unmounting restores the overlay intact.
 func certificateOverlay(f []string) bool {
 	return f[3] == f[4] || f[3] == "/"
@@ -151,7 +151,7 @@ func (l *Lab) certificateFiles(ctx context.Context) (map[string]string, error) {
 	return result, nil
 }
 func validLease(c *CertificateLease) bool {
-	return c != nil && caDirPattern.MatchString(c.Directory) && caNamePattern.MatchString(c.Filename) && len(c.FileSHA256) == 64 && c.Owner == strings.TrimPrefix(c.Directory, "/data/local/tmp/baiz-ca-")
+	return c != nil && caDirPattern.MatchString(c.Directory) && caNamePattern.MatchString(c.Filename) && len(c.FileSHA256) == 64 && c.Owner == strings.TrimPrefix(c.Directory, "/data/local/tmp/hydrare-ca-")
 }
 func (l *Lab) InstallCertificate(ctx context.Context, c *CertificateLease, certificate []byte) error {
 	if !validLease(c) {
@@ -179,7 +179,7 @@ func (l *Lab) InstallCertificate(ctx context.Context, c *CertificateLease, certi
 	if _, e := l.Command(ctx, "shell", "mkdir", "-p", "-m", "700", c.Directory); e != nil {
 		return e
 	}
-	temporary, e := os.MkdirTemp("", "baiz-ca-public-*")
+	temporary, e := os.MkdirTemp("", "hydrare-ca-public-*")
 	if e != nil {
 		return e
 	}
@@ -197,25 +197,25 @@ S='/system/etc/security/cacerts'
 test -d "$D"
 # Re-installing the same lease (for example after a reboot) is a no-op when
 # its verified mount is already in place; never stack a second bind mount.
-if grep -qF " /local/tmp/baiz-ca-%s/roots $S " /proc/self/mountinfo; then
-  [ "$(cat "$S/.baiz-owner")" = '%s' ]
+if grep -qF " /local/tmp/hydrare-ca-%s/roots $S " /proc/self/mountinfo; then
+  [ "$(cat "$S/.hydrare-owner")" = '%s' ]
   exit 0
 fi
 rm -rf "$D/roots"
 mkdir "$D/roots"
 cp -p "$S"/* "$D/roots/"
 cp "$D/%s" "$D/roots/%s"
-printf '%%s' '%s' > "$D/roots/.baiz-owner"
+printf '%%s' '%s' > "$D/roots/.hydrare-owner"
 chmod 755 "$D/roots"
 chmod 644 "$D/roots/"*
 chown root:root "$D/roots" "$D/roots/"*
-chcon u:object_r:system_file:s0 "$D/roots" "$D/roots/"* "$D/roots/.baiz-owner"
+chcon u:object_r:system_file:s0 "$D/roots" "$D/roots/"* "$D/roots/.hydrare-owner"
 mount --bind "$D/roots" "$S"
 `, c.Directory, c.Owner, c.Owner, c.Filename, c.Filename, c.Owner)
 	if c.SharedMountOwner != "" {
 		script = fmt.Sprintf(`set -e
 S='/system/etc/security/cacerts'
-[ "$(cat "$S/.baiz-owner")" = '%s' ]
+[ "$(cat "$S/.hydrare-owner")" = '%s' ]
 (set -C; cat '%s/%s' > "$S/%s")
 chmod 644 "$S/%s"
 chown root:root "$S/%s"
@@ -271,7 +271,7 @@ func (l *Lab) RestoreCertificate(ctx context.Context, c *CertificateLease) error
 		if c.MountID != "" && top[0] != c.MountID {
 			return fmt.Errorf("CA 挂载已改变，未卸载其他配置")
 		}
-		marker, e := l.Command(ctx, "shell", "cat", systemCAStore+"/.baiz-owner")
+		marker, e := l.Command(ctx, "shell", "cat", systemCAStore+"/.hydrare-owner")
 		if e != nil || strings.TrimSpace(string(marker)) != c.Owner {
 			return fmt.Errorf("CA 挂载标记不匹配，未卸载")
 		}
@@ -357,10 +357,10 @@ func (l *Lab) checkSharedCertificateMount(ctx context.Context, c *CertificateLea
 		return err
 	}
 	mount := certificateMount(string(raw))
-	if mount == nil || mount[0] != c.MountID || mount[3] != "/local/tmp/baiz-ca-"+c.SharedMountOwner+"/roots" {
+	if mount == nil || mount[0] != c.MountID || mount[3] != "/local/tmp/hydrare-ca-"+c.SharedMountOwner+"/roots" {
 		return fmt.Errorf("已有 CA 挂载发生变化，保留现场")
 	}
-	marker, err := l.Command(ctx, "shell", "cat", systemCAStore+"/.baiz-owner")
+	marker, err := l.Command(ctx, "shell", "cat", systemCAStore+"/.hydrare-owner")
 	if err != nil || strings.TrimSpace(string(marker)) != c.SharedMountOwner {
 		return fmt.Errorf("已有 CA 挂载归属发生变化，未修改")
 	}
@@ -394,7 +394,7 @@ func (l *Lab) restoreSharedCertificate(ctx context.Context, c *CertificateLease)
 	if !sameCertificates(remaining, c.Original) {
 		return fmt.Errorf("设备 CA 移除后清单不匹配，保留恢复记录")
 	}
-	// The previous Baiz mount and every original certificate remain intact.
+	// The previous HydraRe mount and every original certificate remain intact.
 	_, err = l.privileged(ctx, "rm", "-rf", c.Directory)
 	return err
 }

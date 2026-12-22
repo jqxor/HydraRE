@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/research"
+	"hydrare/internal/research"
 	"database/sql"
 	"net/http"
 )

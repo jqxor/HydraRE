@@ -43,7 +43,7 @@ func TestHostHTTPGuardBlocksBeforeOriginAndPreservesDecisionProvenance(t *testin
 	}
 	_, _ = io.Copy(io.Discard, response.Body)
 	response.Body.Close()
-	if response.StatusCode != 403 || response.Header.Get("X-Baiz-Decision-Origin") != "platform_guard" || requests.Load() != 0 {
+	if response.StatusCode != 403 || response.Header.Get("X-HydraRe-Decision-Origin") != "platform_guard" || requests.Load() != 0 {
 		t.Fatal("blocked request reached origin", response.StatusCode, requests.Load())
 	}
 	response, err = client.Get(origin.URL + "/profile")

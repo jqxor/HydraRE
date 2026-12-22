@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 // Completed assistant messages are kept for the run: late notifications can

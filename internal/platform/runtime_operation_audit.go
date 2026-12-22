@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 func (rt *RuntimeIntegration) recordNativeOperation(task Task, run RuntimeRun, op agent.OperationObservation, secrets *secretSet) error {

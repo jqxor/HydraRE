@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/appstore"
+	"hydrare/internal/appstore"
 )
 
 type mockAppStoreSource struct {

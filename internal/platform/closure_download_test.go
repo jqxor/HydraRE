@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"baiz/internal/traffic"
+	"hydrare/internal/traffic"
 )
 
 func TestScopedDownloadsAndPacketLengths(t *testing.T) {

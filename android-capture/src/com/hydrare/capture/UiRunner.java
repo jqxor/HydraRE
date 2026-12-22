@@ -1,4 +1,4 @@
-package com.baiz.capture;
+package com.hydrare.capture;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.AccessibilityService;
@@ -44,11 +44,11 @@ public final class UiRunner {
         Thread expiry = new Thread(() -> {
             SystemClock.sleep(45000);
             System.exit(124);
-        }, "baiz-ui-expiry");
+        }, "hydrare-ui-expiry");
         expiry.setDaemon(true); expiry.start();
         if (Looper.myLooper() == null) Looper.prepareMainLooper();
         UiRunner runner = new UiRunner();
-        HandlerThread callbacks = new HandlerThread("baiz-ui-callbacks");
+        HandlerThread callbacks = new HandlerThread("hydrare-ui-callbacks");
         callbacks.start();
         try {
             if (args.length != 1) throw new IllegalArgumentException();
@@ -63,7 +63,7 @@ public final class UiRunner {
             UiAutomation.class.getMethod("connect", int.class).invoke(runner.ui, UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
             runner.run();
         } catch (Throwable error) {
-            System.err.println("baiz_ui_setup_failed:" + error.getClass().getSimpleName());
+            System.err.println("hydrare_ui_setup_failed:" + error.getClass().getSimpleName());
             System.exit(1);
         } finally {
             if (runner.ui != null) try { UiAutomation.class.getMethod("disconnect").invoke(runner.ui); } catch (Exception ignored) {}
@@ -132,7 +132,7 @@ public final class UiRunner {
                 payload.put("nonce", nonce); payload.put("result", result);
                 if (png != null) payload.put("png", Base64.encodeToString(png, Base64.NO_WRAP));
                 if (jpeg != null) payload.put("jpeg", Base64.encodeToString(jpeg, Base64.NO_WRAP));
-                System.out.println("baiz_payload=" + payload.toString());
+                System.out.println("hydrare_payload=" + payload.toString());
             } catch (Exception ignored) {}
 
         }

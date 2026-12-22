@@ -1,4 +1,4 @@
-package com.baiz.capture;
+package com.hydrare.capture;
 // Packet payloads and credentials must not leak into Android's ordinary logcat.
 public final class SafeLog {
     public static int d(String tag, String message) { return 0; }

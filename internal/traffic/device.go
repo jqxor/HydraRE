@@ -20,7 +20,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"baiz/internal/localtime"
+	"hydrare/internal/localtime"
 )
 
 // DeviceRelay accepts only an authenticated loopback connection transported by
@@ -141,7 +141,7 @@ func (d *DeviceRelay) handle(c net.Conn) {
 	if len(f) < 3 || subtle.ConstantTimeCompare([]byte(f[1]), []byte(d.Token)) != 1 {
 		return
 	}
-	if f[0] == "BAIZ-EVENT" && len(f) == 3 {
+	if f[0] == "HYDRARE-EVENT" && len(f) == 3 {
 		raw, e := base64.RawURLEncoding.DecodeString(f[2])
 		if e != nil || len(raw) > 16<<10 {
 			return
@@ -156,7 +156,7 @@ func (d *DeviceRelay) handle(c net.Conn) {
 		io.WriteString(c, "OK\n")
 		return
 	}
-	if f[0] != "BAIZ-TCP" || len(f) != 4 || net.ParseIP(f[2]) == nil {
+	if f[0] != "HYDRARE-TCP" || len(f) != 4 || net.ParseIP(f[2]) == nil {
 		return
 	}
 	port, e := strconv.Atoi(f[3])
@@ -367,7 +367,7 @@ func (d *DeviceRelay) mitm(c net.Conn, r *bufio.Reader, authority string) {
 	defer up.Close()
 	req := &http.Request{Method: "CONNECT", URL: &url.URL{Host: net.JoinHostPort(host, port)}, Host: net.JoinHostPort(host, port), Header: make(http.Header)}
 	password, _ := pu.User.Password()
-	req.Header.Set("Proxy-Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte("baiz:"+password)))
+	req.Header.Set("Proxy-Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte("hydrare:"+password)))
 	if e = req.Write(up); e != nil {
 		return
 	}

@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"baiz/internal/device"
-	"baiz/internal/host"
+	"hydrare/internal/device"
+	"hydrare/internal/host"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -313,7 +313,7 @@ func (rt *RuntimeIntegration) runDecompile(ctx context.Context, root, source str
 	rt.publishReverseCache(ctx, staging, sample, snapshot)
 }
 
-var reverseProgress = regexp.MustCompile(`(?:progress: ([0-9]+) of ([0-9]+)|BAIZ(?:2)?_PROGRESS ([0-9]+) ([0-9]+))`)
+var reverseProgress = regexp.MustCompile(`(?:progress: ([0-9]+) of ([0-9]+)|HYDRARE(?:2)?_PROGRESS ([0-9]+) ([0-9]+))`)
 
 func reverseLogTail(path string) string {
 	f, err := os.Open(path)

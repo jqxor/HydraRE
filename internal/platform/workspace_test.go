@@ -55,7 +55,7 @@ func TestWorkspaceMaterialIsolationAndOwnership(t *testing.T) {
 	if _, err = s.CreateIntel(b.ID, ta.ID, "token", "synthetic-secret", "来源"); err == nil {
 		t.Fatal("cross-project task accepted")
 	}
-	if _, err = s.CreateIntel(a.ID, ta.ID, "url", "https://api.baiz.test/a", "a来源"); err != nil {
+	if _, err = s.CreateIntel(a.ID, ta.ID, "url", "https://api.hydrare.test/a", "a来源"); err != nil {
 		t.Fatal(err)
 	}
 	for _, task := range []Task{ta, tb} {

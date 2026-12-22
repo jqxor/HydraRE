@@ -38,14 +38,14 @@ func TestDeviceRelayAuthenticatedHTTPAndEvents(t *testing.T) {
 	defer d.Close()
 	c, _ := net.Dial("tcp", d.Addr)
 	c.SetDeadline(time.Now().Add(time.Second))
-	fmt.Fprintf(c, "BAIZ-EVENT wrong e30\n")
+	fmt.Fprintf(c, "HYDRARE-EVENT wrong e30\n")
 	b, _ := io.ReadAll(c)
 	c.Close()
 	if len(b) != 0 {
 		t.Fatal("bad token accepted")
 	}
 	c, _ = net.Dial("tcp", d.Addr)
-	fmt.Fprintf(c, "BAIZ-EVENT %s %s\n", d.Token, base64.RawURLEncoding.EncodeToString([]byte(`{"kind":"status"}`)))
+	fmt.Fprintf(c, "HYDRARE-EVENT %s %s\n", d.Token, base64.RawURLEncoding.EncodeToString([]byte(`{"kind":"status"}`)))
 	ack, _ := bufio.NewReader(c).ReadString('\n')
 	c.Close()
 	if ack != "OK\n" || events.Load() != 1 {
@@ -54,7 +54,7 @@ func TestDeviceRelayAuthenticatedHTTPAndEvents(t *testing.T) {
 	host, port, _ := net.SplitHostPort(u.Host)
 	c, _ = net.Dial("tcp", d.Addr)
 	c.SetDeadline(time.Now().Add(3 * time.Second))
-	fmt.Fprintf(c, "BAIZ-TCP %s %s %s\nGET /feature HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n", d.Token, host, port, u.Host)
+	fmt.Fprintf(c, "HYDRARE-TCP %s %s %s\nGET /feature HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n", d.Token, host, port, u.Host)
 	resp, e := http.ReadResponse(bufio.NewReader(c), nil)
 	if e != nil {
 		t.Fatal(e)
@@ -95,7 +95,7 @@ func TestDeviceRelayTLSOpaqueAndExplicitInterception(t *testing.T) {
 			c, _ := net.Dial("tcp", d.Addr)
 			c.SetDeadline(time.Now().Add(3 * time.Second))
 			host, port, _ := net.SplitHostPort(u.Host)
-			fmt.Fprintf(c, "BAIZ-TCP %s %s %s\n", d.Token, host, port)
+			fmt.Fprintf(c, "HYDRARE-TCP %s %s %s\n", d.Token, host, port)
 			pool := x509.NewCertPool()
 			pool.AddCert(origin.Certificate())
 			if mitm {
@@ -165,7 +165,7 @@ func TestPlaintextRequiredNeverFallsBackToOpaqueTLS(t *testing.T) {
 	defer c.Close()
 	c.SetDeadline(time.Now().Add(3 * time.Second))
 	host, port, _ := net.SplitHostPort(u.Host)
-	fmt.Fprintf(c, "BAIZ-TCP %s %s %s\n", d.Token, host, port)
+	fmt.Fprintf(c, "HYDRARE-TCP %s %s %s\n", d.Token, host, port)
 	pool := x509.NewCertPool()
 	pool.AddCert(origin.Certificate())
 	tlsConn := tls.Client(c, &tls.Config{ServerName: host, RootCAs: pool, MinVersion: tls.VersionTLS12})
@@ -193,7 +193,7 @@ func TestDeviceRelayScopeBlocksWithoutOrigin(t *testing.T) {
 	c, _ := net.Dial("tcp", d.Addr)
 	defer c.Close()
 	c.SetDeadline(time.Now().Add(time.Second))
-	fmt.Fprintf(c, "BAIZ-TCP %s %s %s\nGET / HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n", d.Token, host, port, u.Host)
+	fmt.Fprintf(c, "HYDRARE-TCP %s %s %s\nGET / HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n", d.Token, host, port, u.Host)
 	resp, e := http.ReadResponse(bufio.NewReader(c), nil)
 	if e != nil {
 		t.Fatal(e)
@@ -223,7 +223,7 @@ func TestVerifiedEmulatorGatewayRetainsOriginalScopeAndHost(t *testing.T) {
 	_, port, _ := net.SplitHostPort(gateway)
 	c, _ := net.Dial("tcp", d.Addr)
 	c.SetDeadline(time.Now().Add(3 * time.Second))
-	fmt.Fprintf(c, "BAIZ-TCP %s 10.0.2.2 %s\nGET /local HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n", d.Token, port, gateway)
+	fmt.Fprintf(c, "HYDRARE-TCP %s 10.0.2.2 %s\nGET /local HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n", d.Token, port, gateway)
 	resp, e := http.ReadResponse(bufio.NewReader(c), nil)
 	if e != nil {
 		t.Fatal(e)
@@ -273,7 +273,7 @@ func TestDeviceRelayMITMPreservesResponseAfterClientHalfClose(t *testing.T) {
 	defer rawConn.Close()
 	rawConn.SetDeadline(time.Now().Add(3 * time.Second))
 	host, port, _ := net.SplitHostPort(u.Host)
-	fmt.Fprintf(rawConn, "BAIZ-TCP %s %s %s\n", d.Token, host, port)
+	fmt.Fprintf(rawConn, "HYDRARE-TCP %s %s %s\n", d.Token, host, port)
 	pool := x509.NewCertPool()
 	pool.AppendCertsFromPEM([]byte(d.CA()))
 	tlsConn := tls.Client(rawConn, &tls.Config{ServerName: host, RootCAs: pool, MinVersion: tls.VersionTLS12})

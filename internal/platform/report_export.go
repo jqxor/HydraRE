@@ -15,9 +15,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"baiz/internal/agent"
-	"baiz/internal/agent/contract"
-	"baiz/internal/host"
+	"hydrare/internal/agent"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/host"
 	"github.com/mattn/go-sqlite3"
 )
 
@@ -83,13 +83,13 @@ func exportTaskReportSnapshot(ctx context.Context, dataDir, taskID string, confi
 	if err != nil {
 		return out, err
 	}
-	staging, err := os.MkdirTemp("", "baiz-report-snapshot-")
+	staging, err := os.MkdirTemp("", "hydrare-report-snapshot-")
 	if err != nil {
 		return out, err
 	}
 	defer os.RemoveAll(staging)
 	snapshot := filepath.Join(staging, "snapshot.sqlite")
-	if err = backupReportDatabase(ctx, filepath.Join(root, "baiz.sqlite"), snapshot); err != nil {
+	if err = backupReportDatabase(ctx, filepath.Join(root, "hydrare.sqlite"), snapshot); err != nil {
 		return out, err
 	}
 	key, err := os.ReadFile(filepath.Join(root, "secret.key"))
@@ -219,7 +219,7 @@ func reportSnapshotTaskHash(t Task) string {
 	return hex.EncodeToString(sum[:])
 }
 func openReportSource(root string) (*sql.DB, error) {
-	return sql.Open("sqlite3", host.SQLiteURI(filepath.Join(root, "baiz.sqlite"), "mode=ro&_query_only=1&_busy_timeout=5000"))
+	return sql.Open("sqlite3", host.SQLiteURI(filepath.Join(root, "hydrare.sqlite"), "mode=ro&_query_only=1&_busy_timeout=5000"))
 }
 func backupReportDatabase(ctx context.Context, sourcePath, destination string) error {
 	source, err := sql.Open("sqlite3", host.SQLiteURI(sourcePath, "mode=ro&_query_only=1&_busy_timeout=5000"))

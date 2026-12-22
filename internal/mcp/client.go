@@ -1,7 +1,7 @@
 package mcp
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"bufio"
 	"bytes"
 	"context"
@@ -100,7 +100,7 @@ func (c *Client) Close() {
 	}
 }
 func (c *Client) Init(ctx context.Context) error {
-	_, err := c.Call(ctx, "initialize", map[string]any{"protocolVersion": "2025-03-26", "capabilities": map[string]any{}, "clientInfo": map[string]string{"name": "baiz", "version": "0.1.0"}})
+	_, err := c.Call(ctx, "initialize", map[string]any{"protocolVersion": "2025-03-26", "capabilities": map[string]any{}, "clientInfo": map[string]string{"name": "hydrare", "version": "0.1.0"}})
 	if err != nil {
 		return err
 	}

@@ -1,4 +1,4 @@
-package com.baiz.capture;
+package com.hydrare.capture;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -39,8 +39,8 @@ public final class CaptureService extends VpnService implements IProtectSocket {
             NotificationManager notifications = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
             notifications.createNotificationChannel(new NotificationChannel("capture", "任务流量采集", NotificationManager.IMPORTANCE_LOW));
             PendingIntent status = PendingIntent.getActivity(this, 0, new Intent(this, StatusActivity.class), PendingIntent.FLAG_IMMUTABLE);
-            startForeground(1, new Notification.Builder(this, "capture").setSmallIcon(android.R.drawable.stat_notify_sync).setContentTitle("Baiz：正在采集测试 App").setContentText(c.target).setContentIntent(status).build());
-            Builder builder = new Builder().setSession("Baiz · " + c.target).addAddress("10.77.0.2", 32).addRoute("0.0.0.0", 0).addAllowedApplication(c.target).setMtu(1500).setBlocking(false);
+            startForeground(1, new Notification.Builder(this, "capture").setSmallIcon(android.R.drawable.stat_notify_sync).setContentTitle("HydraRe：正在采集测试 App").setContentText(c.target).setContentIntent(status).build());
+            Builder builder = new Builder().setSession("HydraRe · " + c.target).addAddress("10.77.0.2", 32).addRoute("0.0.0.0", 0).addAllowedApplication(c.target).setMtu(1500).setBlocking(false);
             ConnectivityManager connectivity = (ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
             LinkProperties properties = connectivity.getLinkProperties(connectivity.getActiveNetwork());
             if (properties != null) for (InetAddress dns : properties.getDnsServers()) if (dns instanceof java.net.Inet4Address) { builder.addDnsServer(dns); dnsServers.add(dns.getHostAddress()); }
@@ -51,10 +51,10 @@ public final class CaptureService extends VpnService implements IProtectSocket {
             writer = new ClientPacketWriter(new FileOutputStream(tun.getFileDescriptor()));
             nio = new SocketNIODataService(writer); manager = new SessionManager();
             SessionHandler handler = new SessionHandler(manager, nio, writer);
-            nioThread = new Thread(nio, "Baiz sockets"); writerThread = new Thread(writer, "Baiz TUN writer");
+            nioThread = new Thread(nio, "HydraRe sockets"); writerThread = new Thread(writer, "HydraRe TUN writer");
             running = true; nioThread.start(); writerThread.start();
-            reader = new Thread(() -> readPackets(handler, c), "Baiz TUN reader"); reader.start();
-            heartbeat = new Thread(() -> { while(running) { if (!reader.isAlive() || !nioThread.isAlive() || !writerThread.isAlive()) { Relay.status("failed"); stopCapture(); break; } if (System.currentTimeMillis() - Relay.lastAck > 15000) { stopCapture(); break; } Relay.status("ready"); try { Thread.sleep(3000); } catch(InterruptedException ignored) { } } }, "Baiz status"); heartbeat.start();
+            reader = new Thread(() -> readPackets(handler, c), "HydraRe TUN reader"); reader.start();
+            heartbeat = new Thread(() -> { while(running) { if (!reader.isAlive() || !nioThread.isAlive() || !writerThread.isAlive()) { Relay.status("failed"); stopCapture(); break; } if (System.currentTimeMillis() - Relay.lastAck > 15000) { stopCapture(); break; } Relay.status("ready"); try { Thread.sleep(3000); } catch(InterruptedException ignored) { } } }, "HydraRe status"); heartbeat.start();
         } catch (Exception error) { Relay.status("failed"); stopCapture(); }
         return START_NOT_STICKY;
     }

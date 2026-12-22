@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"context"
 	"os"
 	"os/exec"
@@ -20,7 +20,7 @@ var (
 )
 
 // SetManagedToolsRoot points tool discovery at the per-workspace directory
-// where Baiz installs host tools. It is set when a runtime integration opens.
+// where HydraRe installs host tools. It is set when a runtime integration opens.
 func SetManagedToolsRoot(root string) {
 	root = strings.TrimSpace(root)
 	if root == "" {
@@ -49,7 +49,7 @@ func managedToolBin() string {
 	return filepath.Join(root, "bin")
 }
 
-// toolSearchPath puts Baiz-managed tools, Android SDK tool directories,
+// toolSearchPath puts HydraRe-managed tools, Android SDK tool directories,
 // user-configured custom tool directories, and common host tool directories on
 // the agent PATH so shell commands resolve the same executables as detection.
 func toolSearchPath() string {

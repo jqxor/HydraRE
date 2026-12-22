@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="web/public/brand/baize-cinnabar-c-v1.png" width="88" alt="Baiz">
+  <img src="web/public/brand/hydrare-mark.png" width="88" alt="HydraRe">
 </p>
 
-<h1 align="center">Baiz · 白泽</h1>
+<h1 align="center">HydraRe</h1>
 
 <p align="center">
   A local security review workbench for Android apps and their backend APIs
@@ -13,8 +13,8 @@
   <img alt="Go 1.25+" src="https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white">
   <img alt="Node.js 22.13+" src="https://img.shields.io/badge/Node.js-22.13%2B-339933?logo=nodedotjs&logoColor=white">
   <img alt="macOS + Windows" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-555">
-  <a href="https://github.com/Seren0721/Biaz/actions/workflows/local-web.yml"><img alt="CI" src="https://github.com/Seren0721/Biaz/actions/workflows/local-web.yml/badge.svg"></a>
-  <a href="https://github.com/Seren0721/Biaz/releases"><img alt="Release" src="https://img.shields.io/github/v/release/Seren0721/Biaz?include_prereleases&sort=semver"></a>
+  <a href="https://github.com/jqxor/HydraRE/actions/workflows/local-web.yml"><img alt="CI" src="https://github.com/jqxor/HydraRE/actions/workflows/local-web.yml/badge.svg"></a>
+  <a href="https://github.com/jqxor/HydraRE/releases"><img alt="Release" src="https://img.shields.io/github/v/release/jqxor/HydraRE?include_prereleases&sort=semver"></a>
 </p>
 
 <p align="center">
@@ -27,13 +27,13 @@
   <a href="README.md">简体中文</a>
 </p>
 
-![Baiz overview](assets/screenshots/overview.png)
+![HydraRe overview](assets/screenshots/overview.png)
 
 > **Your data stays local.** The workbench, SQLite database, and evidence live on your machine. Task context only leaves it when you configure an external model.
 
-Baiz turns a mobile security review into reviewable steps: pick a sample, define scope, run agents, keep evidence, produce a report. Client and server analysis can live in the same task — where a screen gets its data, what the server actually returns, and whether the account and object line up can all be traced back to the exact build and record through evidence IDs.
+HydraRe turns a mobile security review into reviewable steps: pick a sample, define scope, run agents, keep evidence, produce a report. Client and server analysis can live in the same task — where a screen gets its data, what the server actually returns, and whether the account and object line up can all be traced back to the exact build and record through evidence IDs.
 
-## Why Baiz
+## Why HydraRe
 
 - **Evidence first, not a one-line verdict.** Every finding references evidence IDs. Reports separate confirmed issues, candidates, blocked checks, and coverage gaps.
 - **Client and server together.** Analyze the APK, hooks, plaintext traffic, and backend APIs in one task to compare UI state, identity, and response objects.
@@ -62,16 +62,16 @@ Create a project with an authorized scope and an execution device; tasks, eviden
 
 ### Option 1: Download a release (recommended for end users)
 
-Download the archive for your platform from [Releases](https://github.com/Seren0721/Biaz/releases/latest), extract it to a writable directory, and double-click the launcher.
+Download the archive for your platform from [Releases](https://github.com/jqxor/HydraRE/releases/latest), extract it to a writable directory, and double-click the launcher.
 
 | Platform | Archive | Launch |
 | --- | --- | --- |
-| macOS (Apple Silicon) | `baiz-darwin-arm64.tar.gz` | Double-click `start-baiz.command` |
-| Windows x64 | `baiz-windows-amd64.zip` | Double-click `start-baiz.bat` |
+| macOS (Apple Silicon) | `hydrare-darwin-arm64.tar.gz` | Double-click `start-hydrare.command` |
+| Windows x64 | `hydrare-windows-amd64.zip` | Double-click `start-hydrare.bat` |
 
 The archive includes the host executable and frontend assets. The workbench requires a matching platform, a writable directory, and a browser.
 
-Intel Macs should build from source. If macOS says the developer cannot be verified, right-click the script → **Open**, or run `xattr -d com.apple.quarantine start-baiz.command` once.
+Intel Macs should build from source. If macOS says the developer cannot be verified, right-click the script → **Open**, or run `xattr -d com.apple.quarantine start-hydrare.command` once.
 
 ### Option 2: One-click from source (recommended for developers)
 
@@ -89,8 +89,8 @@ The source launcher uses Bash on macOS and Linux and Windows PowerShell on Windo
 **macOS / Linux**
 
 ```sh
-git clone https://github.com/Seren0721/Biaz.git
-cd Biaz
+git clone https://github.com/jqxor/HydraRE.git
+cd HydraRE
 ./start.command
 ```
 
@@ -99,8 +99,8 @@ You can also double-click `start.command` in Finder. The first run installs fron
 **Windows**
 
 ```bat
-git clone https://github.com/Seren0721/Biaz.git
-cd Biaz
+git clone https://github.com/jqxor/HydraRE.git
+cd HydraRE
 start.bat
 ```
 
@@ -128,7 +128,7 @@ macOS / Linux:
 ```sh
 npm --prefix web ci
 python3 scripts/build.py
-./bin/baiz -open
+./bin/hydrare -open
 ```
 
 Windows PowerShell (with MinGW-w64 GCC ready):
@@ -136,7 +136,7 @@ Windows PowerShell (with MinGW-w64 GCC ready):
 ```powershell
 npm --prefix web ci
 python scripts/build.py
-.\bin\baiz.exe -open
+.\bin\hydrare.exe -open
 ```
 
 `scripts/build.py` also verifies the bundled Android companion and requires Python 3. For the host alone, the one-click scripts are enough.
@@ -184,7 +184,7 @@ The candidate list only shows addresses that were actually observed: plaintext H
 
 | Source entry | Responsibility |
 | --- | --- |
-| `cmd/baiz/` | Single binary; `report`, `import-legacy`, `mcp-intel`, `mcp-exec` subcommands |
+| `cmd/hydrare/` | Single binary; `report`, `import-legacy`, `mcp-intel`, `mcp-exec` subcommands |
 | `internal/agent/` | Agent runtime: sessions, turn state machine, context budget, tool scheduling, sub-agents |
 | `internal/platform/` | Projects, tasks, evidence, queue, guard, device, traffic, intelligence, report generation |
 | `internal/modelapi/` | Responses / Chat Completions / Anthropic Messages adapters |
@@ -213,7 +213,7 @@ The candidate list only shows addresses that were actually observed: plaintext H
 
 ## How reports handle uncertainty
 
-Baiz builds an internal summary from local records: confirmed findings by severity, plus separate sections for pending, blocked, and unmet acceptance items. You can open the report page before a task finishes. If the model omits an evidence ID at wrap-up, the host tries to restore it from a uniquely related existing record and states the source; ambiguous links stay as observations and gaps.
+HydraRe builds an internal summary from local records: confirmed findings by severity, plus separate sections for pending, blocked, and unmet acceptance items. You can open the report page before a task finishes. If the model omits an evidence ID at wrap-up, the host tries to restore it from a uniquely related existing record and states the source; ambiguous links stay as observations and gaps.
 
 ## Where data lives
 
@@ -225,7 +225,7 @@ Baiz builds an internal summary from local records: confirmed findings by severi
 
 ## Authorized use
 
-Baiz is intended for internal security reviews of systems you own, authorized penetration tests, and training with synthetic data. When testing in mainland China, handle authorization, evidence, and vulnerability information as follows. This is not legal advice.
+HydraRe is intended for internal security reviews of systems you own, authorized penetration tests, and training with synthetic data. When testing in mainland China, handle authorization, evidence, and vulnerability information as follows. This is not legal advice.
 
 - **Authorization.** Document the app package, API domains, test accounts, allowed actions, and test window in the engagement or ticket. If the app uses third-party payment or identity services, verify that authorization covers those interfaces before active testing. Unauthorized access, interference, or data theft is prohibited by law.
 - **Evidence handling.** Prefer test accounts and synthetic orders. When screenshots, messages, or logs contain personal information, define the purpose and legal basis, collect only necessary fields, and restrict access and export. Keep personal data no longer than necessary for the review.
@@ -243,7 +243,7 @@ Install MSYS2, run `pacman -S --needed base-devel mingw-w64-x86_64-gcc`, add `C:
 Right-click → Open, or run `xattr -d com.apple.quarantine start.command`. You can also run `./scripts/start.sh` directly.
 
 **Port 39190 is in use**
-Use another address: `./start.command --addr 127.0.0.1:39195`; on Windows, `start.bat -Addr 127.0.0.1:39195`. If the existing listener is Baiz itself, launching with `-open` opens the running workbench.
+Use another address: `./start.command --addr 127.0.0.1:39195`; on Windows, `start.bat -Addr 127.0.0.1:39195`. If the existing listener is HydraRe itself, launching with `-open` opens the running workbench.
 
 **`npm ci` fails**
 Check that Node.js is at least 22.13, delete `web/node_modules`, and retry. Configure an npm mirror if your network is restricted.
@@ -268,7 +268,7 @@ make web        # Vite dev server
 make test       # Go tests + frontend tests + build
 make test-go    # go test -race ./...
 make test-web   # npm --prefix web test && npm --prefix web run build
-make build      # verify companion, build frontend, compile bin/baiz
+make build      # verify companion, build frontend, compile bin/hydrare
 make package    # build a release package for the current platform
 ```
 
@@ -289,10 +289,12 @@ Report security issues privately as described in [SECURITY.md](SECURITY.md), not
 
 Released under the **GNU Affero General Public License v3.0 (AGPL-3.0-only)**. See [LICENSE](LICENSE).
 
-`android-capture/` is the Android device companion derived from [HTTP Toolkit for Android](https://github.com/httptoolkit/httptoolkit-android) and is also AGPL-3.0. See [android-capture/THIRD_PARTY.md](android-capture/THIRD_PARTY.md) and [android-capture/LICENSE](android-capture/LICENSE). The embedded APK (`internal/companion/baiz-device.apk`) is built from that directory.
+HydraRe is a modified derivative of [Baiz](https://github.com/Seren0721/Biaz) (Copyright (C) 2026 Baiz contributors); the upstream copyright and license notices are retained under AGPL-3.0. See [NOTICE](NOTICE).
+
+`android-capture/` is the Android device companion derived from [HTTP Toolkit for Android](https://github.com/httptoolkit/httptoolkit-android) and is also AGPL-3.0. See [android-capture/THIRD_PARTY.md](android-capture/THIRD_PARTY.md) and [android-capture/LICENSE](android-capture/LICENSE). The embedded APK (`internal/companion/hydrare-device.apk`) is built from that directory.
 
 The IBM Plex Sans / IBM Plex Mono fonts are licensed under the SIL Open Font License 1.1; license files are in `web/public/fonts/`. Other dependencies retain their respective licenses. See [NOTICE](NOTICE) for details.
 
 ---
 
-Baiz is for security reviews **within an authorized scope**. Get authorization before you test.
+HydraRe is for security reviews **within an authorized scope**. Get authorization before you test.

@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const taskTemporaryFolder = ".baiz-tmp"
+const taskTemporaryFolder = ".hydrare-tmp"
 
 type WorkDirectorySettings struct {
 	Path           string `json:"path"`
@@ -143,7 +143,7 @@ func (s *Store) SetWorkDirectory(path string) (WorkDirectorySettings, error) {
 				return bad("工作目录包含不可用的子目录或符号链接")
 			}
 		}
-		file, err := os.CreateTemp(path, ".baiz-write-check-*")
+		file, err := os.CreateTemp(path, ".hydrare-write-check-*")
 		if err != nil {
 			return bad("工作目录不可写")
 		}
@@ -244,7 +244,7 @@ func (s *Store) ensureTaskDirectory(task *Task) error {
 		return err
 	}
 	manifest, _ := json.MarshalIndent(map[string]any{"project_id": task.ProjectID, "task_id": task.ID, "name": task.Name, "temporary_directory": taskTemporaryFolder}, "", "  ")
-	return workspaceWrite(dir, ".baiz-task.json", manifest)
+	return workspaceWrite(dir, ".hydrare-task.json", manifest)
 }
 
 func (s *Store) sampleFile(sample Sample) (string, error) {
@@ -311,12 +311,12 @@ func nativeDirectoryPicker(ctx context.Context) (string, bool, error) {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "darwin":
-		cmd = exec.CommandContext(ctx, "osascript", "-e", `POSIX path of (choose folder with prompt "选择 Baiz 工作目录")`)
+		cmd = exec.CommandContext(ctx, "osascript", "-e", `POSIX path of (choose folder with prompt "选择 HydraRe 工作目录")`)
 	case "windows":
-		cmd = exec.CommandContext(ctx, "powershell", "-NoProfile", "-STA", "-Command", `[Console]::OutputEncoding=New-Object System.Text.UTF8Encoding($false); Add-Type -AssemblyName System.Windows.Forms; $dialog=New-Object System.Windows.Forms.FolderBrowserDialog; $dialog.Description='Select Baiz workspace'; if($dialog.ShowDialog() -eq 'OK'){[Console]::Write($dialog.SelectedPath)}`)
+		cmd = exec.CommandContext(ctx, "powershell", "-NoProfile", "-STA", "-Command", `[Console]::OutputEncoding=New-Object System.Text.UTF8Encoding($false); Add-Type -AssemblyName System.Windows.Forms; $dialog=New-Object System.Windows.Forms.FolderBrowserDialog; $dialog.Description='Select HydraRe workspace'; if($dialog.ShowDialog() -eq 'OK'){[Console]::Write($dialog.SelectedPath)}`)
 	default:
 		if binary, err := exec.LookPath("zenity"); err == nil {
-			cmd = exec.CommandContext(ctx, binary, "--file-selection", "--directory", "--title=选择 Baiz 工作目录")
+			cmd = exec.CommandContext(ctx, binary, "--file-selection", "--directory", "--title=选择 HydraRe 工作目录")
 		} else {
 			return "", false, &Error{501, "本机未提供文件夹选择器，请手工输入目录路径"}
 		}

@@ -26,7 +26,7 @@ import (
 	"sync"
 	"time"
 
-	"baiz/internal/localtime"
+	"hydrare/internal/localtime"
 )
 
 const BodyLimit = 2 << 20
@@ -103,7 +103,7 @@ func Start(config Config) (*Proxy, error) {
 	authority := config.Authority
 	var err error
 	if authority == nil {
-		authority, err = NewAuthority("Baiz task traffic CA")
+		authority, err = NewAuthority("HydraRe task traffic CA")
 		if err != nil {
 			return nil, err
 		}
@@ -144,7 +144,7 @@ func Start(config Config) (*Proxy, error) {
 		transport.TLSClientConfig.RootCAs = roots
 	}
 	p := &Proxy{CAPEM: pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), config: config, ctx: ctx, cancel: cancel, transport: transport, ca: ca, key: key, token: hex.EncodeToString(secret), conns: map[net.Conn]bool{}, done: make(chan struct{})}
-	p.URL = "http://baiz:" + p.token + "@" + listener.Addr().String()
+	p.URL = "http://hydrare:" + p.token + "@" + listener.Addr().String()
 	p.server = &http.Server{Handler: p, ReadHeaderTimeout: 15 * time.Second, WriteTimeout: 120 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 1 << 20, BaseContext: func(net.Listener) context.Context { return ctx }, ConnState: func(c net.Conn, state http.ConnState) {
 		p.mu.Lock()
 		defer p.mu.Unlock()
@@ -211,9 +211,9 @@ func (p *Proxy) save(e Exchange) bool {
 
 func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Proxy credentials never enter an origin request or a saved exchange.
-	expected := "Basic " + base64.StdEncoding.EncodeToString([]byte("baiz:"+p.token))
+	expected := "Basic " + base64.StdEncoding.EncodeToString([]byte("hydrare:"+p.token))
 	if subtle.ConstantTimeCompare([]byte(r.Header.Get("Proxy-Authorization")), []byte(expected)) != 1 {
-		w.Header().Set("Proxy-Authenticate", `Basic realm="Baiz task"`)
+		w.Header().Set("Proxy-Authenticate", `Basic realm="HydraRe task"`)
 		http.Error(w, "task proxy authentication required", http.StatusProxyAuthRequired)
 		return
 	}
@@ -438,7 +438,7 @@ func (p *Proxy) forward(w http.ResponseWriter, r *http.Request) {
 	if p.config.GuardHTTP != nil {
 		if err := p.config.GuardHTTP(r); err != nil {
 			p.failure(r, &u, "platform_guard/not_executed: "+err.Error(), "")
-			w.Header().Set("X-Baiz-Decision-Origin", "platform_guard")
+			w.Header().Set("X-HydraRe-Decision-Origin", "platform_guard")
 			http.Error(w, err.Error(), http.StatusForbidden)
 			return
 		}

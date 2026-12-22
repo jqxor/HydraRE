@@ -13,7 +13,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from fake_device import write_fake_adb
 
-binary = os.environ.get('BAIZ_TEST_BIN', str(pathlib.Path('bin/baiz').resolve()))
+binary = os.environ.get('HYDRARE_TEST_BIN', str(pathlib.Path('bin/hydrare').resolve()))
 
 
 def api(base, path, body=None, method=None, token=None):
@@ -59,7 +59,7 @@ LONG_VALUE=__LONG_VALUE__
 def emit(message):
  print(json.dumps(message),flush=True)
 def post(path,body):
- req=urllib.request.Request(os.environ['BAIZ_INTEL_URL']+path,data=json.dumps(body).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+os.environ['BAIZ_INTEL_TOKEN']})
+ req=urllib.request.Request(os.environ['HYDRARE_INTEL_URL']+path,data=json.dumps(body).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+os.environ['HYDRARE_INTEL_TOKEN']})
  with urllib.request.urlopen(req,timeout=20) as response:return json.load(response)
 def approval(identity,fields,expected):
  params={'threadId':'root','turnId':'turn','itemId':identity,'startedAtMs':1,'cwd':os.getcwd(),**fields}
@@ -77,7 +77,7 @@ for line in sys.stdin:
   emit({'id':n,'result':{'thread':{'id':'root'}}})
  if method=='turn/start':
   assert m['params']['sandboxPolicy']['networkAccess']==False
-  assert not pathlib.Path('.baiz-agent/agents/guard-auditor.toml').exists()
+  assert not pathlib.Path('.hydrare-agent/agents/guard-auditor.toml').exists()
   emit({'id':n,'result':{'turn':{'id':'turn'}}})
   if guarded:
    approval('extra',{'command':'echo harmless','additionalPermissions':{'network':{'enabled':True}}},'decline')
@@ -91,11 +91,11 @@ for line in sys.stdin:
    pathlib.Path('middle.sh').write_text('bash inner.sh\n')
    pathlib.Path('inner.sh').write_text('rm synthetic-never-executed\n')
    approval('nested',{'command':'bash outer.sh'},'decline')
-   assert os.environ.get('BAIZ_GUARD_AUDITOR_ENABLED')=='1'
+   assert os.environ.get('HYDRARE_GUARD_AUDITOR_ENABLED')=='1'
    audit=post('/api/internal/guard/review',{})
    assert audit['status']=='completed' and audit['audit_entries']==7 and audit['result']['notes'][0].endswith('tail-saved')
   else:
-   assert os.environ.get('BAIZ_GUARD_AUDITOR_ENABLED')!='1'
+   assert os.environ.get('HYDRARE_GUARD_AUDITOR_ENABLED')!='1'
    try:
     post('/api/internal/guard/review',{})
     raise AssertionError('disabled guard invoked audit')
@@ -131,8 +131,8 @@ for line in sys.stdin:
     emit({'method':'turn/completed','params':{'threadId':'root','turn':{'id':'turn','status':'completed'}}})
 '''
 
-qa_directory = os.environ.get('BAIZ_QA_DIR')
-with (contextlib.nullcontext(qa_directory) if qa_directory else tempfile.TemporaryDirectory(prefix='baiz-guard-smoke-')) as directory:
+qa_directory = os.environ.get('HYDRARE_QA_DIR')
+with (contextlib.nullcontext(qa_directory) if qa_directory else tempfile.TemporaryDirectory(prefix='hydrare-guard-smoke-')) as directory:
     root = pathlib.Path(directory).resolve()
     root.mkdir(parents=True, exist_ok=True)
     adb = write_fake_adb(root)
@@ -140,7 +140,7 @@ with (contextlib.nullcontext(qa_directory) if qa_directory else tempfile.Tempora
     provider = ThreadingHTTPServer(('127.0.0.1', 0), Model)
     threading.Thread(target=provider.serve_forever, daemon=True).start()
     base = 'http://127.0.0.1:39094'
-    env = {**os.environ, 'BAIZ_CODEX_BIN': str(fake)}
+    env = {**os.environ, 'HYDRARE_CODEX_BIN': str(fake)}
     with (root / 'server.log').open('w+') as log:
         process = subprocess.Popen([binary, '-addr', '127.0.0.1:39094', '-data-dir', str(root / 'data'), '-web-dir', str(pathlib.Path('web/dist-next').resolve()), '-adb-bin', str(adb), '-emulator-bin', '/not-used/emulator'], env=env, stdout=log, stderr=log)
         try:

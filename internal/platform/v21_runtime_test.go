@@ -1,11 +1,11 @@
 package platform
 
 import (
-	"baiz/internal/agent"
-	"baiz/internal/agent/contract"
-	"baiz/internal/intelmcp"
-	"baiz/internal/storage"
-	"baiz/internal/traffic"
+	"hydrare/internal/agent"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/intelmcp"
+	"hydrare/internal/storage"
+	"hydrare/internal/traffic"
 	"context"
 	"database/sql"
 	"encoding/json"

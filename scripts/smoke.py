@@ -61,15 +61,15 @@ def main():
     finally:
         probe.close()
 
-    with tempfile.TemporaryDirectory(prefix="baiz-smoke-") as data_dir:
+    with tempfile.TemporaryDirectory(prefix="hydrare-smoke-") as data_dir:
         adb=write_fake_adb(Path(data_dir))
-        env = dict(os.environ, BAIZ_ADDR=ADDR, BAIZ_DATA_DIR=data_dir,
-                   BAIZ_WEB_DIR=str(ROOT / "web" / "dist"), BAIZ_ADB_BIN=str(adb), BAIZ_EMULATOR_BIN="/not-used-in-tests/emulator")
+        env = dict(os.environ, HYDRARE_ADDR=ADDR, HYDRARE_DATA_DIR=data_dir,
+                   HYDRARE_WEB_DIR=str(ROOT / "web" / "dist"), HYDRARE_ADB_BIN=str(adb), HYDRARE_EMULATOR_BIN="/not-used-in-tests/emulator")
         server = None
         log_path = Path(data_dir) / "server.log"
         with log_path.open("wb") as log:
             def launch():
-                process = subprocess.Popen([str(Path(os.environ.get("BAIZ_TEST_BIN",str(ROOT / "bin" / ("baiz.exe" if os.name=='nt' else "baiz")))))], cwd=ROOT,
+                process = subprocess.Popen([str(Path(os.environ.get("HYDRARE_TEST_BIN",str(ROOT / "bin" / ("hydrare.exe" if os.name=='nt' else "hydrare")))))], cwd=ROOT,
                                            env=env, stdout=log, stderr=log)
                 def healthy():
                     if process.poll() is not None:
@@ -97,23 +97,23 @@ def main():
                 assert state["mode"] == "simulation" and state["projects"] == []
                 request('/api/devices/emulator-5554/register', {})
                 request("/api/state", headers={"Host": "evil.example"}, expected=403)
-                request("/api/projects", {"name": "blocked", "scope": ["https://api.baiz.test"]},
+                request("/api/projects", {"name": "blocked", "scope": ["https://api.hydrare.test"]},
                         headers={"Origin": "https://evil.example"}, expected=403)
                 project = request("/api/projects", {
                     "name": "本地合成验收", "description": "不访问外部目标",
-                    "scope": ["https://api.baiz.test"],
+                    "scope": ["https://api.hydrare.test"],
                 }, expected=201)
                 draft = {"project_id": project["id"], "name": "后端权限验证",
-                         "module": "backend", "entry": "https://api.baiz.test/orders",
+                         "module": "backend", "entry": "https://api.hydrare.test/orders",
                          "goal": "仅使用合成账号验证对象权限"}
-                request("/api/tasks", {**draft, "entry": "https://api.baiz.test.evil.test/orders"}, expected=400)
-                request("/api/tasks", {**draft, "entry": "https://api.baiz.test@evil.test/orders"}, expected=400)
+                request("/api/tasks", {**draft, "entry": "https://api.hydrare.test.evil.test/orders"}, expected=400)
+                request("/api/tasks", {**draft, "entry": "https://api.hydrare.test@evil.test/orders"}, expected=400)
                 task = request("/api/tasks", draft, expected=201)
                 path = f"/api/tasks/{task['id']}"
                 assert task["status"] == "draft"
                 request(path + "/report", expected=409)
 
-                secret = "baiz-smoke-not-a-real-secret-7a60b4"
+                secret = "hydrare-smoke-not-a-real-secret-7a60b4"
                 intelligence = request("/api/intelligence", {
                     "project_id": project["id"], "task_id": task["id"], "type": "credential",
                     "value": secret, "source": "合成凭证测试",
@@ -144,7 +144,7 @@ def main():
                 published = request(f"/api/knowledge/{knowledge['id']}/publish", {})
                 assert published["id"] == knowledge["id"] and "status" not in published
 
-                boundary = "BaizSyntheticBoundary"
+                boundary = "HydraReSyntheticBoundary"
                 synthetic = b"not-an-executable-package\x00synthetic-sample"
                 multipart = (f'--{boundary}\r\nContent-Disposition: form-data; name="project_id"\r\n\r\n{project["id"]}\r\n' + f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"synthetic.apk\"\r\n"
                              "Content-Type: application/octet-stream\r\n\r\n").encode() + synthetic + f"\r\n--{boundary}--\r\n".encode()
@@ -178,7 +178,7 @@ def main():
                 other_body = {**draft, 'project_id': other_project['id'], 'entry': 'https://arbitrary.example.test/api'}
                 request('/api/tasks', {**other_body, 'module': 'reverse', 'entry': f"sample:{sample['id']}"}, expected=201)
                 joint_body = {**draft, 'name': '双端模块手动排队', 'module': 'both', 'client_entry': f"sample:{sample['id']}"}
-                request('/api/tasks', {**joint_body, 'client_entry': 'https://outside.baiz.test/'}, expected=400)
+                request('/api/tasks', {**joint_body, 'client_entry': 'https://outside.hydrare.test/'}, expected=400)
                 blocker = request('/api/tasks', {**draft, 'name': '在先模块'}, expected=201)
                 joint = request('/api/tasks', joint_body, expected=201)
                 other = request('/api/tasks', {**other_body, 'name': '跨项目模块'}, expected=201)
@@ -234,14 +234,14 @@ def main():
                 server = None
                 # Encryption applies to the structured intelligence record.
                 # Local audit records and task exports intentionally keep raw values.
-                with closing(sqlite3.connect(Path(data_dir) / "baiz.sqlite")) as db:
+                with closing(sqlite3.connect(Path(data_dir) / "hydrare.sqlite")) as db:
                     body, sealed = db.execute("SELECT body,ciphertext FROM intelligence WHERE id=?", (intelligence["id"],)).fetchone()
                     assert sealed and secret.encode() not in body and secret.encode() not in sealed, "Credential master record must remain encrypted"
                 for disk_file in Path(data_dir).rglob("*"):
                     if disk_file.is_file():
                         if secret.encode() in disk_file.read_bytes():
                             relative = disk_file.relative_to(data_dir)
-                            audit_database = relative.as_posix() in {"baiz.sqlite", "baiz.sqlite-wal"}
+                            audit_database = relative.as_posix() in {"hydrare.sqlite", "hydrare.sqlite-wal"}
                             task_export = len(relative.parts) >= 5 and relative.parts[0] == "workspaces" and relative.parts[3] == "artifacts"
                             assert audit_database or task_export, f"Unexpected original-value storage: {disk_file.name}"
                             # Windows reports emulated Unix mode bits; access is governed by ACLs.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a local Baiz capture APK using pinned Google SDK tools, no Gradle/NDK.
+"""Build a local HydraRe capture APK using pinned Google SDK tools, no Gradle/NDK.
 
 Downloads are cached under work/android-capture-build, never install to a device.
 An existing Android SDK license acceptance is required (or --accept-sdk-license).
@@ -20,7 +20,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'android-capture'
-BRAND_ICON = ROOT / 'web/public/brand/baize-cinnabar-c-v1.png'
+BRAND_ICON = ROOT / 'web/public/brand/hydrare-mark.png'
 CACHE = ROOT / 'work/android-capture-build'
 REPOSITORY = 'https://dl.google.com/android/repository/'
 PACKAGES = {
@@ -81,7 +81,7 @@ def source_digest():
 
 def verify_bundle():
     manifest = json.loads((ROOT / 'internal/companion/bundle.json').read_text())
-    apk = ROOT / 'internal/companion/baiz-device.apk'
+    apk = ROOT / 'internal/companion/hydrare-device.apk'
     if manifest['sha256'] != hashlib.sha256(apk.read_bytes()).hexdigest() or manifest['source_sha256'] != source_digest():
         raise SystemExit('Device helper bundle is stale; rebuild with make android.')
     print('Unified device helper bundle verified:', manifest['sha256'])
@@ -121,7 +121,7 @@ def java_executables(system):
         raise SystemExit('未找到完整 JDK（java、javac、keytool）；请安装 JDK 17+ 并设置 JAVA_HOME。')
     return tuple(Path(path) for path in binaries)
 
-SIGNING_PASSWORD = 'BAIZ_ANDROID_SIGNING_PASSWORD'
+SIGNING_PASSWORD = 'HYDRARE_ANDROID_SIGNING_PASSWORD'
 
 
 def signing_environment(new_key):
@@ -150,7 +150,7 @@ def sign_apk(java, keytool, apksigner, aligned, result, *, allow_create=True):
             run(keytool, '-genkeypair', '-keystore', staged, '-storetype', 'PKCS12',
                 '-storepass:env', SIGNING_PASSWORD, '-keypass:env', SIGNING_PASSWORD,
                 '-alias', 'capture', '-keyalg', 'RSA', '-keysize', '3072', '-validity', '3650',
-                '-dname', 'CN=Baiz Local Capture', env=env)
+                '-dname', 'CN=HydraRe Local Capture', env=env)
             staged.chmod(0o600)
             try:
                 os.link(staged, key)  # Publish the complete key without replacing an existing identity.
@@ -208,7 +208,7 @@ def main():
     run(java, '-cp', tools / 'lib/d8.jar', 'com.android.tools.r8.D8', '--min-api', '26', '--lib', android, '--output', dex, class_jar)
     resources = out / 'resources'
     shutil.copytree(APP / 'res', resources)
-    icon = resources / 'drawable-nodpi/baiz_mark.png'
+    icon = resources / 'drawable-nodpi/hydrare_mark.png'
     icon.parent.mkdir(parents=True)
     shutil.copyfile(BRAND_ICON, icon)
     compiled_resources = out / 'resources.zip'
@@ -217,12 +217,12 @@ def main():
     run(aapt, 'link', '-I', android, '--manifest', APP / 'AndroidManifest.xml', '--min-sdk-version', '26', '--target-sdk-version', '35', '-o', unsigned, compiled_resources)
     with zipfile.ZipFile(unsigned, 'a') as archive:
         archive.write(dex / 'classes.dex', 'classes.dex')
-        archive.writestr('assets/baiz-companion.json', json.dumps({'protocol': 2, 'capabilities': ['capture', 'ui', 'apps']}))
+        archive.writestr('assets/hydrare-companion.json', json.dumps({'protocol': 2, 'capabilities': ['capture', 'ui', 'apps']}))
     aligned = out / 'aligned.apk'
     run(tools / ('zipalign' + suffix), '-p', '4', unsigned, aligned)
-    result = ROOT / 'internal/companion/baiz-device.apk'
+    result = ROOT / 'internal/companion/hydrare-device.apk'
     sign_apk(java, keytool, tools / 'lib/apksigner.jar', aligned, result)
-    manifest = {'package': 'com.baiz.capture', 'version': 8, 'sha256': hashlib.sha256(result.read_bytes()).hexdigest(), 'bytes': result.stat().st_size, 'license': 'AGPL-3.0', 'source': 'android-capture/', 'source_sha256': source_digest(), 'icon_source': str(BRAND_ICON.relative_to(ROOT)), 'protocol': 2, 'capabilities': ['capture', 'ui', 'apps']}
+    manifest = {'package': 'com.hydrare.capture', 'version': 8, 'sha256': hashlib.sha256(result.read_bytes()).hexdigest(), 'bytes': result.stat().st_size, 'license': 'AGPL-3.0', 'source': 'android-capture/', 'source_sha256': source_digest(), 'icon_source': BRAND_ICON.relative_to(ROOT).as_posix(), 'protocol': 2, 'capabilities': ['capture', 'ui', 'apps']}
     (ROOT / 'internal/companion/bundle.json').write_text(json.dumps(manifest, indent=2) + '\n')
     print(json.dumps(manifest), flush=True)
 

@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/traffic"
+	"hydrare/internal/traffic"
 	"bytes"
 	"crypto/sha256"
 	"database/sql"
@@ -32,7 +32,7 @@ func confirmedArchiveTask(t *testing.T, s *Store) Task {
 func TestArchivedTrafficSurvivesCleanupAndCannotBeReadThroughAnotherTask(t *testing.T) {
 	s := testStore(t)
 	task := confirmedArchiveTask(t, s)
-	ex := traffic.Exchange{ID: "flow_original", StartedAt: now(), Method: "GET", URL: "https://api.baiz.test/orders", Host: "api.baiz.test", Path: "/orders", Scheme: "https", Status: 200, State: "completed", Request: traffic.Message{Protocol: "HTTP/1.1", Headers: http.Header{"Cookie": []string{"RAW-SYNTHETIC-COOKIE"}}, ReadComplete: true}, Response: traffic.Message{Protocol: "HTTP/1.1", Headers: http.Header{"Content-Type": []string{"application/json"}}, Body: []byte(`{"actual":"RAW-SYNTHETIC-RESPONSE"}`), ReadComplete: true}}
+	ex := traffic.Exchange{ID: "flow_original", StartedAt: now(), Method: "GET", URL: "https://api.hydrare.test/orders", Host: "api.hydrare.test", Path: "/orders", Scheme: "https", Status: 200, State: "completed", Request: traffic.Message{Protocol: "HTTP/1.1", Headers: http.Header{"Cookie": []string{"RAW-SYNTHETIC-COOKIE"}}, ReadComplete: true}, Response: traffic.Message{Protocol: "HTTP/1.1", Headers: http.Header{"Content-Type": []string{"application/json"}}, Body: []byte(`{"actual":"RAW-SYNTHETIC-RESPONSE"}`), ReadComplete: true}}
 	if e := s.saveTraffic(TrafficCapture{ProjectID: task.ProjectID, TaskID: task.ID, RunID: "run-real"}, ex); e != nil {
 		t.Fatal(e)
 	}

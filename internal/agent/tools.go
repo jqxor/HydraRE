@@ -1,12 +1,12 @@
 package agent
 
 import (
-	"baiz/internal/agent/contract"
-	"baiz/internal/agent/tool"
-	"baiz/internal/execution"
-	"baiz/internal/intelmcp"
-	"baiz/internal/localtime"
-	"baiz/internal/mcp"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/agent/tool"
+	"hydrare/internal/execution"
+	"hydrare/internal/intelmcp"
+	"hydrare/internal/localtime"
+	"hydrare/internal/mcp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -153,7 +153,7 @@ func (e *engine) registerTools(ctx context.Context) (func(), error) {
 			client = mcp.Attach(a, a, func() { cancel(); a.Close(); b.Close() })
 			go func() {
 				defer b.Close()
-				_ = intelmcp.ServeConfigured(serverCtx, b, b, server.URL, server.Token, (strings.Contains(strings.Join(server.Env, "\n"), "BAIZ_GUARD_AUDITOR_ENABLED=1") || strings.Contains(strings.Join(server.Env, "\n"), "BAIZ2_GUARD_AUDITOR_ENABLED=1")))
+				_ = intelmcp.ServeConfigured(serverCtx, b, b, server.URL, server.Token, strings.Contains(strings.Join(server.Env, "\n"), "HYDRARE_GUARD_AUDITOR_ENABLED=1"))
 			}()
 		case "stdio":
 			client, err = mcp.Stdio(ctx, server.Command, server.Args, server.Env, root)

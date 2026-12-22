@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"baiz/internal/host"
-	"baiz/internal/modelapi"
+	"hydrare/internal/host"
+	"hydrare/internal/modelapi"
 	"bytes"
 	"context"
 	"errors"

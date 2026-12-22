@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/downloads"
+	"hydrare/internal/downloads"
 	"context"
 	"net/http"
 	"net/url"
@@ -9,7 +9,7 @@ import (
 )
 
 func TestDownloadSourcePersistsAndPinsOperations(t *testing.T) {
-	t.Setenv("BAIZ_GITHUB_MIRROR", "")
+	t.Setenv("HYDRARE_GITHUB_MIRROR", "")
 	s := testStore(t)
 	mux := http.NewServeMux()
 	s.registerDownloadSource(mux)
@@ -60,7 +60,7 @@ func TestDownloadSourcePersistsAndPinsOperations(t *testing.T) {
 }
 
 func TestDownloadSourcePreservesLegacyPreferenceUntilSaved(t *testing.T) {
-	t.Setenv("BAIZ_GITHUB_MIRROR", "off")
+	t.Setenv("HYDRARE_GITHUB_MIRROR", "off")
 	s := testStore(t)
 	v, err := s.DownloadSourceSettings()
 	if err != nil || v.Mode != downloads.Official {
@@ -76,7 +76,7 @@ func TestDownloadSourcePreservesLegacyPreferenceUntilSaved(t *testing.T) {
 }
 
 func TestOfficialSelectionOverridesLegacyGithubMirror(t *testing.T) {
-	t.Setenv("BAIZ_GITHUB_MIRROR", "https://fixture-mirror.test/")
+	t.Setenv("HYDRARE_GITHUB_MIRROR", "https://fixture-mirror.test/")
 	origin := "https://github.com/test/tool/releases/download/v1/tool.zip"
 	ctx := downloads.WithPolicy(context.Background(), downloads.Policy{Mode: downloads.Official})
 	sources := githubSourcesContext(ctx, origin, "")
@@ -91,7 +91,7 @@ func TestOfficialSelectionOverridesLegacyGithubMirror(t *testing.T) {
 	if !allowedDownloadURLContext(ctx, u) || len(githubSourcesContext(ctx, origin, "")) != 2 {
 		t.Fatal("mirror selection ignored")
 	}
-	t.Setenv("BAIZ_GITHUB_MIRROR", "off")
+	t.Setenv("HYDRARE_GITHUB_MIRROR", "off")
 	if len(githubSourcesContext(ctx, origin, "")) < 2 {
 		t.Fatal("saved mirror selection did not override legacy off")
 	}

@@ -36,11 +36,11 @@ func TestResearchAgentIsTaskSubagentOnly(t *testing.T) {
 		t.Fatal("legacy research role remained selectable as task root")
 	}
 	for _, selection := range []ExecutionSelection{{ProviderID: "test", AgentID: capabilityResearchAgentID, TimeoutSeconds: 30}, {ProviderID: "test", AgentID: "server-lead", ClientAgentID: capabilityResearchAgentID, TimeoutSeconds: 30}} {
-		if _, err = s.CreateTaskWithOptions(p.ID, "invalid root", "both", "https://api.baiz.test/x", "goal", TaskOptions{Mode: "native", Runtime: selection}); err == nil || !strings.Contains(err.Error(), "子 Agent") {
+		if _, err = s.CreateTaskWithOptions(p.ID, "invalid root", "both", "https://api.hydrare.test/x", "goal", TaskOptions{Mode: "native", Runtime: selection}); err == nil || !strings.Contains(err.Error(), "子 Agent") {
 			t.Fatal("child-only role used as root", err)
 		}
 	}
-	task, err := s.CreateTaskWithOptions(p.ID, "parent task", "backend", "https://api.baiz.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test", AgentID: "server-lead", TimeoutSeconds: 30}})
+	task, err := s.CreateTaskWithOptions(p.ID, "parent task", "backend", "https://api.hydrare.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test", AgentID: "server-lead", TimeoutSeconds: 30}})
 	if err != nil {
 		t.Fatal(err)
 	}

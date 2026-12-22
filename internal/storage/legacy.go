@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"baiz/internal/host"
-	"baiz/internal/localtime"
+	"hydrare/internal/host"
+	"hydrare/internal/localtime"
 )
 
 type LegacyReport struct {

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/agent"
-	"baiz/internal/modelapi"
+	"hydrare/internal/agent"
+	"hydrare/internal/modelapi"
 )
 
 func TestRuntimeCorrectionRepairsModelOwnedResultOnSameThread(t *testing.T) {

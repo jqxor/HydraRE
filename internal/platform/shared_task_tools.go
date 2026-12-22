@@ -2,7 +2,7 @@ package platform
 
 import "runtime"
 
-import "baiz/internal/localtime"
+import "hydrare/internal/localtime"
 
 func sharedTaskToolsPolicy() string {
 	return hostRuntimePolicy() + localtime.Prompt() + `

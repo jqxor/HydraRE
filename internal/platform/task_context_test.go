@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 func contextFixture(t *testing.T) (*RuntimeIntegration, Task, QueueEntry, *intelSession) {

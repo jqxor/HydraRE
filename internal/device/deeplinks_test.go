@@ -8,7 +8,7 @@ import (
 )
 
 func TestDeepLinksIncludesEntireFilterCrossProductAndPrivateBoundary(t *testing.T) {
-	raw := []byte(`<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.baiz.test"><application><activity android:name=".Entry" android:exported="true"><intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="one" android:host="a.test" android:port="443"/><data android:scheme="two" android:host="b.test"/><data android:host="*.example.test" android:pathPrefix="/open"/></intent-filter></activity><activity-alias android:name=".Private" android:exported="false"><intent-filter><action android:name="android.intent.action.VIEW"/><data android:scheme="private" android:host="only"/></intent-filter></activity-alias></application></manifest>`)
+	raw := []byte(`<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.hydrare.test"><application><activity android:name=".Entry" android:exported="true"><intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="one" android:host="a.test" android:port="443"/><data android:scheme="two" android:host="b.test"/><data android:host="*.example.test" android:pathPrefix="/open"/></intent-filter></activity><activity-alias android:name=".Private" android:exported="false"><intent-filter><action android:name="android.intent.action.VIEW"/><data android:scheme="private" android:host="only"/></intent-filter></activity-alias></application></manifest>`)
 	events, err := decodeManifestEvents(raw)
 	if err != nil {
 		t.Fatal(err)
@@ -26,7 +26,7 @@ func TestDeepLinksIncludesEntireFilterCrossProductAndPrivateBoundary(t *testing.
 		if r.Host == "a.test" && r.Port != "443" {
 			t.Fatal("lost authority port")
 		}
-		if r.Component == "com.baiz.test.Entry" && (!r.Browsable || !r.View || r.Exported != "true" || r.Paths["pathPrefix"][0] != "/open") {
+		if r.Component == "com.hydrare.test.Entry" && (!r.Browsable || !r.View || r.Exported != "true" || r.Paths["pathPrefix"][0] != "/open") {
 			t.Fatal(r)
 		}
 	}

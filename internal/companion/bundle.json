@@ -1,12 +1,12 @@
 {
-  "package": "com.baiz.capture",
+  "package": "com.hydrare.capture",
   "version": 8,
-  "sha256": "d7dec071be3d64f4404c18dbc03dab2842241d51937a81c633d38ac10e31fc27",
-  "bytes": 643792,
+  "sha256": "357515f4d90aafd5a8bfdc346ea8aa9d99579c95ef86fe82e2c849f3e5d0d909",
+  "bytes": 115417,
   "license": "AGPL-3.0",
   "source": "android-capture/",
-  "source_sha256": "168fc7c40b64b633dbc5fe051e0742221158bf7e81858c4031f5885c26b57d66",
-  "icon_source": "web/public/brand/baize-cinnabar-c-v1.png",
+  "source_sha256": "11ab2212328c17afd4afc83fdc552a9ce0267aff5a6495c6774542866fb122cb",
+  "icon_source": "web/public/brand/hydrare-mark.png",
   "protocol": 2,
   "capabilities": [
     "capture",

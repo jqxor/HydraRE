@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 type labRunner struct {
@@ -29,7 +29,7 @@ func (f *labRunner) Run(ctx context.Context, _ string, args ...string) ([]byte, 
 	if strings.Contains(key, "ControlReceiver") {
 		status := f.status
 		if status == "" {
-			status = "BAIZ2_STOPPED"
+			status = "HYDRARE_STOPPED"
 		}
 		return []byte(`Broadcast completed: result=0, data="` + status + `"`), nil
 	}
@@ -102,7 +102,7 @@ func TestDeviceJournalEncryptedAndRestoresOnlyOwnedMapping(t *testing.T) {
 func TestDeviceRestoreDoesNotClaimSuccessForAnotherSession(t *testing.T) {
 	s := testStore(t)
 	p := executionProject(t, s, testProject(t, s))
-	runner := &labRunner{mapping: "test tcp:41001 tcp:41002\n", status: "BAIZ2_OTHER"}
+	runner := &labRunner{mapping: "test tcp:41001 tcp:41002\n", status: "HYDRARE_OTHER"}
 	di, e := NewDeviceIntegration(s, "fake-adb", "", device.Options{Runner: runner, Resolver: func(_, configured string) (string, error) { return configured, nil }})
 	if e != nil {
 		t.Fatal(e)

@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/agent/contract"
-	"baiz/internal/agent/tool"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/agent/tool"
 )
 
 func TestUnifiedGuardRunsBeforeEveryToolWithoutHidingDefinitions(t *testing.T) {
-	for _, name := range []string{"shell", "workspace_write", "external__request", "baiz_intel__device_ui_action"} {
+	for _, name := range []string{"shell", "workspace_write", "external__request", "hydrare_intel__device_ui_action"} {
 		t.Run(name, func(t *testing.T) {
 			var seen ToolUseRequest
 			executed, blocked := 0, 0
@@ -28,8 +28,8 @@ func TestUnifiedGuardRunsBeforeEveryToolWithoutHidingDefinitions(t *testing.T) {
 			if name == "external__request" {
 				e.toolSources[name] = toolSource{Server: "external", Tool: "original_request"}
 			}
-			if name == "baiz_intel__device_ui_action" {
-				e.toolSources[name] = toolSource{Server: "baiz_intel", Tool: "device_ui_action", Platform: true}
+			if name == "hydrare_intel__device_ui_action" {
+				e.toolSources[name] = toolSource{Server: "hydrare_intel", Tool: "device_ui_action", Platform: true}
 			}
 			e.cb = Callbacks{BeforeTool: func(_ context.Context, r ToolUseRequest) (ApprovalDecision, error) {
 				seen = r

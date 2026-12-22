@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/device"
-	"baiz/internal/traffic"
+	"hydrare/internal/device"
+	"hydrare/internal/traffic"
 )
 
 func TestTaskCAStaysPinnedUntilCaptureFinishes(t *testing.T) {
@@ -126,7 +126,7 @@ func TestHTTPSUnansweredSessionCanRetryWithoutDeclaringTrust(t *testing.T) {
 		}
 		nonce = current
 		if calls == 1 {
-			return []byte(`Broadcast completed: data="BAIZ2_INVALID"`), nil
+			return []byte(`Broadcast completed: data="HYDRARE_INVALID"`), nil
 		}
 		d.tlsResults <- tlsCheckResult{Success: true, Detail: "standard TLS accepted current CA"}
 		return nil, nil
@@ -181,14 +181,14 @@ func TestAndroidControlEventsSurviveSaturatedPacketQueue(t *testing.T) {
 	}
 	classes := t.TempDir()
 	root := filepath.Join("..", "..")
-	dispatcher := filepath.Join(root, "android-capture/src/com/baiz/capture/EventDispatcher.java")
-	test := filepath.Join(root, "scripts/java-tests/com/baiz/capture/EventDispatcherTest.java")
+	dispatcher := filepath.Join(root, "android-capture/src/com/hydrare/capture/EventDispatcher.java")
+	test := filepath.Join(root, "scripts/java-tests/com/hydrare/capture/EventDispatcherTest.java")
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	if out, err := exec.CommandContext(ctx, filepath.Join(home, "bin/javac"), "-d", classes, dispatcher, test).CombinedOutput(); err != nil {
 		t.Fatal(err, string(out))
 	}
-	if out, err := exec.CommandContext(ctx, filepath.Join(home, "bin/java"), "-cp", classes, "com.baiz.capture.EventDispatcherTest").CombinedOutput(); err != nil {
+	if out, err := exec.CommandContext(ctx, filepath.Join(home, "bin/java"), "-cp", classes, "com.hydrare.capture.EventDispatcherTest").CombinedOutput(); err != nil {
 		t.Fatal(err, string(out))
 	}
 }

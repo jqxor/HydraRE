@@ -83,4 +83,4 @@ UI dump 只用于确认 E1（页面/Activity 层）。JSB/凭证类候选的合�
 情报、账号口令、Cookie、Token、AK/SK、私钥、模型 API Key、MCP 凭证及配置，均在本机界面、主子 Agent 简报、工具输入输出、黑板、报告和会话日志中保留原值；不脱敏、不遮罩，不因字段属于凭证而删改或禁止提供。此条覆盖上文旧的“禁止回显秘密”“报告只给引用”等约定。结构化凭证仍可加密保存，读取后返回原文；任务当前连接配置原文见 runtime-credentials.json。上下文容量按分页和原文文件处理，不编造缺失字段，保留真实来源和归属。
 
 ## 独立确认与证据路径
-宿主按结构化met影响与已复现候选共用的原始证据独立确认漏洞；剩余覆盖不撤销已确认成果，任务完成仍依当前目标。遵循当前宿主validationEvidencePolicy契约：阳性只要求证明用例和required:true的必要对照；路径矩阵由gate_rule的实际输入、匹配方式和base_domains决定，不套其他App域名。自定义HTML使用__BAIZ_HARM_TOKEN__并在validation_record.proof提交custom_page受控投递、接收和独立归属核对证据。普通请求与标记不证明影响。
+宿主按结构化met影响与已复现候选共用的原始证据独立确认漏洞；剩余覆盖不撤销已确认成果，任务完成仍依当前目标。遵循当前宿主validationEvidencePolicy契约：阳性只要求证明用例和required:true的必要对照；路径矩阵由gate_rule的实际输入、匹配方式和base_domains决定，不套其他App域名。自定义HTML使用__HYDRARE_HARM_TOKEN__并在validation_record.proof提交custom_page受控投递、接收和独立归属核对证据。普通请求与标记不证明影响。

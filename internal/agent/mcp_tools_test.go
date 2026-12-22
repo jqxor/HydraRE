@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/agent/contract"
-	"baiz/internal/agent/tool"
-	"baiz/internal/mcp"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/agent/tool"
+	"hydrare/internal/mcp"
 )
 
 func TestMCPAliasesExposeAllPagesAndCallOriginalNames(t *testing.T) {

@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/downloads"
+	"hydrare/internal/downloads"
 	"context"
 	"crypto/sha256"
 	"encoding/binary"
@@ -211,7 +211,7 @@ func (rt *RuntimeIntegration) fridaBinary(ctx context.Context, version, arch str
 		if e != nil {
 			return nil, e
 		}
-		req.Header.Set("User-Agent", "Baiz-Frida-Environment/1")
+		req.Header.Set("User-Agent", "HydraRe-Frida-Environment/1")
 		if accept != "" {
 			req.Header.Set("Accept", accept)
 		}
@@ -376,7 +376,7 @@ func (rt *RuntimeIntegration) fridaBinary(ctx context.Context, version, arch str
 	}
 	if !downloaded {
 		if len(sourceFailures) > 1 {
-			return "", fmt.Errorf("Frida 资源下载失败（已依次尝试 %d 个源：%s）；可检查网络/代理或通过 BAIZ_GITHUB_MIRROR 指定可用镜像", len(sourceFailures), strings.Join(sourceFailures, "；"))
+			return "", fmt.Errorf("Frida 资源下载失败（已依次尝试 %d 个源：%s）；可检查网络/代理或通过 HYDRARE_GITHUB_MIRROR 指定可用镜像", len(sourceFailures), strings.Join(sourceFailures, "；"))
 		}
 		if downloadErr == nil {
 			downloadErr = fmt.Errorf("Frida 下载网络中断，未部署；可恢复任务后复用已验证缓存")

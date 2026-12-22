@@ -1,4 +1,4 @@
-/* Baiz product foundation. Feature styles consume the shared tokens. */
+/* HydraRe product foundation. Feature styles consume the shared tokens. */
 body{font-family:var(--font-sans);font-size:14px;letter-spacing:.005em;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font-family:inherit}
 code,pre,kbd,.eyebrow,.panel-counter{font-family:var(--font-mono)}

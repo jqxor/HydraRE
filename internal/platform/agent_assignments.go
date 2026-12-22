@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 type agentAssignment struct {

@@ -1,1 +1,1 @@
-declare module 'virtual:baiz-provider-presets' { const presets: unknown[]; export default presets }
+declare module 'virtual:hydrare-provider-presets' { const presets: unknown[]; export default presets }

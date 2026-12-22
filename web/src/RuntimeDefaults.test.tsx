@@ -11,7 +11,7 @@ it('retains the concrete host-tool failure after the stream completes',()=>{
  expect(screen.getByText('DLL load failed: synthetic Frida module unavailable')).toBeInTheDocument()
 })
 
-it.each(['/Users/fixture/Baiz/work/tools',String.raw`D:\Baiz\work\tools`])('shows the exact tool directory and opens the host-selected folder: %s',async(path)=>{
+it.each(['/Users/fixture/HydraRe/work/tools',String.raw`D:\HydraRe\work\tools`])('shows the exact tool directory and opens the host-selected folder: %s',async(path)=>{
  const fetcher=vi.fn(async()=>new Response(JSON.stringify({opened:true,path}),{status:200}));vi.stubGlobal('fetch',fetcher)
  const status:DefaultsStatus={version:32,jadx_cli_ready:false,toolchain:{tools:[]},items:[],tools_directory:path,tools_directory_available:true}
  render(<RuntimeDefaults status={status} busy={false} onDetect={vi.fn()} onEdit={vi.fn()}/>)

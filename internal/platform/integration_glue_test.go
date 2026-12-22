@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"baiz/internal/appstore"
-	"baiz/internal/device"
+	"hydrare/internal/appstore"
+	"hydrare/internal/device"
 )
 
 type glueDeviceRunner struct{ calls atomic.Int32 }
@@ -28,7 +28,7 @@ type glueAppSource struct{ calls atomic.Int32 }
 
 func (s *glueAppSource) Search(context.Context, string) ([]appstore.StoreSearchResult, error) {
 	s.calls.Add(1)
-	return []appstore.StoreSearchResult{{AppID: "123", Package: "test.baiz.synthetic", Name: "合成商店应用"}}, nil
+	return []appstore.StoreSearchResult{{AppID: "123", Package: "test.hydrare.synthetic", Name: "合成商店应用"}}, nil
 }
 func (s *glueAppSource) Lookup(context.Context, string) (appstore.StoreApp, error) {
 	s.calls.Add(1)

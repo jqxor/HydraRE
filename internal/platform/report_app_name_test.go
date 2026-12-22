@@ -13,7 +13,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 func TestReportAppNameUsesMatchingCatalogIdentityAndNeverFilenameGuess(t *testing.T) {

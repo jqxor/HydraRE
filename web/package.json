@@ -1,8 +1,8 @@
 {
-  "name": "baiz-web",
+  "name": "hydrare-web",
   "private": true,
   "version": "0.1.0",
-  "description": "Baiz local security review workbench",
+  "description": "HydraRe local security review workbench",
   "license": "AGPL-3.0-only",
   "engines": {
     "node": ">=22.13"

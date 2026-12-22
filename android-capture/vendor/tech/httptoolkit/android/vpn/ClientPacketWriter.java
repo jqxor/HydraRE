@@ -16,7 +16,7 @@
 
 package tech.httptoolkit.android.vpn;
 
-import com.baiz.capture.SafeLog;
+import com.hydrare.capture.SafeLog;
 
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -51,7 +51,7 @@ public class ClientPacketWriter implements Runnable {
 
 	public void write(byte[] data) {
 		if (data.length > 30000) throw new Error("Packet too large");
-		if (!packetQueue.offerLast(data)) com.baiz.capture.Relay.dropped.incrementAndGet();
+		if (!packetQueue.offerLast(data)) com.hydrare.capture.Relay.dropped.incrementAndGet();
 	}
 
 	public void shutdown() {
@@ -65,7 +65,7 @@ public class ClientPacketWriter implements Runnable {
 				byte[] data = this.packetQueue.take();
 				try {
 					this.clientWriter.write(data);
-                    com.baiz.capture.Relay.packet(data,data.length,"received_packet",false);
+                    com.hydrare.capture.Relay.packet(data,data.length,"received_packet",false);
 				} catch (IOException e) {
 					SafeLog.e(TAG, "Error writing " + data.length + " bytes to the VPN");
 					

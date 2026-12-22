@@ -22,7 +22,7 @@ func TestTaskSampleIDPersistsForBackendDirection(t *testing.T) {
 	if err = s.AddSample(sample); err != nil {
 		t.Fatal(err)
 	}
-	task, err := s.CreateTaskWithOptions(p.ID, "服务端联动样本", "backend", "https://api.baiz.test/api", "服务端验证", TaskOptions{SampleID: sample.ID})
+	task, err := s.CreateTaskWithOptions(p.ID, "服务端联动样本", "backend", "https://api.hydrare.test/api", "服务端验证", TaskOptions{SampleID: sample.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func TestTaskSampleIDPersistsForBackendDirection(t *testing.T) {
 	if loaded.SampleID != sample.ID {
 		t.Fatalf("reloaded sample id mismatch: %q", loaded.SampleID)
 	}
-	if _, err = s.CreateTaskWithOptions(p.ID, "未知样本", "backend", "https://api.baiz.test/api", "服务端验证", TaskOptions{SampleID: "missing-sample"}); err == nil {
+	if _, err = s.CreateTaskWithOptions(p.ID, "未知样本", "backend", "https://api.hydrare.test/api", "服务端验证", TaskOptions{SampleID: "missing-sample"}); err == nil {
 		t.Fatal("expected unknown sample id to be rejected")
 	}
 }
@@ -67,7 +67,7 @@ func TestExplicitSamplesReachWorkspaceAcrossDirections(t *testing.T) {
 			sample := sampleInputFixture(t, s, "selected-apk")
 			unrelated := sampleInputFixture(t, s, "unrelated-apk")
 			options := TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test"}}
-			entry := "https://api.baiz.test/api"
+			entry := "https://api.hydrare.test/api"
 			switch module {
 			case "backend":
 				options.SampleID = sample.ID
@@ -110,7 +110,7 @@ func TestMissingAndCorruptBackendSampleFailBeforeExecution(t *testing.T) {
 			p := executionProject(t, s, testProject(t, s))
 			saveProvider(t, s)
 			sample := sampleInputFixture(t, s, "backend-apk")
-			task, err := s.CreateTaskWithOptions(p.ID, "样本完整性", "backend", "https://api.baiz.test/api", "只读验证", TaskOptions{Mode: "native", SampleID: sample.ID, Runtime: ExecutionSelection{ProviderID: "test"}})
+			task, err := s.CreateTaskWithOptions(p.ID, "样本完整性", "backend", "https://api.hydrare.test/api", "只读验证", TaskOptions{Mode: "native", SampleID: sample.ID, Runtime: ExecutionSelection{ProviderID: "test"}})
 			if err != nil {
 				t.Fatal(err)
 			}

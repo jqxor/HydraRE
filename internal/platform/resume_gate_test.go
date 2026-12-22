@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 func usesFixture() []CapabilityUse {

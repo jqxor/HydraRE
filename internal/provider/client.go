@@ -1,8 +1,8 @@
 package provider
 
 import (
-	"baiz/internal/agent/contract"
-	"baiz/internal/modelapi"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/modelapi"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -42,7 +42,7 @@ func (p *Client) Stream(ctx context.Context, req contract.Request, delta func(st
 	}
 	request := map[string]any{"instructions": req.System, "input": input, "tools": definitions, "store": false, "include": []any{"reasoning.encrypted_content"}}
 	// MaxOutput 0 means the provider decides; sending an explicit cap would
-	// silently replace its default with Baiz's fallback.
+	// silently replace its default with HydraRe's fallback.
 	if req.MaxOutput > 0 {
 		request["max_output_tokens"] = req.MaxOutput
 	}

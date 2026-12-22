@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/agent"
-	"baiz/internal/guard"
-	"baiz/internal/research"
+	"hydrare/internal/agent"
+	"hydrare/internal/guard"
+	"hydrare/internal/research"
 )
 
 func TestCommandSecurityFieldsAreDeniedAndAudited(t *testing.T) {
@@ -187,7 +187,7 @@ func TestManagedGuardReviewPersistsStructuredResultAndHonorsSwitch(t *testing.T)
 	if _, err := EnsureRuntimeDefaults(s, Toolchain{}, false); err != nil {
 		t.Fatal(err)
 	}
-	task, err := s.CreateTaskWithOptions(p.ID, "audit", "backend", "https://api.baiz.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test"}})
+	task, err := s.CreateTaskWithOptions(p.ID, "audit", "backend", "https://api.hydrare.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test"}})
 	if err != nil {
 		t.Fatal(err)
 	}

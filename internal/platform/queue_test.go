@@ -58,7 +58,7 @@ func TestModuleQueueCrossProjectReorderAndBothReport(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	joint, e := s.CreateTask(a.ID, "联合", "both", "https://api.baiz.test/app", "按方法论验证")
+	joint, e := s.CreateTask(a.ID, "联合", "both", "https://api.hydrare.test/app", "按方法论验证")
 	if e != nil {
 		t.Fatal(e)
 	}

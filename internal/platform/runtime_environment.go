@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"context"
 	"fmt"
 	"net"
@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 func (d *runtimeDevice) prepareRoot() error {

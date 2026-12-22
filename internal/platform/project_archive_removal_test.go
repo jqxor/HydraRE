@@ -76,7 +76,7 @@ func TestProjectAPIHasNoArchiveState(t *testing.T) {
 	if _, exists := project["archived"]; exists {
 		t.Fatal("response still exposes archive state")
 	}
-	if _, err := s.CreateTask(p.ID, "new task", "backend", "https://api.baiz.test", "verify"); err != nil {
+	if _, err := s.CreateTask(p.ID, "new task", "backend", "https://api.hydrare.test", "verify"); err != nil {
 		t.Fatal("updated project rejects new task", err)
 	}
 }

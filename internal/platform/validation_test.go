@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"testing"
 
-	"baiz/internal/agent"
-	"baiz/internal/traffic"
+	"hydrare/internal/agent"
+	"hydrare/internal/traffic"
 )
 
 func validationTask(t *testing.T, s *Store, module string) Task {
@@ -17,7 +17,7 @@ func validationTask(t *testing.T, s *Store, module string) Task {
 	if _, e := EnsureRuntimeDefaults(s, Toolchain{}, false); e != nil {
 		t.Fatal(e)
 	}
-	v, e := s.CreateTaskWithOptions(p.ID, "自动复现", module, "https://api.baiz.test/orders", "上线前审查", TaskOptions{Mode: "native", AutoValidation: true, Runtime: ExecutionSelection{ProviderID: "test"}})
+	v, e := s.CreateTaskWithOptions(p.ID, "自动复现", module, "https://api.hydrare.test/orders", "上线前审查", TaskOptions{Mode: "native", AutoValidation: true, Runtime: ExecutionSelection{ProviderID: "test"}})
 	if e != nil {
 		t.Fatal(e)
 	}

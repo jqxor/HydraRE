@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/intelmeta"
+	"hydrare/internal/intelmeta"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -60,7 +60,7 @@ func TestIntelligenceGuideClassifiesAndIsolatesProjectBeforeDecryption(t *testin
 	other := testTask(t, s, p, "backend")
 	refs := []IntelInput{
 		{ProjectID: p.ID, TaskID: task.ID, Type: "jsapi", Name: "Native.readProfile", Value: "readProfile(args, callback)", Source: "Bridge.java:42", Details: &IntelDetails{ValueLevel: "high", AppSurface: &intelmeta.AppSurface{Kind: "jsapi", State: "declared", Bridge: "Native", Name: "readProfile"}}},
-		{ProjectID: p.ID, TaskID: "", Type: "domain", Name: "共享域名", Value: "api.baiz.test", Source: "manual"},
+		{ProjectID: p.ID, TaskID: "", Type: "domain", Name: "共享域名", Value: "api.hydrare.test", Source: "manual"},
 		{ProjectID: p.ID, TaskID: other.ID, Type: "credential", Name: "历史身份", Value: "synthetic-long-credential-raw", Source: "fixture", Details: &IntelDetails{ValueLevel: "medium"}},
 	}
 	for _, in := range refs {

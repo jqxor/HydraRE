@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/companion"
-	"baiz/internal/device"
-	"baiz/internal/traffic"
+	"hydrare/internal/companion"
+	"hydrare/internal/device"
+	"hydrare/internal/traffic"
 )
 
 type baselineRunner struct {
@@ -55,13 +55,13 @@ func (f *baselineRunner) Run(ctx context.Context, _ string, args ...string) ([]b
 		return []byte("0"), nil
 	case key == "shell am get-current-user":
 		return []byte("0"), nil
-	case key == "shell pm path com.baiz.capture":
+	case key == "shell pm path com.hydrare.capture":
 		if f.installed == "" {
 			return nil, nil
 		}
-		return []byte("package:/data/app/baiz/base.apk"), nil
-	case key == "shell sha256sum /data/app/baiz/base.apk":
-		return []byte(f.installed + "  /data/app/baiz/base.apk"), nil
+		return []byte("package:/data/app/hydrare/base.apk"), nil
+	case key == "shell sha256sum /data/app/hydrare/base.apk":
+		return []byte(f.installed + "  /data/app/hydrare/base.apk"), nil
 	case strings.HasPrefix(key, "install -r"):
 		raw, err := os.ReadFile(args[len(args)-1])
 		if err != nil {
@@ -78,7 +78,7 @@ func (f *baselineRunner) Run(ctx context.Context, _ string, args ...string) ([]b
 		return nil, nil
 	case key == "shell cat /proc/self/mountinfo":
 		return []byte(f.mount), nil
-	case key == "shell cat /system/etc/security/cacerts/.baiz-owner":
+	case key == "shell cat /system/etc/security/cacerts/.hydrare-owner":
 		return []byte(f.owner), nil
 	case strings.Contains(key, "sha256sum /system/etc/security/cacerts/"):
 		files := strings.Repeat("a", 64) + "  /system/etc/security/cacerts/11111111.0\n"
@@ -89,7 +89,7 @@ func (f *baselineRunner) Run(ctx context.Context, _ string, args ...string) ([]b
 	case key == "shell umount /system/etc/security/cacerts":
 		f.mount, f.owner, f.name, f.sum = "", "", "", ""
 		return nil, nil
-	case strings.HasPrefix(key, "shell rm -rf /data/local/tmp/baiz-ca-"), strings.HasPrefix(key, "shell mkdir -p -m 700 /data/local/tmp/baiz-ca-"):
+	case strings.HasPrefix(key, "shell rm -rf /data/local/tmp/hydrare-ca-"), strings.HasPrefix(key, "shell mkdir -p -m 700 /data/local/tmp/hydrare-ca-"):
 		return nil, nil
 	case args[2] == "push":
 		if path.Base(args[4]) != "install.sh" {
@@ -100,9 +100,9 @@ func (f *baselineRunner) Run(ctx context.Context, _ string, args ...string) ([]b
 			f.name, f.sum = path.Base(args[4]), fmt.Sprintf("%x", sha256.Sum256(raw))
 		}
 		return nil, nil
-	case strings.HasPrefix(key, "shell sh /data/local/tmp/baiz-ca-"):
+	case strings.HasPrefix(key, "shell sh /data/local/tmp/hydrare-ca-"):
 		dir := path.Dir(args[4])
-		f.owner = strings.TrimPrefix(dir, "/data/local/tmp/baiz-ca-")
+		f.owner = strings.TrimPrefix(dir, "/data/local/tmp/hydrare-ca-")
 		f.mount = "777 1 0:1 " + strings.TrimPrefix(dir, "/data") + "/roots /system/etc/security/cacerts rw - ext4 /dev/test rw\n"
 		return nil, nil
 	default:
@@ -178,7 +178,7 @@ func TestDevicePreparationInstallsOneBundledCompanionWithoutDeadProxy(t *testing
 		if strings.HasPrefix(call, "install ") {
 			installs++
 		}
-		if strings.Contains(call, "com.baiz.ui") {
+		if strings.Contains(call, "com.hydrare.ui") {
 			t.Fatal("separate helper used", call)
 		}
 		if strings.Contains(call, "http_proxy") || strings.Contains(call, "am start") {
@@ -197,9 +197,9 @@ func TestTaskBorrowsDeviceCAWithoutOwningItsCleanup(t *testing.T) {
 	}
 	sum := sha256.Sum256(authority.PEM())
 	owner := strings.Repeat("b", 32)
-	lease := &device.CertificateLease{Directory: "/data/local/tmp/baiz-ca-" + owner, Filename: "12345678.0", FileSHA256: hex.EncodeToString(sum[:]), Owner: owner, MountID: "777", Original: map[string]string{}}
+	lease := &device.CertificateLease{Directory: "/data/local/tmp/hydrare-ca-" + owner, Filename: "12345678.0", FileSHA256: hex.EncodeToString(sum[:]), Owner: owner, MountID: "777", Original: map[string]string{}}
 	runner.owner, runner.name, runner.sum = owner, lease.Filename, lease.FileSHA256
-	runner.mount = "777 1 0:1 /local/tmp/baiz-ca-" + owner + "/roots /system/etc/security/cacerts rw - ext4 /dev/test rw\n"
+	runner.mount = "777 1 0:1 /local/tmp/hydrare-ca-" + owner + "/roots /system/etc/security/cacerts rw - ext4 /dev/test rw\n"
 	if e = rt.store.saveDeviceEnvironmentLease(deviceEnvironmentLease{Serial: serial, Certificate: lease}); e != nil {
 		t.Fatal(e)
 	}
@@ -337,7 +337,7 @@ func TestNewBundleAutomaticallyRepairsPreviousMissingHelper(t *testing.T) {
 	runner.mu.Lock()
 	runner.installed = ""
 	runner.mu.Unlock()
-	// Even if the app was removed outside Baiz, the next task preparation repairs
+	// Even if the app was removed outside HydraRe, the next task preparation repairs
 	// it instead of trusting a persisted ready status.
 	lab, err := rt.devices.manager.AcquireLab(context.Background(), serial)
 	if err != nil {
@@ -379,12 +379,12 @@ func TestRecoveryRefreshesReadyDeviceWithExpiringCA(t *testing.T) {
 	}
 	owner := strings.Repeat("c", 32)
 	lease := &device.CertificateLease{
-		Directory: "/data/local/tmp/baiz-ca-" + owner, Owner: owner, MountID: "777",
+		Directory: "/data/local/tmp/hydrare-ca-" + owner, Owner: owner, MountID: "777",
 		Filename: "12345678.0", FileSHA256: fmt.Sprintf("%x", sha256.Sum256(old.PEM())),
 		Original: map[string]string{"11111111.0": strings.Repeat("a", 64)},
 	}
 	runner.owner, runner.name, runner.sum = owner, lease.Filename, lease.FileSHA256
-	runner.mount = "777 1 0:1 /local/tmp/baiz-ca-" + owner + "/roots /system/etc/security/cacerts rw - ext4 /dev/test rw\n"
+	runner.mount = "777 1 0:1 /local/tmp/hydrare-ca-" + owner + "/roots /system/etc/security/cacerts rw - ext4 /dev/test rw\n"
 	if err := rt.store.saveDeviceEnvironmentLease(deviceEnvironmentLease{Serial: serial, Certificate: lease}); err != nil {
 		t.Fatal(err)
 	}

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 type routeDeviceRunner struct {

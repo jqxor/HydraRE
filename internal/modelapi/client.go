@@ -619,7 +619,7 @@ func (c *Client) normalizeUpstream(upstream map[string]any, definitions []tool, 
 			p := object(v)
 			switch str(p["type"]) {
 			case "thinking":
-				if p["_baiz_visible_thinking"] == true || str(p["thinking"]) != "" {
+				if p["_hydrare_visible_thinking"] == true || str(p["thinking"]) != "" {
 					visibleThinking = true
 				} else if str(p["signature"]) != "" {
 					thinking = append(thinking, map[string]any{"type": "thinking", "thinking": "", "signature": p["signature"]})

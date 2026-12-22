@@ -20,7 +20,7 @@ status=$?
 kill "$watcher" 2>/dev/null
 wait "$watcher" 2>/dev/null
 exit "$status"`
-	cmd := exec.CommandContext(ctx, "/bin/sh", "-c", wrapper, "baiz-shell", command)
+	cmd := exec.CommandContext(ctx, "/bin/sh", "-c", wrapper, "hydrare-shell", command)
 	cmd.ExtraFiles = []*os.File{read}
 	return cmd, func() { read.Close(); write.Close() }, nil
 }

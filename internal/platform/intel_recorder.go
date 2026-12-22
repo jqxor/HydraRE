@@ -1,12 +1,12 @@
 package platform
 
 import (
-	"baiz/internal/agent"
-	"baiz/internal/agent/contract"
-	"baiz/internal/appidentity"
-	"baiz/internal/localtime"
-	"baiz/internal/provider"
-	"baiz/internal/storage"
+	"hydrare/internal/agent"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/appidentity"
+	"hydrare/internal/localtime"
+	"hydrare/internal/provider"
+	"hydrare/internal/storage"
 	"context"
 	"crypto/sha256"
 	"database/sql"

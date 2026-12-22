@@ -39,7 +39,7 @@ it('keeps the last device list when refresh fails and permits retry',async()=>{
  render(<DevicePicker value={device.serial} onChange={vi.fn()}/>)
  await screen.findByRole('option',{name:/测试模拟器/})
  fireEvent.click(screen.getByRole('button',{name:'刷新可选设备'}))
- expect(await screen.findByRole('alert')).toHaveTextContent('无法连接 Baiz 后端')
+ expect(await screen.findByRole('alert')).toHaveTextContent('无法连接 HydraRe 后端')
  expect(screen.getByRole('combobox')).toHaveValue(device.serial)
  expect(screen.getByRole('option',{name:/测试模拟器/})).toBeInTheDocument()
  fireEvent.click(screen.getByRole('button',{name:'刷新可选设备'}))

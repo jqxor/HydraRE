@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 const (
@@ -341,10 +341,10 @@ func unpackAVDName(taskID string) string {
 		}
 	}
 	if len(suffix) == 0 {
-		return "baiz-unpack"
+		return "hydrare-unpack"
 	}
 	for i, j := 0, len(suffix)-1; i < j; i, j = i+1, j-1 {
 		suffix[i], suffix[j] = suffix[j], suffix[i]
 	}
-	return "baiz-unpack-" + string(suffix)
+	return "hydrare-unpack-" + string(suffix)
 }

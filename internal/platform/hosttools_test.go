@@ -173,7 +173,7 @@ func TestExtractZipRejectsSymlinks(t *testing.T) {
 }
 
 func TestGithubSourcesPreferMirrors(t *testing.T) {
-	t.Setenv("BAIZ_GITHUB_MIRROR", "https://mirror.example/,https://mirror2.example")
+	t.Setenv("HYDRARE_GITHUB_MIRROR", "https://mirror.example/,https://mirror2.example")
 	direct := "https://github.com/owner/repo/releases/download/v1/tool.zip"
 	got := githubSources(direct, "")
 	want := []string{
@@ -189,14 +189,14 @@ func TestGithubSourcesPreferMirrors(t *testing.T) {
 			t.Fatalf("source %d = %q, want %q", i, got[i].URL, want[i])
 		}
 	}
-	t.Setenv("BAIZ_GITHUB_MIRROR", "off")
+	t.Setenv("HYDRARE_GITHUB_MIRROR", "off")
 	if sources := githubSources(direct, ""); len(sources) != 1 || sources[0].URL != direct {
 		t.Fatalf("mirror override was not honored: %v", sources)
 	}
 }
 
 func TestAssetSourcesKeepOfficialFallback(t *testing.T) {
-	t.Setenv("BAIZ_GITHUB_MIRROR", "https://mirror.example")
+	t.Setenv("HYDRARE_GITHUB_MIRROR", "https://mirror.example")
 	asset := githubAsset{URL: "https://api.github.com/assets/1", BrowserDownloadURL: "https://github.com/owner/repo/releases/download/v1/tool.zip"}
 	sources := assetSources(asset)
 	if len(sources) != 2 {

@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"testing"
 
-	"baiz/internal/research"
+	"hydrare/internal/research"
 )
 
 func TestAutomationBaselineEncryptedIntelIsNotAnEmptyPlaceholder(t *testing.T) {

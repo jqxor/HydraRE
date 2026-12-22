@@ -1,4 +1,4 @@
-# Baiz 知识库导览
+# HydraRe 知识库导览
 
 固定路径：`knowledge/README.md`，服务端、客户端及动态验证阶段共用此入口。
 

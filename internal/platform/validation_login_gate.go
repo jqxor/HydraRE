@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"baiz/internal/localtime"
-	"baiz/internal/traffic"
+	"hydrare/internal/localtime"
+	"hydrare/internal/traffic"
 	"database/sql"
 	"encoding/json"
 	"net/http"

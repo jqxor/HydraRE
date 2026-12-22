@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/localtime"
+	"hydrare/internal/localtime"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -10,7 +10,7 @@ import (
 	"sort"
 	"time"
 
-	"baiz/internal/guard"
+	"hydrare/internal/guard"
 )
 
 type GuardReview struct {

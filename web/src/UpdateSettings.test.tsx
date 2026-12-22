@@ -15,9 +15,9 @@ describe('UpdateSettings', () => {
           current_version: 'v0.2.0',
           latest_version: 'v0.2.1',
           update_available: true,
-          release_url: 'https://github.com/Seren0721/Biaz/releases/tag/v0.2.1',
+          release_url: 'https://github.com/example/hydrare/releases/tag/v0.2.1',
           release_notes: '- 新增脱壳实时日志\n- 新增工具路径自动扫描',
-          asset_name: 'baiz-darwin-arm64.tar.gz',
+          asset_name: 'hydrare-darwin-arm64.tar.gz',
           asset_size: 17000000,
           install_mode: 'release',
           can_apply: true,
@@ -43,7 +43,7 @@ describe('UpdateSettings', () => {
     const onStatus = vi.fn()
     render(<UpdateSettings onStatusChange={onStatus} />)
     expect(await screen.findByText('v0.2.1')).toBeVisible()
-    expect(screen.getByText(/baiz-darwin-arm64\.tar\.gz/)).toBeVisible()
+    expect(screen.getByText(/hydrare-darwin-arm64\.tar\.gz/)).toBeVisible()
 
     // Clicking apply with running tasks prompts for explicit confirmation first.
     fireEvent.click(screen.getByRole('button', { name: '一键更新并重启' }))

@@ -13,7 +13,7 @@ function savedView(key:string):Saved|null{
 }
 type Gesture={kind:'pan'|'node';id:number;start:Point;origin:Point;node?:string;moved:boolean}|{kind:'pinch';start:Point;distance:number;view:Camera}
 export default function ExecutionRoute({task,onEvidence}:{task:Task;onEvidence:()=>void}){
- const storageKey=`baiz:route-view:${task.id}`,initial=useRef(savedView(storageKey)),root=useRef<HTMLDivElement>(null),viewport=useRef<HTMLDivElement>(null)
+ const storageKey=`hydrare:route-view:${task.id}`,initial=useRef(savedView(storageKey)),root=useRef<HTMLDivElement>(null),viewport=useRef<HTMLDivElement>(null)
  const [layout,setLayout]=useState<RouteLayout>(()=>['radial','horizontal','vertical'].includes(initial.current?.layout||'')?initial.current!.layout!:'radial'),[details,setDetails]=useState(initial.current?.details!==false),[following,setFollowing]=useState(false),[layoutEpoch,setLayoutEpoch]=useState(0)
  const {nodes,edges}=executionGraph(task,details)
  const [view,setView]=useState<Camera>(initial.current?.view||{x:0,y:0,zoom:1}),camera=useRef(view)

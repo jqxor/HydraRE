@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 type blockingSDKRunner struct{ started chan struct{} }

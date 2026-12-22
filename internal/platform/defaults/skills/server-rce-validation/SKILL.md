@@ -29,10 +29,10 @@ description: 服务端 RCE 路径、命令/SSTI/反序列化/上传/SSRF/XXE 最
 ## 命令注入
 
 ```text
-; echo BAIZ_<random>
-$(echo BAIZ_<random>)
-`echo BAIZ_<random>`
-| echo BAIZ_<random>
+; echo HYDRARE_<random>
+$(echo HYDRARE_<random>)
+`echo HYDRARE_<random>`
+| echo HYDRARE_<random>
 ```
 
 - 只在参数确实进入 shell 或 `exec` 时测试；先无害回声，再考虑 `id`。

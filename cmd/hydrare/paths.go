@@ -49,7 +49,7 @@ func applicationRoot(start string) string {
 	for dir := filepath.Clean(start); ; dir = filepath.Dir(dir) {
 		if raw, err := os.ReadFile(filepath.Join(dir, "go.mod")); err == nil {
 			fields := strings.Fields(string(raw))
-			if len(fields) >= 2 && fields[0] == "module" && (strings.Trim(fields[1], "\"") == "baiz" || strings.Trim(fields[1], "\"") == "baiz2") {
+			if len(fields) >= 2 && fields[0] == "module" && strings.Trim(fields[1], "\"") == "hydrare" {
 				return dir
 			}
 		}

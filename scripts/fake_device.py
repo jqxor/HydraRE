@@ -10,7 +10,7 @@ def write_fake_adb(root):
     root = Path(root)
     data = io.BytesIO()
     with zipfile.ZipFile(data, 'w') as archive:
-        archive.writestr('AndroidManifest.xml', '<manifest package="com.baiz.demo"/>')
+        archive.writestr('AndroidManifest.xml', '<manifest package="com.hydrare.demo"/>')
     apk = root / 'synthetic.apk'
     apk.write_bytes(data.getvalue())
     binary = root / 'fake-adb'
@@ -27,8 +27,8 @@ serial=args[1];args=args[2:]
 if args==['get-state']:print('device')
 elif args==['shell','getprop']:print('[ro.product.model]: [Pixel Demo]\\n[ro.build.version.release]: [16]\\n[ro.kernel.qemu]: ['+('1'if serial=='emulator-5554'else'0')+']')
 elif args==['shell','id']:print('uid=2000(shell) gid=2000(shell)')
-elif args==['shell','pm','list','packages','-3']:print('package:com.baiz.demo\\npackage:com.example.app')
-elif args[:3]==['shell','pm','path']:print('package:/data/app/com.baiz.demo/base.apk')
+elif args==['shell','pm','list','packages','-3']:print('package:com.hydrare.demo\\npackage:com.example.app')
+elif args[:3]==['shell','pm','path']:print('package:/data/app/com.hydrare.demo/base.apk')
 elif args[:3]==['shell','dumpsys','package']:print('Synthetic package metadata; versionName=1.0')
 elif args[:4]==['shell','stat','-c','%s']:print(pathlib.Path(__APK__).stat().st_size)
 elif args and args[0]=='pull':pathlib.Path(args[-1]).write_bytes(pathlib.Path(__APK__).read_bytes())

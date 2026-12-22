@@ -9,7 +9,7 @@ import (
 	"io"
 	"strings"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 var abiDirectories = map[string]bool{"armeabi": true, "armeabi-v7a": true, "arm64-v8a": true, "x86": true, "x86_64": true}

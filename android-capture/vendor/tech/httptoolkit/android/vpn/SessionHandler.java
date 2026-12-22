@@ -37,7 +37,7 @@ import tech.httptoolkit.android.vpn.transport.udp.UDPHeader;
 import tech.httptoolkit.android.vpn.transport.udp.UDPPacketFactory;
 import tech.httptoolkit.android.vpn.util.PacketUtil;
 
-import com.baiz.capture.SafeLog;
+import com.hydrare.capture.SafeLog;
 
 import tech.httptoolkit.android.TagKt;
 

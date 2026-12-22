@@ -315,7 +315,7 @@ func TestEnabledCatalogIgnoresLegacyBindings(t *testing.T) {
 	if _, e := s.SaveRuntime("skills", RuntimeInput{RuntimeItem: RuntimeItem{ID: "b", Name: "B", Enabled: false, Content: "b"}}); e != nil {
 		t.Fatal(e)
 	}
-	task, e := s.CreateTaskWithOptions(p.ID, "auto", "backend", "https://api.baiz.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test", AgentID: "audit", TimeoutSeconds: 30}})
+	task, e := s.CreateTaskWithOptions(p.ID, "auto", "backend", "https://api.hydrare.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test", AgentID: "audit", TimeoutSeconds: 30}})
 	if e != nil || len(task.Runtime.Skills) != 1 || task.Runtime.Skills[0].ID != "a" {
 		t.Fatalf("legacy binding constrained catalog: %+v %v", task.Runtime, e)
 	}

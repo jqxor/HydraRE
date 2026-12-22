@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/traffic"
+	"hydrare/internal/traffic"
 )
 
 // replaceCA re-signs a stored CA with the given expiry so validation reads a signed NotAfter.
@@ -262,12 +262,12 @@ func TestNewTaskHTTPSModeDefaultsAndExplicitCipher(t *testing.T) {
 	p := executionProject(t, s, testProject(t, s))
 	saveProvider(t, s)
 	for _, test := range []struct{ mode, want string }{{"", "auto"}, {"auto", "auto"}, {"opaque", "opaque"}} {
-		task, e := s.CreateTaskWithOptions(p.ID, "HTTPS mode", "backend", "https://api.baiz.test/x", "goal", TaskOptions{Mode: "native", AutoValidation: true, HTTPSMode: test.mode, Runtime: ExecutionSelection{ProviderID: "test"}})
+		task, e := s.CreateTaskWithOptions(p.ID, "HTTPS mode", "backend", "https://api.hydrare.test/x", "goal", TaskOptions{Mode: "native", AutoValidation: true, HTTPSMode: test.mode, Runtime: ExecutionSelection{ProviderID: "test"}})
 		if e != nil || task.HTTPSMode != test.want {
 			t.Fatal("wrong new task HTTPS policy", task.HTTPSMode, e)
 		}
 	}
-	if _, e := s.CreateTaskWithOptions(p.ID, "invalid", "backend", "https://api.baiz.test/x", "goal", TaskOptions{Mode: "native", HTTPSMode: "unknown", Runtime: ExecutionSelection{ProviderID: "test"}}); e == nil {
+	if _, e := s.CreateTaskWithOptions(p.ID, "invalid", "backend", "https://api.hydrare.test/x", "goal", TaskOptions{Mode: "native", HTTPSMode: "unknown", Runtime: ExecutionSelection{ProviderID: "test"}}); e == nil {
 		t.Fatal("unknown HTTPS policy accepted")
 	}
 }

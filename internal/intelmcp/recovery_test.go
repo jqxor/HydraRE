@@ -19,9 +19,9 @@ func TestRecoveryFetchAndManagedAuditCapabilities(t *testing.T) {
 		json.NewEncoder(w).Encode(map[string]any{"value": "original-value"})
 	}))
 	defer server.Close()
-	t.Setenv("BAIZ2_INTEL_URL", server.URL)
-	t.Setenv("BAIZ2_INTEL_TOKEN", "synthetic-session")
-	t.Setenv("BAIZ2_GUARD_AUDITOR_ENABLED", "0")
+	t.Setenv("HYDRARE_INTEL_URL", server.URL)
+	t.Setenv("HYDRARE_INTEL_TOKEN", "synthetic-session")
+	t.Setenv("HYDRARE_GUARD_AUDITOR_ENABLED", "0")
 	for _, tool := range tools() {
 		if tool["name"] == "guard_audit_review" {
 			t.Fatal("disabled auditor exposed")
@@ -35,7 +35,7 @@ func TestRecoveryFetchAndManagedAuditCapabilities(t *testing.T) {
 	if len(paths) != 0 || !strings.Contains(out.String(), `"isError":true`) {
 		t.Fatal("disabled auditor invoked backend", out.String(), paths)
 	}
-	t.Setenv("BAIZ2_GUARD_AUDITOR_ENABLED", "1")
+	t.Setenv("HYDRARE_GUARD_AUDITOR_ENABLED", "1")
 	if len(tools()) != 44 {
 		t.Fatal("missing recovery/audit tools")
 	}

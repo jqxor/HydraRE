@@ -102,7 +102,7 @@ func (l *Lab) legacyVPNActive(ctx context.Context) (active, verified bool, err e
 }
 
 func (l *Lab) vpnPermission(ctx context.Context) (string, error) {
-	out, err := l.Command(ctx, "shell", "cmd", "appops", "get", "--user", "0", "com.baiz.capture", "ACTIVATE_VPN")
+	out, err := l.Command(ctx, "shell", "cmd", "appops", "get", "--user", "0", "com.hydrare.capture", "ACTIVATE_VPN")
 	if err != nil {
 		return "", fmt.Errorf("无法读取采集组件 VPN 授权")
 	}
@@ -136,7 +136,7 @@ func (l *Lab) PlanVPNPermission(ctx context.Context) (*VPNPermissionLease, error
 	}
 	if match := vpnOwner.FindStringSubmatch(vpnSection); len(match) == 2 {
 		owner := strings.TrimSpace(match[1])
-		if owner != "com.baiz.capture" && owner != "[Legacy VPN]" {
+		if owner != "com.hydrare.capture" && owner != "[Legacy VPN]" {
 			return nil, fmt.Errorf("设备已有其他 VPN 配置，未替换；请先在设备页处理")
 		}
 		if owner == "[Legacy VPN]" {
@@ -178,7 +178,7 @@ func (l *Lab) ApplyVPNPermission(ctx context.Context, lease *VPNPermissionLease)
 	if err != nil || mode != lease.Original {
 		return fmt.Errorf("VPN 授权在准备后已改变，未覆盖")
 	}
-	if _, err = l.Command(ctx, "shell", "cmd", "appops", "set", "--user", "0", "com.baiz.capture", "ACTIVATE_VPN", "allow"); err != nil {
+	if _, err = l.Command(ctx, "shell", "cmd", "appops", "set", "--user", "0", "com.hydrare.capture", "ACTIVATE_VPN", "allow"); err != nil {
 		return fmt.Errorf("模拟器自动 VPN 授权失败")
 	}
 	mode, err = l.vpnPermission(ctx)
@@ -202,7 +202,7 @@ func (l *Lab) RestoreVPNPermission(ctx context.Context, lease *VPNPermissionLeas
 	if mode != "allow" {
 		return fmt.Errorf("VPN 授权已被其他操作修改，保留恢复记录")
 	}
-	if _, err = l.Command(ctx, "shell", "cmd", "appops", "set", "--user", "0", "com.baiz.capture", "ACTIVATE_VPN", lease.Original); err != nil {
+	if _, err = l.Command(ctx, "shell", "cmd", "appops", "set", "--user", "0", "com.hydrare.capture", "ACTIVATE_VPN", lease.Original); err != nil {
 		return fmt.Errorf("恢复 VPN 授权失败")
 	}
 	mode, err = l.vpnPermission(ctx)

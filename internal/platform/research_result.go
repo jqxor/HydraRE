@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/research"
+	"hydrare/internal/research"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -42,7 +42,7 @@ func normalizeResearchResult(result *agentResult, runID string) error {
 			signal.Type = "note"
 		}
 		if signal.Source == "" {
-			signal.Source = "BaizAgent 研究观察 · " + runID
+			signal.Source = "HydraReAgent 研究观察 · " + runID
 		}
 		result.IntelUpdates = append(result.IntelUpdates, signal)
 	}
@@ -69,7 +69,7 @@ func normalizeResearchResult(result *agentResult, runID string) error {
 		if strings.TrimSpace(value) == "" {
 			value = finding.Title
 		}
-		result.IntelUpdates = append(result.IntelUpdates, IntelInput{Details: finding.Details, Type: "note", Name: truncateText(finding.Title, 240), Value: value, Source: "BaizAgent 研究观察 · " + runID, Research: metadata})
+		result.IntelUpdates = append(result.IntelUpdates, IntelInput{Details: finding.Details, Type: "note", Name: truncateText(finding.Title, 240), Value: value, Source: "HydraReAgent 研究观察 · " + runID, Research: metadata})
 	}
 	kept := result.IntelUpdates[:0]
 	for i := range result.IntelUpdates {
@@ -87,7 +87,7 @@ func normalizeResearchResult(result *agentResult, runID string) error {
 			update.Type = "note"
 		}
 		if update.Source == "" {
-			update.Source = "BaizAgent 研究观察 · " + runID
+			update.Source = "HydraReAgent 研究观察 · " + runID
 		}
 		if strings.TrimSpace(update.Value) == "" {
 			if update.Name != "" {

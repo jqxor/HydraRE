@@ -1,6 +1,6 @@
 package tech.httptoolkit.android.vpn.socket;
 
-import com.baiz.capture.SafeLog;
+import com.hydrare.capture.SafeLog;
 
 import tech.httptoolkit.android.vpn.ClientPacketWriter;
 import tech.httptoolkit.android.vpn.Session;

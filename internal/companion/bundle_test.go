@@ -8,7 +8,7 @@ import (
 )
 
 func TestEmbeddedBundleWorksWithoutSDKAndRepairsCache(t *testing.T) {
-	t.Setenv("BAIZ2_DEVICE_APK", "")
+	t.Setenv("HYDRARE_DEVICE_APK", "")
 	root := t.TempDir()
 	a, err := Resolve(root)
 	if err != nil {
@@ -36,7 +36,7 @@ func TestEmbeddedBundleWorksWithoutSDKAndRepairsCache(t *testing.T) {
 }
 
 func TestExplicitBundleMustBeUnifiedAndInvalidOverrideDoesNotFallBack(t *testing.T) {
-	t.Setenv("BAIZ2_DEVICE_APK", filepath.Join(t.TempDir(), "missing.apk"))
+	t.Setenv("HYDRARE_DEVICE_APK", filepath.Join(t.TempDir(), "missing.apk"))
 	if _, err := Resolve(t.TempDir()); err == nil {
 		t.Fatal("invalid override silently ignored")
 	}
@@ -44,7 +44,7 @@ func TestExplicitBundleMustBeUnifiedAndInvalidOverrideDoesNotFallBack(t *testing
 	if err := os.WriteFile(path, []byte("not an apk"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("BAIZ2_DEVICE_APK", path)
+	t.Setenv("HYDRARE_DEVICE_APK", path)
 	if _, err := Resolve(t.TempDir()); err == nil {
 		t.Fatal("invalid APK installed")
 	}

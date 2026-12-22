@@ -10,12 +10,12 @@ import (
 	"time"
 )
 
-// Opt-in real-device test. It only opens the Baiz helper's own screen; it
+// Opt-in real-device test. It only opens the HydraRe helper's own screen; it
 // neither uninstalls an existing helper nor opens a business application.
 func TestPhysicalCompanionUI(t *testing.T) {
-	serial := os.Getenv("BAIZ_PHYSICAL_TEST_SERIAL")
+	serial := os.Getenv("HYDRARE_PHYSICAL_TEST_SERIAL")
 	if serial == "" {
-		t.Skip("set BAIZ_PHYSICAL_TEST_SERIAL to an authorized physical test device")
+		t.Skip("set HYDRARE_PHYSICAL_TEST_SERIAL to an authorized physical test device")
 	}
 	if strings.HasPrefix(serial, "emulator-") {
 		t.Fatal("the physical-device test does not accept an emulator")
@@ -46,14 +46,14 @@ func TestPhysicalCompanionUI(t *testing.T) {
 	if err := json.Unmarshal(raw, &manifest); err != nil {
 		t.Fatal(err)
 	}
-	if err := lab.EnsureCompanion(ctx, filepath.Join("..", "companion", "baiz-device.apk"), manifest.SHA256); err != nil {
+	if err := lab.EnsureCompanion(ctx, filepath.Join("..", "companion", "hydrare-device.apk"), manifest.SHA256); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := lab.Command(ctx, "shell", "am", "start", "-n", "com.baiz.capture/.StatusActivity"); err != nil {
+	if out, err := lab.Command(ctx, "shell", "am", "start", "-n", "com.hydrare.capture/.StatusActivity"); err != nil {
 		t.Fatalf("open helper screen: %v %s", err, out)
 	}
 	dir := t.TempDir()
-	if parent := os.Getenv("BAIZ_PHYSICAL_TEST_EVIDENCE_DIR"); parent != "" {
+	if parent := os.Getenv("HYDRARE_PHYSICAL_TEST_EVIDENCE_DIR"); parent != "" {
 		if err := os.MkdirAll(parent, 0700); err != nil {
 			t.Fatal(err)
 		}
@@ -73,7 +73,7 @@ func TestPhysicalCompanionUI(t *testing.T) {
 	}
 	var target *UINode
 	for i := range first.Nodes {
-		if strings.Contains(first.Nodes[i].Text, "Baiz 设备助手") && first.Nodes[i].Enabled {
+		if strings.Contains(first.Nodes[i].Text, "HydraRe 设备助手") && first.Nodes[i].Enabled {
 			target = &first.Nodes[i]
 			break
 		}

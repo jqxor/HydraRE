@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/localtime"
+	"hydrare/internal/localtime"
 )
 
 //go:embed intel-guide.md

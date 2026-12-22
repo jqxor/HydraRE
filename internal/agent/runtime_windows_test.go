@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"baiz/internal/agent/contract"
+	"hydrare/internal/agent/contract"
 	"context"
 	"encoding/json"
 	"os"
@@ -34,7 +34,7 @@ func TestWindowsAgentShellAndPersistentResume(t *testing.T) {
 	}
 	spec := testSpec(t, model)
 	spec.Workspace = root
-	spec.Home = filepath.Join(root, ".baiz-agent")
+	spec.Home = filepath.Join(root, ".hydrare-agent")
 	spec.Database = filepath.Join(root, "agent.sqlite")
 	spec.Env = os.Environ()
 	callbacks := Callbacks{Approve: func(request ApprovalRequest) (ApprovalDecision, error) {

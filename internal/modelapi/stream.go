@@ -308,7 +308,7 @@ func (c *Client) streamOnce(ctx context.Context, input map[string]any, delta fun
 		case "content_block_start":
 			block := object(v["content_block"])
 			if str(block["type"]) == "thinking" {
-				block["_baiz_visible_thinking"] = str(block["thinking"]) != ""
+				block["_hydrare_visible_thinking"] = str(block["thinking"]) != ""
 				delete(block, "thinking")
 			}
 			blocks[index] = block
@@ -326,7 +326,7 @@ func (c *Client) streamOnce(ctx context.Context, input map[string]any, delta fun
 				args[index] += str(d["partial_json"])
 			case "thinking_delta":
 				if str(d["thinking"]) != "" {
-					block["_baiz_visible_thinking"] = true
+					block["_hydrare_visible_thinking"] = true
 				}
 			case "signature_delta":
 				block["signature"] = str(block["signature"]) + str(d["signature"])

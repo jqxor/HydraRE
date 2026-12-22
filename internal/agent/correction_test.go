@@ -1,8 +1,8 @@
 package agent
 
 import (
-	"baiz/internal/agent/tool"
-	"baiz/internal/modelapi"
+	"hydrare/internal/agent/tool"
+	"hydrare/internal/modelapi"
 	"context"
 	"encoding/json"
 	"errors"
@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/agent/contract"
-	"baiz/internal/storage"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/storage"
 )
 
 func TestMalformedModelBatchIsReturnedForCorrectionBeforeAnyDispatch(t *testing.T) {

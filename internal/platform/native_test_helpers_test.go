@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"baiz/internal/agent"
-	"baiz/internal/device"
+	"hydrare/internal/agent"
+	"hydrare/internal/device"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -71,7 +71,7 @@ func runtimeTaskWithProvider(t *testing.T, s *Store, p Project, baseURL, apiForm
 	t.Helper()
 	p = executionProject(t, s, p)
 	provider := saveTestProvider(t, s, baseURL, apiFormat)
-	task, e := s.CreateTaskWithOptions(p.ID, "真实执行测试", "backend", "https://api.baiz.test/orders", "只读验证", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: provider.ID, TimeoutSeconds: 30}})
+	task, e := s.CreateTaskWithOptions(p.ID, "真实执行测试", "backend", "https://api.hydrare.test/orders", "只读验证", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: provider.ID, TimeoutSeconds: 30}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -153,7 +153,7 @@ func executionProject(t *testing.T, s *Store, p Project) Project {
 }
 func selectedWorkRoot(t *testing.T, s *Store) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "Baiz 产出")
+	path := filepath.Join(t.TempDir(), "HydraRe 产出")
 	settings, err := s.SetWorkDirectory(path)
 	if err != nil {
 		t.Fatal(err)

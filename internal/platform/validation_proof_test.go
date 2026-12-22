@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/traffic"
+	"hydrare/internal/traffic"
 )
 
 func TestCustomPageProofRequiresDeliveryReceiptAndIndependentConfirmation(t *testing.T) {
@@ -19,7 +19,7 @@ func TestCustomPageProofRequiresDeliveryReceiptAndIndependentConfirmation(t *tes
 			stamp := time.Now().UTC()
 			ts := func(n int) string { return stamp.Add(time.Duration(n) * time.Millisecond).Format(time.RFC3339Nano) }
 			a := ValidationAttempt{ID: "custom-attempt", RunID: h.run.ID, FindingID: "custom-candidate", Status: "running", StartedAt: ts(0)}
-			p := ProbeRecord{ID: "custom-probe", ProjectID: h.t.ProjectID, TaskID: h.t.ID, RunID: a.RunID, AttemptID: a.ID, HarmToken: "unique-host-harm-token", Cases: []ProbeCase{{ID: "custom", URL: "http://127.0.0.1:12345/probe/case/custom", HTML: "fetch('__BAIZ_HARM_TOKEN__')"}}}
+			p := ProbeRecord{ID: "custom-probe", ProjectID: h.t.ProjectID, TaskID: h.t.ID, RunID: a.RunID, AttemptID: a.ID, HarmToken: "unique-host-harm-token", Cases: []ProbeCase{{ID: "custom", URL: "http://127.0.0.1:12345/probe/case/custom", HTML: "fetch('__HYDRARE_HARM_TOKEN__')"}}}
 			ui := uiAction{ID: "custom-delivery", ProjectID: h.t.ProjectID, TaskID: h.t.ID, RunID: a.RunID, Action: "open_url", TargetPackage: "com.android.chrome", ProbeID: p.ID, URL: p.Cases[0].URL, Status: "completed", CreatedAt: ts(1)}
 			loaded := ProbeEvent{ID: "custom-loaded", ProjectID: h.t.ProjectID, TaskID: h.t.ID, RunID: a.RunID, AttemptID: a.ID, ProbeID: p.ID, CaseID: "custom", Kind: "page_loaded", Proof: "server_observed", CreatedAt: ts(2)}
 			receipt := loaded
@@ -218,7 +218,7 @@ func TestCustomPageReplacesHostMarkerOnlyWhenExplicit(t *testing.T) {
 	h := newHostFixture(t)
 	a := ValidationAttempt{ID: "placeholder-attempt", RunID: h.run.ID, Status: "running", StartedAt: now()}
 	mutateTask(t, h.rt.store, h.t.ID, func(task *Task) { task.ValidationAttempts = []ValidationAttempt{a} })
-	p, err := h.rt.startProbe(h.sess, probeStartInput{RequestID: "placeholder-page", AttemptID: a.ID, Cases: []ProbeCase{{ID: "page", Path: "/custom", HTML: "<pre>__BAIZ_HARM_TOKEN__</pre>"}}})
+	p, err := h.rt.startProbe(h.sess, probeStartInput{RequestID: "placeholder-page", AttemptID: a.ID, Cases: []ProbeCase{{ID: "page", Path: "/custom", HTML: "<pre>__HYDRARE_HARM_TOKEN__</pre>"}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +232,7 @@ func TestCustomPageReplacesHostMarkerOnlyWhenExplicit(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := string(raw)
-	if !strings.Contains(page, p.HarmToken) || strings.Contains(page, "__BAIZ_HARM_TOKEN__") {
+	if !strings.Contains(page, p.HarmToken) || strings.Contains(page, "__HYDRARE_HARM_TOKEN__") {
 		t.Fatal("host marker not substituted")
 	}
 }

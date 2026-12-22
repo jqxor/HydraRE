@@ -33,10 +33,10 @@ func TestUniversalSuccessfulZeroCodeCallbackIsObserved(t *testing.T) {
 	  const reply=q.method==='net.getCsrf'?{error_code:0,csrf:'CSRF_TOKEN_PROOF'}:q.method==='account.getUserInfo'?{error_code:500,error_msg:'Method not found.'}:null;
 	  if(!reply)throw Error('unexpected method '+q.method);
 	  setTimeout(()=>window.biliInject.biliCallbackReceived(cb,reply),1)}}};
-	 const state={};Object.defineProperty(state,'textContent',{set(v){final=v;if(v.includes('BAIZ_CASE_COMPLETE')||v.includes('BAIZ_PROBE_ERROR'))completed()}});
+	 const state={};Object.defineProperty(state,'textContent',{set(v){final=v;if(v.includes('HYDRARE_CASE_COMPLETE')||v.includes('HYDRARE_PROBE_ERROR'))completed()}});
 	 vm.runInNewContext(js,{window,document:{getElementById:()=>state},fetch:(u,args)=>fetch(new URL(u,process.argv[1]),args),setTimeout,clearTimeout});
 	 let timer;await Promise.race([done,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('probe completion timeout')),3000)})]);clearTimeout(timer);
-	 if(!final.includes('BAIZ_CASE_COMPLETE')||called!==1)throw Error(final||'call not dispatched');
+	 if(!final.includes('HYDRARE_CASE_COMPLETE')||called!==1)throw Error(final||'call not dispatched');
 	})().catch(e=>{console.error(e);process.exitCode=1})`
 	for _, c := range p.Cases {
 		if out, err := exec.Command(node, "-e", script, c.URL).CombinedOutput(); err != nil {

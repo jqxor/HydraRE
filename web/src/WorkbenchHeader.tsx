@@ -51,8 +51,8 @@ export default function WorkbenchHeader({page, workspaceLabel, running, online, 
       <div className="desk-mast-inner">
         <button type="button" className="desk-menu" aria-label="打开导航" aria-expanded={drawerOpen}
           aria-controls="workspace-navigation" onClick={() => onDrawer(!drawerOpen)}><Icon name="menu"/></button>
-        <a className="desk-brand" href="#overview" aria-label="Baiz 工作总览">
-          <BrandMark size={42}/><span><strong>Baiz</strong><small>移动应用安全平台</small></span>
+        <a className="desk-brand" href="#overview" aria-label="HydraRe 工作总览">
+          <BrandMark size={42}/><span><strong>HydraRe</strong><small>移动应用安全平台</small></span>
         </a>
         <div className="desk-location"><span>{active.title}</span><Icon name="chevron" size={13}/><strong>{currentTitle}</strong></div>
         <div className="desk-tools">

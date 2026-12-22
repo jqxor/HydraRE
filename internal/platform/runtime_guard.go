@@ -15,8 +15,8 @@ import (
 	"strings"
 	"sync"
 
-	"baiz/internal/agent"
-	"baiz/internal/guard"
+	"hydrare/internal/agent"
+	"hydrare/internal/guard"
 )
 
 type guardAuditEntry struct {
@@ -87,7 +87,7 @@ func newTaskGuard(ctx context.Context, rt *RuntimeIntegration, t Task, q QueueEn
 	return &taskGuard{policy: policy, policyErr: policy.Validate(t.ID), ctx: ctx, rt: rt, engine: guard.NewWithPolicy(judge, policy), projectID: t.ProjectID, taskID: t.ID, queueID: q.ID, runID: runID, module: q.Module, workspace: workspace, secrets: secrets, categories: map[string]int{}}
 }
 
-// approve answers a BaizAgent approval request. Commands go through the guard
+// approve answers a HydraReAgent approval request. Commands go through the guard
 // engine; every other escalation is denied because the task already runs with
 // workspace-write and an explicit network choice.
 func (g *taskGuard) approve(req agent.ApprovalRequest) (agent.ApprovalDecision, error) {

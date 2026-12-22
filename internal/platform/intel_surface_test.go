@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/intelmeta"
+	"hydrare/internal/intelmeta"
 )
 
 func TestAppSurfaceOriginalRegexRoundTripsAndIsSearchable(t *testing.T) {
@@ -73,7 +73,7 @@ func TestAppSurfaceReferencesHealWithoutLosingObservation(t *testing.T) {
 	var endpoint EndpointRecord
 	if err = s.transaction(func(tx *sql.Tx) error {
 		var e error
-		endpoint, e = upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.baiz.test", Method: "GET", Path: "/orders"}, task.ID, "", "", "")
+		endpoint, e = upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.hydrare.test", Method: "GET", Path: "/orders"}, task.ID, "", "", "")
 		return e
 	}); err != nil {
 		t.Fatal(err)

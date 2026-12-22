@@ -110,8 +110,8 @@ func TestPolicySeparatesLocalArtifactsAndDeviceOperationsFromServerEffects(t *te
 	for _, r := range []ToolRequest{
 		{Tool: "workspace_write", Arguments: json.RawMessage(`{"path":"report.md","content":"DELETE FROM example; curl -X PATCH example; rm -rf"}`)},
 		{Tool: "edit", Arguments: json.RawMessage(`{"path":"script.py","new_string":"requests.delete(url)"}`)},
-		{Tool: "baiz_intel__device_ui_action", Server: "baiz_intel", RemoteTool: "device_ui_action", Platform: true, Arguments: json.RawMessage(`{"action":"input","text":"DELETE"}`)},
-		{Tool: "baiz_intel__probe_server_start", Server: "baiz_intel", RemoteTool: "probe_server_start", Platform: true, Arguments: json.RawMessage(`{"html":"<p>PATCH example</p>"}`)},
+		{Tool: "hydrare_intel__device_ui_action", Server: "hydrare_intel", RemoteTool: "device_ui_action", Platform: true, Arguments: json.RawMessage(`{"action":"input","text":"DELETE"}`)},
+		{Tool: "hydrare_intel__probe_server_start", Server: "hydrare_intel", RemoteTool: "probe_server_start", Platform: true, Arguments: json.RawMessage(`{"html":"<p>PATCH example</p>"}`)},
 	} {
 		r.TaskID = "task"
 		if d := engine.EvaluateTool(ctx, r); !d.Allow {

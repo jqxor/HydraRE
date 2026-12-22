@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 type deepLinkCatalog struct {

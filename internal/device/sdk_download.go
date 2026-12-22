@@ -2,8 +2,8 @@ package device
 
 import (
 	"archive/zip"
-	"baiz/internal/downloads"
-	"baiz/internal/host"
+	"hydrare/internal/downloads"
+	"hydrare/internal/host"
 	"context"
 	"crypto/sha1"
 	"crypto/sha256"
@@ -142,7 +142,7 @@ func (m *Manager) installCommandTools(ctx context.Context, progress ProgressFunc
 	if e = os.MkdirAll(parent, 0755); e != nil {
 		return e
 	}
-	stage, e := os.MkdirTemp(parent, ".baiz-install-")
+	stage, e := os.MkdirTemp(parent, ".hydrare-install-")
 	if e != nil {
 		return e
 	}
@@ -175,7 +175,7 @@ func (m *Manager) installCommandTools(ctx context.Context, progress ProgressFunc
 	}
 	final := filepath.Join(parent, "latest")
 	if _, e = os.Lstat(final); !errors.Is(e, os.ErrNotExist) {
-		return errors.New("cmdline-tools/latest 已存在；请先检查不完整安装，Baiz 不覆盖已有目录")
+		return errors.New("cmdline-tools/latest 已存在；请先检查不完整安装，HydraRe 不覆盖已有目录")
 	}
 	return os.Rename(dest, final)
 }

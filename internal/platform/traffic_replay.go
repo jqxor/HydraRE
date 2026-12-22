@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/appidentity"
+	"hydrare/internal/appidentity"
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -19,8 +19,8 @@ import (
 	"sync"
 	"time"
 
-	"baiz/internal/guard"
-	"baiz/internal/traffic"
+	"hydrare/internal/guard"
+	"hydrare/internal/traffic"
 )
 
 type TrafficReplayInput struct {
@@ -293,7 +293,7 @@ func (rt *RuntimeIntegration) replayTraffic(ctx context.Context, flowID string, 
 		return zero, err
 	}
 	var extraCA []byte
-	if path := appidentity.Env("BAIZ_TRAFFIC_UPSTREAM_CA"); path != "" {
+	if path := appidentity.Env("HYDRARE_TRAFFIC_UPSTREAM_CA"); path != "" {
 		extraCA, err = os.ReadFile(path)
 		if err != nil || len(extraCA) > 1<<20 {
 			return zero, bad("上游 CA 配置不可用")

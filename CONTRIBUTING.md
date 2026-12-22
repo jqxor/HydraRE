@@ -1,6 +1,6 @@
 # 贡献指南 / Contributing
 
-感谢你愿意改进 Baiz。提交 Issue 或 PR 前，请先确认改动符合项目的安全边界：Baiz 用于**授权范围内**的安全审查，不接收针对真实第三方目标的测试数据或攻击请求。
+感谢你愿意改进 HydraRe。提交 Issue 或 PR 前，请先确认改动符合项目的安全边界：HydraRe 用于**授权范围内**的安全审查，不接收针对真实第三方目标的测试数据或攻击请求。
 
 ## 开发环境 / Development setup
 
@@ -11,8 +11,8 @@
 - 可选：Android SDK / ADB、Frida（设备与动态分析相关改动）
 
 ```sh
-git clone https://github.com/Seren0721/Biaz.git
-cd Biaz
+git clone https://github.com/jqxor/HydraRE.git
+cd HydraRE
 ./start.command            # macOS / Linux
 start.bat                  # Windows
 ```
@@ -32,7 +32,7 @@ make web        # Vite 开发服务器
 make test-go    # go test -race ./...
 make test-web   # npm --prefix web test && npm --prefix web run build
 make test       # test-go + test-web + 集成冒烟
-make build      # 校验设备助手、构建前端、编译 bin/baiz
+make build      # 校验设备助手、构建前端、编译 bin/hydrare
 make package    # 当前系统的发布包
 ```
 

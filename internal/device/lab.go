@@ -162,7 +162,7 @@ func (l *Lab) EnsureAPKWithInstall(ctx context.Context, path string, allowInstal
 }
 
 func (l *Lab) EnsureSampleAPK(ctx context.Context, path, expectedSHA256 string, allowInstall bool) (string, error) {
-	staging, e := os.MkdirTemp("", "baiz-install-*")
+	staging, e := os.MkdirTemp("", "hydrare-install-*")
 	if e != nil {
 		return "", e
 	}

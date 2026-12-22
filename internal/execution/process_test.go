@@ -28,17 +28,17 @@ func TestShellExitAndCancellation(t *testing.T) {
 	}
 }
 func TestOrphanWatchdogHelper(t *testing.T) {
-	if os.Getenv("BAIZ2_WATCHDOG_HELPER") != "1" {
+	if os.Getenv("HYDRARE_WATCHDOG_HELPER") != "1" {
 		return
 	}
-	root := os.Getenv("BAIZ2_WATCHDOG_ROOT")
+	root := os.Getenv("HYDRARE_WATCHDOG_ROOT")
 	Shell(context.Background(), root, "echo $$ > child.pid; sleep 30", []string{"PATH=/usr/bin:/bin"}, "orphan")
 	os.Exit(0)
 }
 func TestHostCrashTerminatesOwnedProcessGroup(t *testing.T) {
 	root := t.TempDir()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestOrphanWatchdogHelper$")
-	cmd.Env = append(os.Environ(), "BAIZ2_WATCHDOG_HELPER=1", "BAIZ2_WATCHDOG_ROOT="+root)
+	cmd.Env = append(os.Environ(), "HYDRARE_WATCHDOG_HELPER=1", "HYDRARE_WATCHDOG_ROOT="+root)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}

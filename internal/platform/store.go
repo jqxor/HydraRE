@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
@@ -63,19 +63,19 @@ func Open(root string) (*Store, error) {
 	if e = os.MkdirAll(absolute, 0700); e != nil {
 		return nil, e
 	}
-	lock, e := os.OpenFile(filepath.Join(absolute, "baiz.lock"), os.O_CREATE|os.O_RDWR, 0600)
+	lock, e := os.OpenFile(filepath.Join(absolute, "hydrare.lock"), os.O_CREATE|os.O_RDWR, 0600)
 	if e != nil {
 		return nil, e
 	}
 	if e = host.TryLock(lock); e != nil {
 		lock.Close()
-		return nil, fmt.Errorf("数据目录已被其他 Baiz 进程使用: %w", e)
+		return nil, fmt.Errorf("数据目录已被其他 HydraRe 进程使用: %w", e)
 	}
 	cleanup := func() { host.Unlock(lock); lock.Close() }
 	keyPath := filepath.Join(absolute, "secret.key")
 	key, e := os.ReadFile(keyPath)
 	if errors.Is(e, os.ErrNotExist) {
-		if info, statErr := os.Stat(filepath.Join(absolute, "baiz.sqlite")); statErr == nil && info.Size() > 0 {
+		if info, statErr := os.Stat(filepath.Join(absolute, "hydrare.sqlite")); statErr == nil && info.Size() > 0 {
 			cleanup()
 			return nil, fmt.Errorf("已有数据库但 secret.key 缺失；为避免永久丢失凭证，拒绝生成替代密钥。请恢复原密钥")
 		}
@@ -119,7 +119,7 @@ func Open(root string) (*Store, error) {
 		cleanup()
 		return nil, e
 	}
-	dbPath := filepath.Join(absolute, "baiz.sqlite")
+	dbPath := filepath.Join(absolute, "hydrare.sqlite")
 	dbFile, e := os.OpenFile(dbPath, os.O_CREATE|os.O_RDWR, 0600)
 	if e != nil {
 		cleanup()

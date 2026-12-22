@@ -1,9 +1,9 @@
 package platform
 
 import (
-	"baiz/internal/agent/contract"
-	"baiz/internal/device"
-	"baiz/internal/traffic"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/device"
+	"hydrare/internal/traffic"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -155,7 +155,7 @@ func TestReuseTaskPreflightInvalidatesLostDeviceManagedCA(t *testing.T) {
 	d.capture = &taskTraffic{config: traffic.Config{Authority: ca}}
 	d.update(func(s *DeviceCaptureState) { s.HTTPS.Fingerprint = ca.Fingerprint() })
 	lease := &device.CertificateLease{
-		Directory:  "/data/local/tmp/baiz-ca",
+		Directory:  "/data/local/tmp/hydrare-ca",
 		Filename:   "deadbeef.0",
 		FileSHA256: hex.EncodeToString(sum[:]),
 		MountID:    "999",
@@ -278,7 +278,7 @@ func TestAcceptanceGateAllowsDeepLinkCustomPageDelivery(t *testing.T) {
 		RunID:     a.RunID,
 		AttemptID: a.ID,
 		HarmToken: "unique-deeplink-harm-token",
-		Cases:     []ProbeCase{{ID: "deeplink", URL: caseURL, HTML: "fetch('__BAIZ_HARM_TOKEN__')"}},
+		Cases:     []ProbeCase{{ID: "deeplink", URL: caseURL, HTML: "fetch('__HYDRARE_HARM_TOKEN__')"}},
 	}
 	exit := 0
 	deliveryCmd := CommandObservation{

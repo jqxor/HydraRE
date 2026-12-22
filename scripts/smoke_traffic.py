@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify automatic HTTP/HTTPS capture using local origins and a fake BaizAgent only."""
+"""Verify automatic HTTP/HTTPS capture using local origins and a fake HydraReAgent only."""
 import contextlib
 import gzip
 import json
@@ -71,7 +71,7 @@ for line in sys.stdin:
  if method in ('thread/start','thread/resume'):emit({'id':n,'result':{'thread':{'id':'synthetic-root'}}})
  if method=='turn/start':
   emit({'id':n,'result':{'turn':{'id':'synthetic-turn'}}})
-  config=tomllib.loads((pathlib.Path(os.environ['BAIZ_AGENT_HOME'])/'config.toml').read_text())
+  config=tomllib.loads((pathlib.Path(os.environ['HYDRARE_AGENT_HOME'])/'config.toml').read_text())
   env=config.get('shell_environment_policy',{}).get('set',{})
   assert 'HTTP_PROXY' not in os.environ and 'HTTPS_PROXY' not in os.environ
   if 'HTTPS_PROXY' in env:
@@ -89,11 +89,11 @@ for line in sys.stdin:
 
 
 def main():
-    port = int(os.environ.get('BAIZ_TEST_PORT', '39095'))
+    port = int(os.environ.get('HYDRARE_TEST_PORT', '39095'))
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', port))
-    qa = os.environ.get('BAIZ_QA_DIR')
-    with (contextlib.nullcontext(qa) if qa else tempfile.TemporaryDirectory(prefix='baiz-traffic-smoke-')) as directory:
+    qa = os.environ.get('HYDRARE_QA_DIR')
+    with (contextlib.nullcontext(qa) if qa else tempfile.TemporaryDirectory(prefix='hydrare-traffic-smoke-')) as directory:
         root = pathlib.Path(directory).resolve()
         root.mkdir(parents=True, exist_ok=True)
         adb = write_fake_adb(root)
@@ -114,8 +114,8 @@ def main():
         fake.write_text(FAKE.replace('__HTTP_URLS__', repr([http_url + path for path in ['/api/items?account=A', '/redirect', '/unauthorized', '/error', '/gzip']])).replace('__HTTP_POST__', repr(http_url + '/api/session')).replace('__HTTPS_URL__', repr(https_url + '/api/tls')))
         fake.chmod(0o700)
         base = f'http://127.0.0.1:{port}'
-        binary = os.environ.get('BAIZ_TEST_BIN', str(ROOT / 'bin/baiz'))
-        env = {**os.environ, 'BAIZ_CODEX_BIN': str(fake), 'BAIZ_TRAFFIC_UPSTREAM_CA': str(ca)}
+        binary = os.environ.get('HYDRARE_TEST_BIN', str(ROOT / 'bin/hydrare'))
+        env = {**os.environ, 'HYDRARE_CODEX_BIN': str(fake), 'HYDRARE_TRAFFIC_UPSTREAM_CA': str(ca)}
         with (root / 'server.log').open('w+') as log:
             process = subprocess.Popen([binary, '-addr', f'127.0.0.1:{port}', '-data-dir', str(root / 'data'), '-web-dir', str(ROOT / 'web/dist-next'), '-adb-bin', str(adb), '-emulator-bin', '/not-used/emulator'], env=env, stdout=log, stderr=log)
             try:

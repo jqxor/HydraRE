@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/research"
+	"hydrare/internal/research"
 )
 
 func TestIntelResearchEvidenceHealsInsteadOfRejecting(t *testing.T) {

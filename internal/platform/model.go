@@ -1,9 +1,9 @@
 package platform
 
 import (
-	"baiz/internal/guard"
-	"baiz/internal/localtime"
-	"baiz/internal/research"
+	"hydrare/internal/guard"
+	"hydrare/internal/localtime"
+	"hydrare/internal/research"
 )
 
 type Project struct {

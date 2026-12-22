@@ -15,7 +15,7 @@ import (
 	"math/big"
 	"time"
 
-	"baiz/internal/localtime"
+	"hydrare/internal/localtime"
 )
 
 // RenewalLead leaves sessions and runs that started on the previous certificate enough time to finish.

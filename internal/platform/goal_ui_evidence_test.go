@@ -7,7 +7,7 @@ import (
 )
 
 func TestGoalUIEvidencePathsAndAttribution(t *testing.T) {
-	const app = "com.baiz.business"
+	const app = "com.hydrare.business"
 	const browser = "com.android.chrome"
 	const url = "http://127.0.0.1:12345/probe/case/delivery"
 	created := time.Date(2026, 10, 26, 10, 0, 0, 0, time.UTC)

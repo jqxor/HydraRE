@@ -1,4 +1,4 @@
-package com.baiz.capture;
+package com.hydrare.capture;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -21,10 +21,10 @@ public final class ConfigActivity extends Activity {
             }
             if (Relay.config != null && !Relay.config.token.equals(c.token)) throw new IllegalStateException("设备已有其他采集会话，请先停止");
             getPackageManager().getApplicationInfo(c.target, 0);
-            TextView text = new TextView(this); text.setPadding(30, 50, 30, 30); text.setText("Baiz 上线前审查\n\n仅采集测试 App：" + c.target + "\n\n数据只通过 ADB 发往本机，不连接第三方采集服务。请确认系统 VPN 授权。"); setContentView(text);
+            TextView text = new TextView(this); text.setPadding(30, 50, 30, 30); text.setText("HydraRe 上线前审查\n\n仅采集测试 App：" + c.target + "\n\n数据只通过 ADB 发往本机，不连接第三方采集服务。请确认系统 VPN 授权。"); setContentView(text);
             Intent permission = VpnService.prepare(this);
             if (permission == null) onActivityResult(1, RESULT_OK, null); else startActivityForResult(permission, 1);
-        } catch (Exception error) { TextView text = new TextView(this); text.setText("采集准备失败，请返回 Baiz 查看并重试。"); setContentView(text); }
+        } catch (Exception error) { TextView text = new TextView(this); text.setText("采集准备失败，请返回 HydraRe 查看并重试。"); setContentView(text); }
     }
     @Override public void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);

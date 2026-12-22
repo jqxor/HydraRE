@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"baiz/internal/appstore"
+	"hydrare/internal/appstore"
 )
 
 func TestAppStorePartialSurvivesCloseAndResumesNewJob(t *testing.T) {

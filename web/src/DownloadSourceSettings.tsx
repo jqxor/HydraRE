@@ -7,7 +7,7 @@ type Mode = 'mirror' | 'official'
 type Settings = {mode: Mode; updated_at?: string}
 const choices: {mode: Mode; title: string; description: string}[] = [
   {mode:'mirror', title:'国内镜像源', description:'优先使用国内镜像与加速源，缺失或失败时回退官方'},
-  {mode:'official', title:'官方源', description:'使用工具与依赖的官方地址，不使用 Baiz 镜像加速'},
+  {mode:'official', title:'官方源', description:'使用工具与依赖的官方地址，不使用 HydraRe 镜像加速'},
 ]
 
 export default function DownloadSourceSettings() {

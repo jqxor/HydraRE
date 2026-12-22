@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-const CompanionPackage = "com.baiz.capture"
+const CompanionPackage = "com.hydrare.capture"
 
 var apkDigest = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
@@ -45,7 +45,7 @@ func (l *Lab) EnsureCompanion(ctx context.Context, path, digest string) error {
 	out, err := l.Command(ctx, "install", "-r", path)
 	if err != nil || !strings.Contains(string(out), "Success") {
 		if strings.Contains(string(out), "UPDATE_INCOMPATIBLE") {
-			return fmt.Errorf("设备已有不同签名的 Baiz 助手，已保留原程序与数据；请使用相同签名的统一助手或专用测试设备")
+			return fmt.Errorf("设备已有不同签名的 HydraRe 助手，已保留原程序与数据；请使用相同签名的统一助手或专用测试设备")
 		}
 		return fmt.Errorf("安装统一设备助手失败：%s", diagnostic(out))
 	}

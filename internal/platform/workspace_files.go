@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"baiz/internal/appidentity"
-	"baiz/internal/host"
+	"hydrare/internal/appidentity"
+	"hydrare/internal/host"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"

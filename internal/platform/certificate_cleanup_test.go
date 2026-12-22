@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/device"
+	"hydrare/internal/device"
 	"context"
 	"database/sql"
 	"testing"
@@ -14,7 +14,7 @@ func TestDeviceManagedCertificateCleanupStaysDeviceOwned(t *testing.T) {
 	s := testStore(t)
 	p := executionProject(t, s, testProject(t, s))
 	task := runtimeTask(t, s, p)
-	runner := &labRunner{status: "BAIZ2_STOPPED"}
+	runner := &labRunner{status: "HYDRARE_STOPPED"}
 	di, err := NewDeviceIntegration(s, "fake-adb", "", device.Options{Runner: runner, Resolver: func(_, configured string) (string, error) { return configured, nil }})
 	if err != nil {
 		t.Fatal(err)

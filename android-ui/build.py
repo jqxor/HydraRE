@@ -12,7 +12,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location('baiz_android_build', ROOT / 'android-capture/build.py')
+spec = importlib.util.spec_from_file_location('hydrare_android_build', ROOT / 'android-capture/build.py')
 sdk_build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sdk_build)
 
@@ -26,8 +26,8 @@ def main():
     app=ROOT/'scripts/android-ui-fixture'
     if not (app / 'AndroidManifest.xml').is_file():
         raise SystemExit('--fixture 仅用于本地 GUI 测试，需要 scripts/android-ui-fixture/ 的夹具源码。公开版设备助手可直接运行本脚本（省略 --fixture）。')
-    package='com.baiz.guifixture'
-    stem='baiz-ui-fixture'
+    package='com.hydrare.guifixture'
+    stem='hydrare-ui-fixture'
     sdk = Path(os.environ.get('ANDROID_HOME', Path.home() / 'Library/Android/sdk'))
     license_file = sdk / 'licenses/android-sdk-license'
     if not license_file.is_file() or not license_file.stat().st_size:

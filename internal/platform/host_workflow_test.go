@@ -16,10 +16,10 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/agent"
-	"baiz/internal/device"
-	"baiz/internal/research"
-	"baiz/internal/traffic"
+	"hydrare/internal/agent"
+	"hydrare/internal/device"
+	"hydrare/internal/research"
+	"hydrare/internal/traffic"
 )
 
 type hostFixture struct {
@@ -289,7 +289,7 @@ func TestHostProbeConstructsPageValidatesBeaconAndCleansUp(t *testing.T) {
 	}
 	page, _ := io.ReadAll(response.Body)
 	response.Body.Close()
-	if response.StatusCode != 200 || !bytes.Contains(page, []byte(value.HarmToken)) || !bytes.Contains(page, []byte("BAIZ_BASELINE_BEACON_ACCEPTED")) {
+	if response.StatusCode != 200 || !bytes.Contains(page, []byte(value.HarmToken)) || !bytes.Contains(page, []byte("HYDRARE_BASELINE_BEACON_ACCEPTED")) {
 		t.Fatal(response.StatusCode, string(page))
 	}
 	match := regexp.MustCompile(`nonce=("[^"]+")`).FindSubmatch(page)
@@ -439,7 +439,7 @@ func TestHostReportUsesRecordedFactsAndRealFiles(t *testing.T) {
 	mutateTask(t, h.rt.store, h.t.ID, func(task *Task) {
 		task.Status = "completed"
 		task.Findings = []Finding{{ID: "finding-fixture", Title: "fixture boundary", Module: "reverse", Verdict: "unverified", Severity: "medium", EvidenceIDs: []string{"command-fixture"}, Analysis: &FindingAnalysis{Cause: "cause with fixture evidence", Impact: "potential only", Remediation: "validate boundary"}}}
-		task.SampleIdentities = []TaskSampleIdentity{{SampleID: h.sample.ID, SHA256: h.sample.SHA256, APKIdentity: device.APKIdentity{Package: "com.baiz.test", VersionName: "8.3.1", VersionCode: "8031300"}}}
+		task.SampleIdentities = []TaskSampleIdentity{{SampleID: h.sample.ID, SHA256: h.sample.SHA256, APKIdentity: device.APKIdentity{Package: "com.hydrare.test", VersionName: "8.3.1", VersionCode: "8031300"}}}
 	})
 	root, _ := h.rt.store.taskDirectory(h.t)
 	workspaceWrite(root, "artifacts/real-poc.txt", []byte("actual fixture file"))
@@ -470,7 +470,7 @@ func TestHostReportUsesRecordedFactsAndRealFiles(t *testing.T) {
 
 // Optional real-browser loopback verification, without any app/device/model.
 func TestControlledProbeBrowserSmoke(t *testing.T) {
-	path := os.Getenv("BAIZ2_TEST_PROBE_BROWSER_FILE")
+	path := os.Getenv("HYDRARE_TEST_PROBE_BROWSER_FILE")
 	if path == "" {
 		t.Skip("browser smoke opt-in")
 	}

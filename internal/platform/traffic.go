@@ -15,7 +15,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"baiz/internal/traffic"
+	"hydrare/internal/traffic"
 )
 
 type TrafficEntry struct {

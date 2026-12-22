@@ -1,7 +1,7 @@
 package agentcontext
 
 import (
-	"baiz/internal/agent/contract"
+	"hydrare/internal/agent/contract"
 	"context"
 	"errors"
 	"fmt"

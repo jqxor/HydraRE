@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"baiz/internal/agent"
-	"baiz/internal/modelapi"
+	"hydrare/internal/agent"
+	"hydrare/internal/modelapi"
 )
 
 const maxRuntimeCorrections = 2

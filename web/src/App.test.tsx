@@ -18,7 +18,7 @@ function mockAPI(initial: Partial<State> = {}, handler?: (path: string, init?: R
   return { state, fetchMock }
 }
 
-describe('Baiz workspace', () => {
+describe('HydraRe workspace', () => {
   it('starts with a true empty workspace and no demo entry point', async () => {
     const { fetchMock } = mockAPI({})
     render(<App/>)
@@ -143,7 +143,7 @@ describe('Baiz workspace', () => {
     await screen.findByRole('heading', { name: '工作总览' })
     fireEvent.click(screen.getByRole('button', { name: '切换深色主题' }))
     expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(window.localStorage.getItem('baiz-theme')).toBe('dark')
+    expect(window.localStorage.getItem('hydrare-theme')).toBe('dark')
     fireEvent.click(screen.getByRole('button', { name: '切换浅色主题' }))
     expect(document.documentElement.dataset.theme).toBe('light')
   })

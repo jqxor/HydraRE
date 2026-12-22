@@ -1,7 +1,7 @@
 package main
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -50,7 +50,7 @@ func existingWorkbench(addr, data string) bool {
 	if json.NewDecoder(response.Body).Decode(&value) != nil {
 		return false
 	}
-	return value.Status == "ok" && value.Application == "baiz" && value.DataID == host.DataIdentity(data)
+	return value.Status == "ok" && value.Application == "hydrare" && value.DataID == host.DataIdentity(data)
 }
 func openWorkbench(addr string) error {
 	url, e := workbenchURL(addr)

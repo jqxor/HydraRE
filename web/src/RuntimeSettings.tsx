@@ -56,14 +56,14 @@ export default function RuntimeSettings(){
  function editDefault(target:'agents'|'skills'|'mcp',id:string){const item=config[target].find(v=>v.id===id);if(!item)return;choose(target,item);requestAnimationFrame(()=>document.getElementById('runtime-config-editor')?.scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'}))}
 
  return <>
-  <IntegrationPanel title="BaizAgent 执行器" subtitle="新建任务统一使用 BaizAgent 执行">
+  <IntegrationPanel title="HydraReAgent 执行器" subtitle="新建任务统一使用 HydraReAgent 执行">
    <div className="runtime-status">
     <div className={`square-icon ${status?.available ? 'teal' : 'amber'}`}><Icon name="code"/></div>
     <div>
-     <strong>{status?.available ? status.version : loading ? '检测中…' : 'BaizAgent 尚不可用'}</strong>
+     <strong>{status?.available ? status.version : loading ? '检测中…' : 'HydraReAgent 尚不可用'}</strong>
      <p>{status?.available ? '原生 Agent · 模型直连 · 可取消和恢复' : status?.error || '正在读取执行器状态'}</p>
     </div>
-    <div className="runtime-status-actions" role="group" aria-label="BaizAgent 执行器操作">
+    <div className="runtime-status-actions" role="group" aria-label="HydraReAgent 执行器操作">
      <span className={status?.available ? 'live-tag' : 'type-tag'}>{status?.available ? '已就绪' : '待配置'}</span>
      <Button icon="refresh" disabled={loading || busy || detecting} onClick={() => void checkEnvironment()}>一键检测环境</Button>
     </div>
@@ -101,7 +101,7 @@ export function TaskRuntimeFields({module,selection,onSelection,discovery=false}
  const options=<>{['orchestrator','specialist'].map(role=><optgroup key={role} label={role==='orchestrator'?'自定义总览':'自定义专家'}>{customAgents.filter(item=>(item.role||'specialist')===role).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>)}</>
  const primaryAgent=<label>{module==='reverse'?'客户端 Agent':'服务端 Agent'}<select value={selection.agent_id} onChange={event=>onSelection({...selection,agent_id:event.target.value})}><option value="">自动编排</option>{options}</select></label>
  const clientAgent=<label>客户端 Agent<select value={selection.client_agent_id||''} onChange={event=>onSelection({...selection,client_agent_id:event.target.value})}><option value="">自动编排</option>{options}</select></label>
- return <fieldset className="task-runtime-fields"><legend>BaizAgent 执行</legend>
+ return <fieldset className="task-runtime-fields"><legend>HydraReAgent 执行</legend>
   <p className="field-hint">内置 Agent 按测试方向自动配置，由 AI 按需调用角色、Skills 和 MCP。</p>
   <label>模型 Provider<select required disabled={loading} value={selection.provider_id} onChange={event=>onSelection({...selection,provider_id:event.target.value})}><option value="">{loading?'正在加载 Provider…':'请选择已配置的 Provider'}</option>{config.providers.filter(item=>item.enabled&&item.credential_configured).map(item=><option key={item.id} value={item.id}>{item.name} · {item.model}</option>)}</select></label>
   {!!customAgents.length&&<><div className={`task-agent-grid ${module==='both'?'two-directions':''}`}>{primaryAgent}{module==='both'&&clientAgent}</div><p className="field-hint">可选自定义主 Agent；保持自动编排时，平台使用该方向的内置总览。已启用的内置专家始终供 AI 按需选择。</p></>}

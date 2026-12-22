@@ -54,7 +54,7 @@ func (m *Manager) applicationLabels(ctx context.Context, serial string) (map[str
 	if err != nil {
 		return nil, err
 	}
-	args := []string{"-s", serial, "shell", "CLASSPATH=" + path, "app_process", "/system/bin", "--nice-name=baiz-app-catalog", "com.baiz.capture.AppCatalog"}
+	args := []string{"-s", serial, "shell", "CLASSPATH=" + path, "app_process", "/system/bin", "--nice-name=hydrare-app-catalog", "com.hydrare.capture.AppCatalog"}
 	var out []byte
 	if runner, ok := m.options.Runner.(interface {
 		RunOutput(context.Context, string, int, ...string) ([]byte, error)
@@ -69,14 +69,14 @@ func (m *Manager) applicationLabels(ctx context.Context, serial string) (map[str
 	var rows []Application
 	found := false
 	for _, line := range strings.Split(string(out), "\n") {
-		if !strings.HasPrefix(line, "baiz_apps=") {
+		if !strings.HasPrefix(line, "hydrare_apps=") {
 			continue
 		}
 		if found {
 			return nil, fmt.Errorf("重复的应用名称响应")
 		}
 		found = true
-		if err = json.Unmarshal([]byte(strings.TrimPrefix(line, "baiz_apps=")), &rows); err != nil {
+		if err = json.Unmarshal([]byte(strings.TrimPrefix(line, "hydrare_apps=")), &rows); err != nil {
 			return nil, err
 		}
 	}

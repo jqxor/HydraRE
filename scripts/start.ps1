@@ -1,4 +1,4 @@
-﻿# Baiz one-click launcher for Windows.
+﻿# HydraRe one-click launcher for Windows.
 # It checks the toolchain, builds only what is stale, then starts the workbench.
 [CmdletBinding()]
 param(
@@ -120,7 +120,7 @@ if (-not $webStale) {
   }
 }
 
-$binary = Join-Path $Root 'bin\baiz.exe'
+$binary = Join-Path $Root 'bin\hydrare.exe'
 $goStale = -not (Test-Path $binary)
 if (-not $goStale) {
   foreach ($path in @('cmd', 'internal')) {
@@ -136,7 +136,7 @@ if ($Rebuild) {
   $goStale = $true
 }
 
-$depsStamp = Join-Path $Root 'web\node_modules\.baiz-dependency-key'
+$depsStamp = Join-Path $Root 'web\node_modules\.hydrare-dependency-key'
 $depsKey = & node scripts/web-dependency-key.cjs
 if ($LASTEXITCODE -ne 0) {
   Fail '无法读取前端依赖清单。'
@@ -170,7 +170,7 @@ if ($webStale) {
 }
 
 if ($goStale) {
-  Write-Step '编译 Baiz（首次约 1 分钟）...'
+  Write-Step '编译 HydraRe（首次约 1 分钟）...'
   $buildVer = 'dev'
   try {
     $gitTag = (& git describe --tags --exact-match HEAD 2>$null)
@@ -180,25 +180,25 @@ if ($goStale) {
       if ($LASTEXITCODE -eq 0 -and $gitDesc) { $buildVer = $gitDesc.Trim() }
     }
   } catch {}
-  & go build -trimpath -ldflags "-X baiz/internal/platform.AppVersion=$buildVer" -o $binary .\cmd\baiz
+  & go build -trimpath -ldflags "-X hydrare/internal/platform.AppVersion=$buildVer" -o $binary .\cmd\hydrare
   if ($LASTEXITCODE -ne 0) {
     Fail 'Go 编译失败。请确认 gcc 在 PATH 中，且 Go 版本不低于 1.25。'
   }
-  Write-Ok 'Baiz 已编译'
+  Write-Ok 'HydraRe 已编译'
 } else {
-  Write-Ok 'Baiz 可执行文件已是最新'
+  Write-Ok 'HydraRe 可执行文件已是最新'
 }
 
 if (-not (Test-Path $binary)) {
-  Fail '构建完成但未找到 bin\baiz.exe。'
+  Fail '构建完成但未找到 bin\hydrare.exe。'
 }
 
-$baizArgs = @()
-if ($Addr) { $baizArgs += @('-addr', $Addr) }
-if ($DataDir) { $baizArgs += @('-data-dir', $DataDir) }
-if (-not $NoOpen) { $baizArgs += '-open' }
+$hydrareArgs = @()
+if ($Addr) { $hydrareArgs += @('-addr', $Addr) }
+if ($DataDir) { $hydrareArgs += @('-data-dir', $DataDir) }
+if (-not $NoOpen) { $hydrareArgs += '-open' }
 
-Write-Step '启动 Baiz...'
-Write-Host '保持此窗口打开；关闭窗口会停止 Baiz。' -ForegroundColor Yellow
-& $binary @baizArgs
+Write-Step '启动 HydraRe...'
+Write-Host '保持此窗口打开；关闭窗口会停止 HydraRe。' -ForegroundColor Yellow
+& $binary @hydrareArgs
 exit $LASTEXITCODE

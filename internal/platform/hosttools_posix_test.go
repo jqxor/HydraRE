@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/host"
+	"hydrare/internal/host"
 )
 
 func TestToolWrapperPOSIXSpecialPaths(t *testing.T) {

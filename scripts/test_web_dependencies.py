@@ -42,7 +42,7 @@ func main() {
                 "GOTOOLCHAIN": "local",
                 "GOWORK": "off",
             }
-            binary = root / "bin" / ("baiz.exe" if WINDOWS else "baiz")
+            binary = root / "bin" / ("hydrare.exe" if WINDOWS else "hydrare")
             subprocess.run(["go", "build", "-o", binary, dummy], cwd=root, env={**env, "CGO_ENABLED": "0"}, check=True)
             (root / "dep/package.json").write_text(json.dumps({"name": "dep", "version": "1.0.0"}))
             (web / "package.json").write_text(json.dumps({

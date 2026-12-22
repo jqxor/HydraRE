@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"baiz/internal/agent"
-	"baiz/internal/research"
+	"hydrare/internal/agent"
+	"hydrare/internal/research"
 	"context"
 	"database/sql"
 	"encoding/json"

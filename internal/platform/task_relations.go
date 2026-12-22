@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	agentcontext "baiz/internal/agent/context"
+	agentcontext "hydrare/internal/agent/context"
 )
 
 func (rt *RuntimeIntegration) taskRelations(taskID string) func(context.Context) ([]agentcontext.RelationNode, error) {

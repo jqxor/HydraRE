@@ -1,12 +1,12 @@
 // Package intelmcp is the task-scoped intelligence MCP server. It is spawned by
-// BaizAgent as `baiz mcp-intel` and only talks to the local control plane with the
+// HydraReAgent as `hydrare mcp-intel` and only talks to the local control plane with the
 // per-run token injected through its environment.
 package intelmcp
 
 import (
-	"baiz/internal/appidentity"
-	"baiz/internal/intelmeta"
-	"baiz/internal/research"
+	"hydrare/internal/appidentity"
+	"hydrare/internal/intelmeta"
+	"hydrare/internal/research"
 	"bufio"
 	"bytes"
 	"context"
@@ -28,12 +28,12 @@ type request struct {
 }
 
 func Serve(in io.Reader, out io.Writer) error {
-	return ServeConfigured(context.Background(), in, out, appidentity.Env("BAIZ_INTEL_URL"), appidentity.Env("BAIZ_INTEL_TOKEN"), appidentity.Env("BAIZ_GUARD_AUDITOR_ENABLED") == "1")
+	return ServeConfigured(context.Background(), in, out, appidentity.Env("HYDRARE_INTEL_URL"), appidentity.Env("HYDRARE_INTEL_TOKEN"), appidentity.Env("HYDRARE_GUARD_AUDITOR_ENABLED") == "1")
 }
 func ServeConfigured(ctx context.Context, in io.Reader, out io.Writer, base, token string, audit bool) error {
 	base = strings.TrimRight(base, "/")
 	if base == "" || token == "" {
-		return errors.New("缺少 BAIZ_INTEL_URL / BAIZ_INTEL_TOKEN")
+		return errors.New("缺少 HYDRARE_INTEL_URL / HYDRARE_INTEL_TOKEN")
 	}
 	client := &http.Client{Timeout: 30 * time.Second}
 	enc := json.NewEncoder(out)
@@ -110,7 +110,7 @@ func ServeConfigured(ctx context.Context, in io.Reader, out io.Writer, base, tok
 			if version == "" {
 				version = protocolVersion
 			}
-			if e := reply(req.ID, map[string]any{"protocolVersion": version, "capabilities": map[string]any{"tools": map[string]any{}}, "serverInfo": map[string]any{"name": "baiz-intel", "version": "1.0.0"}}); e != nil {
+			if e := reply(req.ID, map[string]any{"protocolVersion": version, "capabilities": map[string]any{"tools": map[string]any{}}, "serverInfo": map[string]any{"name": "hydrare-intel", "version": "1.0.0"}}); e != nil {
 				return e
 			}
 		case "ping":
@@ -352,7 +352,7 @@ func ToolNames() []string {
 }
 
 func tools() []map[string]any {
-	return toolsWithAudit(appidentity.Env("BAIZ_GUARD_AUDITOR_ENABLED") == "1")
+	return toolsWithAudit(appidentity.Env("HYDRARE_GUARD_AUDITOR_ENABLED") == "1")
 }
 func toolsWithAudit(audit bool) []map[string]any {
 	result := []map[string]any{

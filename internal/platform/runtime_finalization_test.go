@@ -10,9 +10,9 @@ import (
 	"syscall"
 	"testing"
 
-	"baiz/internal/agent"
-	agentcontext "baiz/internal/agent/context"
-	"baiz/internal/modelapi"
+	"hydrare/internal/agent"
+	agentcontext "hydrare/internal/agent/context"
+	"hydrare/internal/modelapi"
 )
 
 func TestFinalizationErrorDoesNotLeaveTaskOrRoleFalselyRunning(t *testing.T) {
@@ -196,7 +196,7 @@ func TestRuntimeOutcomeExposesChineseStopReasonAndReleasesQueue(t *testing.T) {
 			store := testStore(t)
 			project := testProject(t, store)
 			task := runtimeTask(t, store, project)
-			next, err := store.CreateTask(project.ID, "队列后续任务", "backend", "https://api.baiz.test/orders", "合成队列检查")
+			next, err := store.CreateTask(project.ID, "队列后续任务", "backend", "https://api.hydrare.test/orders", "合成队列检查")
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 // Windows runs native images or cmd wrappers only, so POSIX shell fixtures get
@@ -60,8 +60,8 @@ func TestHookExitPreservesDiagnosticsAndIndependentDebuggerHealth(t *testing.T) 
 			rt := NewRuntimeIntegration(s)
 			defer rt.Close()
 			client := writeHostFixture(t, t.TempDir(), "fixture-frida",
-				fmt.Sprintf("#!/bin/sh\nprintf 'BAIZ2_OBSERVE:{\"Kind\":\"ready\"}\\n'\nprintf '%%s\\n' '%s'\nexit %d\n", tc.diagnostic, tc.code),
-				fmt.Sprintf("@echo off\necho BAIZ2_OBSERVE:{\"Kind\":\"ready\"}\necho %s\nexit /b %d\n", tc.diagnostic, tc.code))
+				fmt.Sprintf("#!/bin/sh\nprintf 'HYDRARE_OBSERVE:{\"Kind\":\"ready\"}\\n'\nprintf '%%s\\n' '%s'\nexit %d\n", tc.diagnostic, tc.code),
+				fmt.Sprintf("@echo off\necho HYDRARE_OBSERVE:{\"Kind\":\"ready\"}\necho %s\nexit /b %d\n", tc.diagnostic, tc.code))
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			d := &runtimeDevice{rt: rt, t: task, lab: lab, ctx: ctx, cancel: cancel, vpnReady: true, lastHeartbeat: time.Now(), fridaArtifact: &runtimeFridaArtifact{Client: client}, state: DeviceCaptureState{Status: "ready", Preparation: "ready", Debugger: "ready", Package: "com.synthetic.fixture"}}
@@ -96,8 +96,8 @@ func (r *fridaHealthRunner) Run(_ context.Context, _ string, args ...string) ([]
 		return []byte("0"), nil
 	case command == "forward --list":
 		return nil, nil
-	case strings.HasPrefix(command, "shell sh /data/local/tmp/baiz-frida-"):
-		return []byte("BAIZ_FRIDA_RESTORED"), nil
+	case strings.HasPrefix(command, "shell sh /data/local/tmp/hydrare-frida-"):
+		return []byte("HYDRARE_FRIDA_RESTORED"), nil
 	case strings.Contains(command, "sha256sum"):
 		return []byte(r.sum + "  binary"), nil
 	case strings.HasSuffix(command, "--version"):
@@ -203,7 +203,7 @@ func TestFridaDirectCommunicationFailureInvalidatesCapability(t *testing.T) {
 	if fridaCommandFailed("cat evidence/frida-jsb-inventory.out", message) {
 		t.Fatal("historical log was treated as a live failure")
 	}
-	if fridaCommandFailed("frida -H 127.0.0.1:30001 -p 42", "BAIZ2_OBSERVE ready") {
+	if fridaCommandFailed("frida -H 127.0.0.1:30001 -p 42", "HYDRARE_OBSERVE ready") {
 		t.Fatal("successful attachment was rejected")
 	}
 }

@@ -1,4 +1,4 @@
-package com.baiz.capture;
+package com.hydrare.capture;
 
 import android.util.Base64;
 import org.json.JSONObject;
@@ -23,7 +23,7 @@ public final class Relay {
         if (c == null) throw new java.io.IOException("Capture relay not configured");
         channel.configureBlocking(true);
         channel.socket().connect(new InetSocketAddress("127.0.0.1", c.port), 2000);
-        String header = "BAIZ-TCP " + c.token + " " + PacketUtil.intToIPAddress(ip) + " " + port + "\n";
+        String header = "HYDRARE-TCP " + c.token + " " + PacketUtil.intToIPAddress(ip) + " " + port + "\n";
         ByteBuffer data = ByteBuffer.wrap(header.getBytes(StandardCharsets.US_ASCII));
         while (data.hasRemaining()) channel.write(data);
         channel.configureBlocking(false);
@@ -40,7 +40,7 @@ public final class Relay {
                 event.put("session", c.session); event.put("target", c.target);
                 String encoded = Base64.encodeToString(event.toString().getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP | Base64.URL_SAFE | Base64.NO_PADDING);
                 if (encoded.length() > 16384) { dropped.incrementAndGet(); return; }
-                socket.getOutputStream().write(("BAIZ-EVENT " + c.token + " " + encoded + "\n").getBytes(StandardCharsets.US_ASCII));
+                socket.getOutputStream().write(("HYDRARE-EVENT " + c.token + " " + encoded + "\n").getBytes(StandardCharsets.US_ASCII));
                 if (socket.getInputStream().read() != 'O') dropped.incrementAndGet(); else lastAck = System.currentTimeMillis();
             } catch (Exception error) { dropped.incrementAndGet(); }
         });

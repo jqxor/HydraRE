@@ -35,7 +35,7 @@ func (r *certificateRestoreRunner) Run(_ context.Context, _ string, args ...stri
 			mountID = "other-mount"
 		}
 		return []byte(mountID + " 1 0:1 " + strings.TrimPrefix(r.lease.Directory, "/data") + "/roots " + systemCAStore + " rw - ext4 /dev/test rw\n"), nil
-	case "shell cat " + systemCAStore + "/.baiz-owner":
+	case "shell cat " + systemCAStore + "/.hydrare-owner":
 		return []byte(r.lease.Owner), nil
 	case "shell sh -c 'sha256sum /system/etc/security/cacerts/*'":
 		return []byte(strings.Repeat("a", 64) + "  " + systemCAStore + "/11111111.0\n" + r.lease.FileSHA256 + "  " + systemCAStore + "/" + r.lease.Filename + "\n"), nil
@@ -56,7 +56,7 @@ func TestCertificateRestoreLazyDetachOnlyForUnchangedOwnedMount(t *testing.T) {
 	for _, changed := range []bool{false, true} {
 		t.Run(map[bool]string{false: "owned-busy", true: "ownership-changed"}[changed], func(t *testing.T) {
 			owner := strings.Repeat("b", 32)
-			lease := &CertificateLease{Owner: owner, Directory: "/data/local/tmp/baiz-ca-" + owner, Filename: "22222222.0", FileSHA256: strings.Repeat("c", 64), MountID: "1088", Original: map[string]string{"11111111.0": strings.Repeat("a", 64)}}
+			lease := &CertificateLease{Owner: owner, Directory: "/data/local/tmp/hydrare-ca-" + owner, Filename: "22222222.0", FileSHA256: strings.Repeat("c", 64), MountID: "1088", Original: map[string]string{"11111111.0": strings.Repeat("a", 64)}}
 			runner := &certificateRestoreRunner{lease: lease, changed: changed}
 			lab := &Lab{manager: &Manager{options: Options{Runner: runner}}, binary: "fake-adb", Serial: "emulator-5554", Emulator: true}
 			err := lab.RestoreCertificate(context.Background(), lease)
@@ -106,8 +106,8 @@ func (r *sharedCertificateRunner) Run(_ context.Context, _ string, args ...strin
 	case cmd == "shell getprop ro.build.version.sdk":
 		return []byte("33"), nil
 	case cmd == "shell cat /proc/self/mountinfo":
-		return []byte(r.mountID + " 1 0:1 /local/tmp/baiz-ca-" + r.owner + "/roots " + systemCAStore + " rw - ext4 /dev/test rw\n"), nil
-	case cmd == "shell cat "+systemCAStore+"/.baiz-owner":
+		return []byte(r.mountID + " 1 0:1 /local/tmp/hydrare-ca-" + r.owner + "/roots " + systemCAStore + " rw - ext4 /dev/test rw\n"), nil
+	case cmd == "shell cat "+systemCAStore+"/.hydrare-owner":
 		return []byte(r.owner), nil
 	case cmd == "shell sh -c 'sha256sum /system/etc/security/cacerts/*'":
 		out := ""
@@ -126,7 +126,7 @@ func (r *sharedCertificateRunner) Run(_ context.Context, _ string, args ...strin
 			r.script = string(data)
 		}
 		return nil, nil
-	case strings.HasPrefix(cmd, "shell sh /data/local/tmp/baiz-ca-"):
+	case strings.HasPrefix(cmd, "shell sh /data/local/tmp/hydrare-ca-"):
 		if !strings.Contains(r.script, "set -C") || strings.Contains(r.script, "mount --bind") {
 			return nil, errors.New("shared store script was destructive")
 		}
@@ -138,7 +138,7 @@ func (r *sharedCertificateRunner) Run(_ context.Context, _ string, args ...strin
 	}
 	return nil, errors.New("unexpected shared certificate command: " + cmd)
 }
-func TestSharedBaizCertificateStoreAddsAndRestoresOnlyItsOwnCA(t *testing.T) {
+func TestSharedHydraReCertificateStoreAddsAndRestoresOnlyItsOwnCA(t *testing.T) {
 	certificate, parsed := testCertificatePEM(t)
 	subject := md5.Sum(parsed.RawSubject)
 	existing := fmt.Sprintf("%08x.0", binary.LittleEndian.Uint32(subject[:4]))
@@ -206,13 +206,13 @@ func (r *suCertificateRunner) Run(_ context.Context, _ string, args ...string) (
 		return []byte("30"), nil
 	case cmd == "shell cat /proc/self/mountinfo":
 		// Magisk exposes module-modified certificates through a tmpfs mirror
-		// whose mount root equals the mount point; the Baiz lease stacks on top.
+		// whose mount root equals the mount point; the HydraRe lease stacks on top.
 		out := "856 31 0:30 " + systemCAStore + " " + systemCAStore + " rw shared:258 - tmpfs worker ro\n"
 		if r.mounted {
-			out += "901 1 0:1 /local/tmp/baiz-ca-" + r.lease.Owner + "/roots " + systemCAStore + " rw shared:27 - ext4 /dev/test rw\n"
+			out += "901 1 0:1 /local/tmp/hydrare-ca-" + r.lease.Owner + "/roots " + systemCAStore + " rw shared:27 - ext4 /dev/test rw\n"
 		}
 		return []byte(out), nil
-	case cmd == "shell cat "+systemCAStore+"/.baiz-owner":
+	case cmd == "shell cat "+systemCAStore+"/.hydrare-owner":
 		return []byte(r.lease.Owner), nil
 	case cmd == "shell sh -c 'sha256sum /system/etc/security/cacerts/*'":
 		out := ""
@@ -231,8 +231,8 @@ func (r *suCertificateRunner) Run(_ context.Context, _ string, args ...string) (
 			r.script = string(data)
 		}
 		return nil, nil
-	case strings.HasPrefix(cmd, "shell su -c sh /data/local/tmp/baiz-ca-"):
-		if !strings.Contains(r.script, "mount --bind") || !strings.Contains(r.script, ".baiz-owner") {
+	case strings.HasPrefix(cmd, "shell su -c sh /data/local/tmp/hydrare-ca-"):
+		if !strings.Contains(r.script, "mount --bind") || !strings.Contains(r.script, ".hydrare-owner") {
 			return nil, errors.New("install script missing ownership marker")
 		}
 		r.mounted = true
@@ -306,8 +306,8 @@ func (r *mountFixtureRunner) Run(_ context.Context, _ string, args ...string) ([
 		return []byte("30"), nil
 	case cmd == "shell cat /proc/self/mountinfo":
 		return []byte(r.mountinfo), nil
-	case cmd == "shell cat "+systemCAStore+"/.baiz-owner":
-		return nil, errors.New("no Baiz marker")
+	case cmd == "shell cat "+systemCAStore+"/.hydrare-owner":
+		return nil, errors.New("no HydraRe marker")
 	case r.lease != nil && cmd == "shell su -c rm -rf "+r.lease.Directory:
 		r.removed = true
 		return nil, nil
@@ -330,7 +330,7 @@ func TestForeignCertificateMountIsRefused(t *testing.T) {
 
 func TestCertificateRestoreSkipsPlatformOverlayAndCleansLease(t *testing.T) {
 	owner := strings.Repeat("d", 32)
-	lease := &CertificateLease{Owner: owner, Directory: "/data/local/tmp/baiz-ca-" + owner, Filename: "22222222.0", FileSHA256: strings.Repeat("c", 64), MountID: "901", Original: map[string]string{"11111111.0": strings.Repeat("a", 64)}}
+	lease := &CertificateLease{Owner: owner, Directory: "/data/local/tmp/hydrare-ca-" + owner, Filename: "22222222.0", FileSHA256: strings.Repeat("c", 64), MountID: "901", Original: map[string]string{"11111111.0": strings.Repeat("a", 64)}}
 	runner := &mountFixtureRunner{mountinfo: overlayMountInfo(), lease: lease}
 	l := &Lab{manager: &Manager{options: Options{Runner: runner}}, binary: "fake-adb", Serial: "FA81Z1A03239"}
 	if err := l.RestoreCertificate(context.Background(), lease); err != nil || !runner.removed {
@@ -340,8 +340,8 @@ func TestCertificateRestoreSkipsPlatformOverlayAndCleansLease(t *testing.T) {
 
 func TestCertificateRestoreRefusesLeaseCoveredByForeignMount(t *testing.T) {
 	owner := strings.Repeat("e", 32)
-	lease := &CertificateLease{Owner: owner, Directory: "/data/local/tmp/baiz-ca-" + owner, Filename: "22222222.0", FileSHA256: strings.Repeat("c", 64), MountID: "901", Original: map[string]string{"11111111.0": strings.Repeat("a", 64)}}
-	mountinfo := "901 1 0:1 /local/tmp/baiz-ca-" + owner + "/roots " + systemCAStore + " rw - ext4 /dev/test rw\n" +
+	lease := &CertificateLease{Owner: owner, Directory: "/data/local/tmp/hydrare-ca-" + owner, Filename: "22222222.0", FileSHA256: strings.Repeat("c", 64), MountID: "901", Original: map[string]string{"11111111.0": strings.Repeat("a", 64)}}
+	mountinfo := "901 1 0:1 /local/tmp/hydrare-ca-" + owner + "/roots " + systemCAStore + " rw - ext4 /dev/test rw\n" +
 		"902 901 0:1 /local/tmp/other-certs " + systemCAStore + " rw - ext4 /dev/test rw\n"
 	runner := &mountFixtureRunner{mountinfo: mountinfo, lease: lease}
 	l := &Lab{manager: &Manager{options: Options{Runner: runner}}, binary: "fake-adb", Serial: "FA81Z1A03239"}

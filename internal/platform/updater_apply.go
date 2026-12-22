@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -14,7 +14,7 @@ import (
 
 // collectSwapEntries enumerates every managed file/directory in the extracted
 // release package while strictly skipping user data directories (work/) and
-// the update workspace (.baiz-update/). The web/ directory is expanded to its
+// the update workspace (.hydrare-update/). The web/ directory is expanded to its
 // children so unrelated local files inside web/ remain untouched.
 func collectSwapEntries(extractedDir string) ([]string, error) {
 	items, err := os.ReadDir(extractedDir)
@@ -62,7 +62,7 @@ func stripMacQuarantine(dir string) {
 
 func (u *Updater) applyUnixImmediate(extractedDir string, entries []string, backupDir string) error {
 	stripMacQuarantine(extractedDir)
-	for _, name := range []string{"baiz", "start-baiz.command"} {
+	for _, name := range []string{"hydrare", "start-hydrare.command"} {
 		candidate := filepath.Join(extractedDir, name)
 		if info, err := os.Stat(candidate); err == nil && info.Mode().IsRegular() {
 			_ = os.Chmod(candidate, 0755)
@@ -77,7 +77,7 @@ func (u *Updater) applyUnixImmediate(extractedDir string, entries []string, back
 	// before executing the newly installed binary with the original arguments.
 	pid := os.Getpid()
 	script := `pid="$1"; bin="$2"; shift 2; i=0; while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 150 ]; do sleep 0.2; i=$((i+1)); done; exec "$bin" "$@"`
-	args := []string{"-c", script, "baiz-relaunch", fmt.Sprintf("%d", pid), u.cfg.Executable}
+	args := []string{"-c", script, "hydrare-relaunch", fmt.Sprintf("%d", pid), u.cfg.Executable}
 	args = append(args, u.cfg.Args...)
 	cmd := exec.Command("/bin/sh", args...)
 	cmd.Dir = u.cfg.AppRoot

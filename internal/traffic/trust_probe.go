@@ -38,7 +38,7 @@ func (d *DeviceRelay) StartTrustProbe() (*TrustProbe, error) {
 		p.mu.Lock()
 		nonce := p.Nonce
 		p.mu.Unlock()
-		if r.URL.Path != "/baiz-trust/"+nonce {
+		if r.URL.Path != "/hydrare-trust/"+nonce {
 			http.NotFound(w, r)
 			return
 		}

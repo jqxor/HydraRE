@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/storage"
+	"hydrare/internal/storage"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -30,7 +30,7 @@ type ownedDeletionDir struct {
 // Open each parent without following executor-controlled symlinks. The Root
 // descriptor stays anchored even if an ancestor is renamed concurrently.
 func openDeletionDir(path taskDeletionPath) (*ownedDeletionDir, error) {
-	if !filepath.IsAbs(path.Root) || filepath.Dir(path.Root) == path.Root || filepath.IsAbs(path.Relative) || !safeStorageID(filepath.Base(path.Relative)) || (!strings.HasPrefix(path.Trash, ".baiz-delete-") || !safeStorageID(strings.TrimPrefix(path.Trash, "."))) {
+	if !filepath.IsAbs(path.Root) || filepath.Dir(path.Root) == path.Root || filepath.IsAbs(path.Relative) || !safeStorageID(filepath.Base(path.Relative)) || (!strings.HasPrefix(path.Trash, ".hydrare-delete-") || !safeStorageID(strings.TrimPrefix(path.Trash, "."))) {
 		return nil, bad("任务清理路径无效")
 	}
 	info, err := os.Lstat(path.Root)
@@ -217,7 +217,7 @@ func (s *Store) taskDeletionPaths(tx *sql.Tx, task Task, nonce string) ([]taskDe
 		paths = append(paths, taskDeletionPath{Root: root, Relative: filepath.Join("resources", job.ID)})
 	}
 	for i := range paths {
-		paths[i].Trash = ".baiz-delete-" + task.ID + "-" + nonce + fmt.Sprint(i)
+		paths[i].Trash = ".hydrare-delete-" + task.ID + "-" + nonce + fmt.Sprint(i)
 	}
 	return paths, nil
 }
@@ -259,7 +259,7 @@ func (s *Store) DeleteTask(taskID string) error {
 				return bad("删除记录与任务不匹配")
 			}
 			for i, path := range job.Paths {
-				if path.Root != expected[i].Root || path.Relative != expected[i].Relative || !strings.HasPrefix(path.Trash, ".baiz-delete-"+task.ID+"-") {
+				if path.Root != expected[i].Root || path.Relative != expected[i].Relative || !strings.HasPrefix(path.Trash, ".hydrare-delete-"+task.ID+"-") {
 					return bad("删除记录不在本任务托管位置")
 				}
 			}

@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"testing"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 func TestDeviceDetachKeepsRecoveryAndTaskMaterialsWhileParkingQueue(t *testing.T) {

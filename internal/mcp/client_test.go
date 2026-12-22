@@ -15,7 +15,7 @@ import (
 )
 
 func TestStdioMCPCrashHelper(t *testing.T) {
-	if os.Getenv("BAIZ_TEST_MCP_CRASH_HELPER") != "1" {
+	if os.Getenv("HYDRARE_TEST_MCP_CRASH_HELPER") != "1" {
 		return
 	}
 	fmt.Fprintln(os.Stderr, "Fatal MCP startup error: missing API_TOKEN")
@@ -85,7 +85,7 @@ func TestHTTPSSEReconstructsMultilineEventsAndIgnoresKeepalives(t *testing.T) {
 func TestStdioStartupCrashIncludesStderrDiagnostic(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	env := append(os.Environ(), "BAIZ_TEST_MCP_CRASH_HELPER=1")
+	env := append(os.Environ(), "HYDRARE_TEST_MCP_CRASH_HELPER=1")
 	c, err := Stdio(ctx, os.Args[0], []string{"-test.run=^TestStdioMCPCrashHelper$"}, env, "")
 	if err != nil {
 		t.Fatal(err)

@@ -59,7 +59,7 @@ func TestHTTPActualRoutesAndEmptyLists(t *testing.T) {
 	s.transaction(func(tx *sql.Tx) error {
 		return save(tx, "device", "android:emulator-test", map[string]any{"serial": "emulator-test", "platform": "android", "registered": true})
 	})
-	if w := call(h, "POST", "/api/projects", `{"name":"test","scope":["https://api.baiz.test"],"device_serial":"emulator-test"}`); w.Code != 201 {
+	if w := call(h, "POST", "/api/projects", `{"name":"test","scope":["https://api.hydrare.test"],"device_serial":"emulator-test"}`); w.Code != 201 {
 		t.Fatal(w.Code, w.Body)
 	}
 	if w := call(h, "GET", "/api/no-such-route", ""); w.Code != 404 || !strings.Contains(w.Header().Get("Content-Type"), "application/json") {
@@ -178,10 +178,10 @@ func (zeroReader) Read(p []byte) (int, error) { clear(p); return len(p), nil }
 func TestHTTPUploadBeyondOldLimitStreamsToDisk(t *testing.T) {
 	s := testStore(t)
 	h := testHandler(t, s)
-	header := "--baiz-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"too-big.apk\"\r\nContent-Type: application/octet-stream\r\n\r\n"
-	body := io.MultiReader(strings.NewReader(header), io.LimitReader(zeroReader{}, (33<<20)+1), strings.NewReader("\r\n--baiz-boundary--\r\n"))
+	header := "--hydrare-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"too-big.apk\"\r\nContent-Type: application/octet-stream\r\n\r\n"
+	body := io.MultiReader(strings.NewReader(header), io.LimitReader(zeroReader{}, (33<<20)+1), strings.NewReader("\r\n--hydrare-boundary--\r\n"))
 	r := httptest.NewRequest("POST", "http://127.0.0.1:39190/api/samples", body)
-	r.Header.Set("Content-Type", "multipart/form-data; boundary=baiz-boundary")
+	r.Header.Set("Content-Type", "multipart/form-data; boundary=hydrare-boundary")
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
 	if w.Code != 201 {
@@ -215,7 +215,7 @@ func TestHTTPReportAvailabilityAndSPAFallback(t *testing.T) {
 	p := testProject(t, s)
 	task := testTask(t, s, p, "backend")
 	webDir := t.TempDir()
-	if e := os.WriteFile(filepath.Join(webDir, "index.html"), []byte("<main>Baiz SPA</main>"), 0600); e != nil {
+	if e := os.WriteFile(filepath.Join(webDir, "index.html"), []byte("<main>HydraRe SPA</main>"), 0600); e != nil {
 		t.Fatal(e)
 	}
 	h, e := NewHandler(s, webDir, "127.0.0.1:39190")
@@ -226,7 +226,7 @@ func TestHTTPReportAvailabilityAndSPAFallback(t *testing.T) {
 	if w := call(h, "GET", path, ""); w.Code != 409 {
 		t.Fatal("unfinished report downloadable", w.Code)
 	}
-	if w := call(h, "GET", "/tasks/123", ""); w.Code != 200 || !strings.Contains(w.Body.String(), "Baiz SPA") {
+	if w := call(h, "GET", "/tasks/123", ""); w.Code != 200 || !strings.Contains(w.Body.String(), "HydraRe SPA") {
 		t.Fatal("SPA fallback broken", w.Code, w.Body)
 	}
 	if w := call(h, "GET", "/assets/missing.js", ""); w.Code != 404 {
@@ -249,9 +249,9 @@ func TestHTTPReportAvailabilityAndSPAFallback(t *testing.T) {
 func TestHTTPInterruptedSampleDoesNotPublishPartialFile(t *testing.T) {
 	s := testStore(t)
 	h := testHandler(t, s)
-	body := "--baiz-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"partial.apk\"\r\n\r\npartial"
+	body := "--hydrare-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"partial.apk\"\r\n\r\npartial"
 	r := httptest.NewRequest("POST", "http://127.0.0.1:39190/api/samples", strings.NewReader(body))
-	r.Header.Set("Content-Type", "multipart/form-data; boundary=baiz-boundary")
+	r.Header.Set("Content-Type", "multipart/form-data; boundary=hydrare-boundary")
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, r)
 	if w.Code != 400 {
@@ -277,16 +277,16 @@ func TestLargeSampleTransferHasNoShortJSONDeadline(t *testing.T) {
 	input, output := io.Pipe()
 	go func() {
 		defer output.Close()
-		io.WriteString(output, "--baiz-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"slow.apk\"\r\n\r\n")
+		io.WriteString(output, "--hydrare-boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"slow.apk\"\r\n\r\n")
 		time.Sleep(250 * time.Millisecond)
-		io.WriteString(output, "synthetic\r\n--baiz-boundary--\r\n")
+		io.WriteString(output, "synthetic\r\n--hydrare-boundary--\r\n")
 	}()
 	request, err := http.NewRequest("POST", server.URL+"/api/samples", input)
 	if err != nil {
 		t.Fatal(err)
 	}
 	request.Host = "127.0.0.1:39190"
-	request.Header.Set("Content-Type", "multipart/form-data; boundary=baiz-boundary")
+	request.Header.Set("Content-Type", "multipart/form-data; boundary=hydrare-boundary")
 	client := http.Client{Timeout: 3 * time.Second}
 	response, err := client.Do(request)
 	if err != nil {

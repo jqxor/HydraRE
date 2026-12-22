@@ -14,7 +14,7 @@ import (
 	"unicode/utf8"
 )
 
-var knowledgeCSVFields = []string{"id", "project_id", "task_id", "category", "topic", "title", "content", "created_at", "baiz_csv_encoding"}
+var knowledgeCSVFields = []string{"id", "project_id", "task_id", "category", "topic", "title", "content", "created_at", "hydrare_csv_encoding"}
 
 func csvSafe(value string) string {
 	// CSV readers normalize embedded CRLF; encode CR and backslashes reversibly.
@@ -48,7 +48,7 @@ func exportKnowledge(items []Knowledge, format string) ([]byte, string, error) {
 		e = writer.Error()
 		raw = buf.Bytes()
 	} else {
-		raw, e = json.MarshalIndent(knowledgeBundle{Format: "baiz-knowledge", Version: 1, Items: items}, "", "  ")
+		raw, e = json.MarshalIndent(knowledgeBundle{Format: "hydrare-knowledge", Version: 1, Items: items}, "", "  ")
 	}
 	if e != nil {
 		return nil, "", e
@@ -98,7 +98,7 @@ func parseKnowledgeJSON(raw []byte) ([]Knowledge, error) {
 		if e := json.Unmarshal(raw, &envelope); e != nil {
 			return nil, bad("JSON 格式无效")
 		}
-		if envelope.Format != "" && envelope.Format != "baiz-knowledge" {
+		if envelope.Format != "" && envelope.Format != "hydrare-knowledge" {
 			return nil, bad("不支持此知识 JSON 格式")
 		}
 		if envelope.Version != 0 && envelope.Version != 1 {
@@ -169,9 +169,9 @@ func parseKnowledgeCSV(raw []byte) ([]Knowledge, error) {
 		}
 		decode := func(name string) string {
 			value := get(name)
-			if get("baiz_csv_encoding") == "apostrophe-backslash-v1" {
+			if get("hydrare_csv_encoding") == "apostrophe-backslash-v1" {
 				value = strings.NewReplacer("\\\\", "\\", "\\r", "\r").Replace(strings.TrimPrefix(value, "'"))
-			} else if get("baiz_csv_encoding") == "apostrophe-v1" {
+			} else if get("hydrare_csv_encoding") == "apostrophe-v1" {
 				value = strings.TrimPrefix(value, "'")
 			}
 			return value

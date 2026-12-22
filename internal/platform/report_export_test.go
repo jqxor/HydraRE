@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"baiz/internal/agent"
-	"baiz/internal/agent/contract"
-	"baiz/internal/storage"
+	"hydrare/internal/agent"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/storage"
 )
 
 func TestSnapshotReportLeavesLiveDatabaseAndWorkspaceExportsUntouched(t *testing.T) {

@@ -4,7 +4,7 @@ import { api } from './api'
 import { ActionButton } from './IntegrationUI'
 import type { RuntimeItem } from './RuntimeSettings'
 import { Icon } from './Icon'
-import bundledPresets from 'virtual:baiz-provider-presets'
+import bundledPresets from 'virtual:hydrare-provider-presets'
 
 type Preset={billing_mode?:string;id:string;name:string;short_name?:string;base_url:string;api_format:string;auth_mode?:string;featured?:boolean;docs_url?:string;note?:string}
 type Model={id:string;name?:string;context_window?:number;max_output_tokens?:number}
@@ -53,8 +53,8 @@ export default function ProviderFields({draft,onChange,token,onToken,editing,cle
  }
  function toggleImport(){const opening=!importing;setImporting(opening);const preset=presets.find(item=>item.id===draft.vendor);setImportText(opening&&preset&&preset.id!=='custom'?templateJSON(preset):'')}
 
- async function fetchModels(){const version=++sequence.current,key=signature;setFetching(true);setError('');setNotice('');try{const data=await api<{models:Model[];truncated:boolean}>('/api/runtime/providers/models',{...(editing?{provider_id:draft.id}:{}),base_url:draft.base_url,api_format:draft.api_format||'responses',auth_mode:draft.auth_mode||'auto',token});if(sequence.current!==version||current.current!==key)return;if(!Array.isArray(data.models))throw new Error('模型列表响应无效，请检查 Baiz 后端及 API 协议');setModels(data.models);setFilter('');setNotice(data.models.length?`获取到 ${data.models.length} 个模型${data.truncated?'（列表达到分页上限）':''}，请选择或填写模型 ID。`:'服务未返回可用模型，可手工填写模型 ID。')}catch(error){if(sequence.current===version&&current.current===key)setError(error instanceof Error?error.message:'获取模型列表失败')}finally{if(sequence.current===version&&current.current===key)setFetching(false)}}
- async function testConnection(){const version=++sequence.current,key=connectionSignature;setTesting(true);setError('');setConnectionNotice('');try{const result=await api<{ok:boolean}>('/api/runtime/providers/test',{...(editing?{provider_id:draft.id}:{}),base_url:draft.base_url,api_format:draft.api_format||'responses',auth_mode:draft.auth_mode||'auto',token,model:draft.model});if(result.ok!==true)throw new Error('模型连接测试响应无效，请检查 Baiz 后端版本');if(sequence.current===version&&currentConnection.current===key)setConnectionNotice('连接成功，鉴权与模型访问已验证。测试不会保存草稿；如修改了表单，请点击“保存配置”。')}catch(error){if(sequence.current===version&&currentConnection.current===key)setError(error instanceof Error?error.message:'模型连接测试失败')}finally{if(sequence.current===version&&currentConnection.current===key)setTesting(false)}}
+ async function fetchModels(){const version=++sequence.current,key=signature;setFetching(true);setError('');setNotice('');try{const data=await api<{models:Model[];truncated:boolean}>('/api/runtime/providers/models',{...(editing?{provider_id:draft.id}:{}),base_url:draft.base_url,api_format:draft.api_format||'responses',auth_mode:draft.auth_mode||'auto',token});if(sequence.current!==version||current.current!==key)return;if(!Array.isArray(data.models))throw new Error('模型列表响应无效，请检查 HydraRe 后端及 API 协议');setModels(data.models);setFilter('');setNotice(data.models.length?`获取到 ${data.models.length} 个模型${data.truncated?'（列表达到分页上限）':''}，请选择或填写模型 ID。`:'服务未返回可用模型，可手工填写模型 ID。')}catch(error){if(sequence.current===version&&current.current===key)setError(error instanceof Error?error.message:'获取模型列表失败')}finally{if(sequence.current===version&&current.current===key)setFetching(false)}}
+ async function testConnection(){const version=++sequence.current,key=connectionSignature;setTesting(true);setError('');setConnectionNotice('');try{const result=await api<{ok:boolean}>('/api/runtime/providers/test',{...(editing?{provider_id:draft.id}:{}),base_url:draft.base_url,api_format:draft.api_format||'responses',auth_mode:draft.auth_mode||'auto',token,model:draft.model});if(result.ok!==true)throw new Error('模型连接测试响应无效，请检查 HydraRe 后端版本');if(sequence.current===version&&currentConnection.current===key)setConnectionNotice('连接成功，鉴权与模型访问已验证。测试不会保存草稿；如修改了表单，请点击“保存配置”。')}catch(error){if(sequence.current===version&&currentConnection.current===key)setError(error instanceof Error?error.message:'模型连接测试失败')}finally{if(sequence.current===version&&currentConnection.current===key)setTesting(false)}}
  function changeProtocol(format:string){
   const glmURLs:Record<string,string>={chat_completions:'https://open.bigmodel.cn/api/coding/paas/v4',responses:'https://open.bigmodel.cn/api/v1',anthropic_messages:'https://open.bigmodel.cn/api/anthropic/v1'}
   const base=(draft.base_url||'').replace(/\/$/,'')
@@ -114,7 +114,7 @@ export default function ProviderFields({draft,onChange,token,onToken,editing,cle
   <label>模型 ID<input required value={draft.model||''} placeholder="从列表选择，或手工填写模型 ID" onChange={e=>onChange({model:e.target.value})}/></label>
   <UIDisclosure title="上下文与输出参数" description="上下文窗口留空时，宿主采用本地默认值">
    <div className="runtime-two">
-    <label>上下文窗口 tokens（可选）<input type="number" min={1000} max={limits.window ?? maxContextWindow} value={draft.context_window||''} placeholder="留空使用 BaizAgent 默认" onChange={e=>onChange({context_window:e.target.value?Number(e.target.value):0})}/></label>
+    <label>上下文窗口 tokens（可选）<input type="number" min={1000} max={limits.window ?? maxContextWindow} value={draft.context_window||''} placeholder="留空使用 HydraReAgent 默认" onChange={e=>onChange({context_window:e.target.value?Number(e.target.value):0})}/></label>
     {hasOutputField&&<label>最大输出 tokens（可选）<input type="number" min={1} max={limits.output ?? maxOutputTokens} value={draft.max_output_tokens||''} placeholder="留空由服务端决定（Messages 回退 8192）" onChange={e=>onChange({max_output_tokens:e.target.value?Number(e.target.value):0})}/></label>}
    </div>
    {limits.window&&<p className="field-hint">模型报告的上下文窗口上限为 {limits.window} tokens。</p>}

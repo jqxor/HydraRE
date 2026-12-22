@@ -19,9 +19,9 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/agent"
-	"baiz/internal/device"
-	"baiz/internal/downloads"
+	"hydrare/internal/agent"
+	"hydrare/internal/device"
+	"hydrare/internal/downloads"
 )
 
 type environmentTransport func(*http.Request) (*http.Response, error)
@@ -60,7 +60,7 @@ func arm64FridaArchive(t *testing.T) ([]byte, string) {
 // Explicit opt-in: download/cache the official host resource without touching
 // Android or opening a running application's database.
 func TestOfficialFridaCacheSmoke(t *testing.T) {
-	root := os.Getenv("BAIZ2_FRIDA_DOWNLOAD_ROOT")
+	root := os.Getenv("HYDRARE_FRIDA_DOWNLOAD_ROOT")
 	if root == "" {
 		t.Skip("official resource download opt-in")
 	}
@@ -68,7 +68,7 @@ func TestOfficialFridaCacheSmoke(t *testing.T) {
 		t.Fatal("cache root must be absolute")
 	}
 	rt := &RuntimeIntegration{store: &Store{Root: root}}
-	version := os.Getenv("BAIZ2_FRIDA_VERSION")
+	version := os.Getenv("HYDRARE_FRIDA_VERSION")
 	if version == "" {
 		version = "17.18.0"
 	}
@@ -85,7 +85,7 @@ func TestOfficialFridaCacheSmoke(t *testing.T) {
 }
 
 func TestFridaDownloadFallsBackFromAPILimitAndCachesVerifiedBinary(t *testing.T) {
-	t.Setenv("BAIZ_GITHUB_MIRROR", "off")
+	t.Setenv("HYDRARE_GITHUB_MIRROR", "off")
 	archive, digest := arm64FridaArchive(t)
 	var calls atomic.Int32
 	var downloads atomic.Int32
@@ -147,7 +147,7 @@ func TestFridaDownloadFallsBackFromAPILimitAndCachesVerifiedBinary(t *testing.T)
 }
 
 func TestFridaLegacyReleaseUsesPinnedDigest(t *testing.T) {
-	t.Setenv("BAIZ_GITHUB_MIRROR", "off")
+	t.Setenv("HYDRARE_GITHUB_MIRROR", "off")
 	archive, digest := arm64FridaArchive(t)
 	var downloads atomic.Int32
 	rt := NewRuntimeIntegration(testStore(t), "fake")
@@ -217,7 +217,7 @@ func fridaReleaseJSON(version, arch, digest string) []byte {
 }
 
 func TestFridaDownloadUsesVerifiedMirrorBeforeOfficial(t *testing.T) {
-	t.Setenv("BAIZ_GITHUB_MIRROR", "https://mirror.example/")
+	t.Setenv("HYDRARE_GITHUB_MIRROR", "https://mirror.example/")
 	archive, digest := arm64FridaArchive(t)
 	var mirrorCalls, officialCalls atomic.Int32
 	rt := NewRuntimeIntegration(testStore(t), "fake")
@@ -247,7 +247,7 @@ func TestFridaDownloadUsesVerifiedMirrorBeforeOfficial(t *testing.T) {
 }
 
 func TestFridaDownloadFallsBackToOfficialWhenMirrorDigestDiffers(t *testing.T) {
-	t.Setenv("BAIZ_GITHUB_MIRROR", "https://mirror.example/")
+	t.Setenv("HYDRARE_GITHUB_MIRROR", "https://mirror.example/")
 	archive, digest := arm64FridaArchive(t)
 	var mirrorCalls, officialCalls atomic.Int32
 	rt := NewRuntimeIntegration(testStore(t), "fake")
@@ -363,7 +363,7 @@ func TestFailedEnvironmentCleanupCannotRemainReady(t *testing.T) {
 	s := testStore(t)
 	p := executionProject(t, s, testProject(t, s))
 	task := runtimeTask(t, s, p)
-	runner := &labRunner{status: "BAIZ2_OTHER"}
+	runner := &labRunner{status: "HYDRARE_OTHER"}
 	di, err := NewDeviceIntegration(s, "fake-adb", "", device.Options{Runner: runner, Resolver: func(_, configured string) (string, error) { return configured, nil }})
 	if err != nil {
 		t.Fatal(err)
@@ -390,7 +390,7 @@ func TestFailedEnvironmentCleanupCannotRemainReady(t *testing.T) {
 }
 
 func TestFridaMirrorRedirectsAndAggregatedFailures(t *testing.T) {
-	t.Setenv("BAIZ_GITHUB_MIRROR", "https://mirror.example/")
+	t.Setenv("HYDRARE_GITHUB_MIRROR", "https://mirror.example/")
 	mirrorCtx := downloads.WithPolicy(context.Background(), downloads.Policy{Mode: downloads.Mirror})
 	officialCtx := downloads.WithPolicy(context.Background(), downloads.Policy{Mode: downloads.Official})
 

@@ -22,10 +22,10 @@ func (c *Client) compactionCipher() (cipher.AEAD, error) {
 	return cipher.NewGCM(block)
 }
 func (c *Client) restoreCompaction(value string) (string, error) {
-	if !strings.HasPrefix(value, "baiz_compact_v1:") {
+	if !strings.HasPrefix(value, "hydrare_compact_v1:") {
 		return "", fmt.Errorf("无法恢复其他协议的压缩历史，请从原 Provider 恢复任务")
 	}
-	raw, e := base64.StdEncoding.DecodeString(strings.TrimPrefix(value, "baiz_compact_v1:"))
+	raw, e := base64.StdEncoding.DecodeString(strings.TrimPrefix(value, "hydrare_compact_v1:"))
 	aead, ce := c.compactionCipher()
 	if e != nil || ce != nil {
 		return "", fmt.Errorf("压缩历史无效")
@@ -33,7 +33,7 @@ func (c *Client) restoreCompaction(value string) (string, error) {
 	if len(raw) < aead.NonceSize() {
 		return "", fmt.Errorf("压缩历史无效")
 	}
-	text, e := aead.Open(nil, raw[:aead.NonceSize()], raw[aead.NonceSize():], []byte("baiz-model-compaction-v1"))
+	text, e := aead.Open(nil, raw[:aead.NonceSize()], raw[aead.NonceSize():], []byte("hydrare-model-compaction-v1"))
 	if e != nil {
 		return "", fmt.Errorf("压缩历史不属于本任务或内容已损坏")
 	}
@@ -98,7 +98,7 @@ func (c *Client) Compact(ctx context.Context, request map[string]any) (map[strin
 	}
 	nonce := make([]byte, aead.NonceSize())
 	rand.Read(nonce)
-	sealed := aead.Seal(nonce, nonce, []byte(text), []byte("baiz-model-compaction-v1"))
-	output := append(preserved, map[string]any{"type": "compaction", "id": newID("cmp"), "encrypted_content": "baiz_compact_v1:" + base64.StdEncoding.EncodeToString(sealed)})
+	sealed := aead.Seal(nonce, nonce, []byte(text), []byte("hydrare-model-compaction-v1"))
+	output := append(preserved, map[string]any{"type": "compaction", "id": newID("cmp"), "encrypted_content": "hydrare_compact_v1:" + base64.StdEncoding.EncodeToString(sealed)})
 	return map[string]any{"id": newID("cmpresp"), "object": "response.compaction", "created_at": time.Now().Unix(), "output": output, "usage": response["usage"]}, nil
 }

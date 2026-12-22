@@ -34,7 +34,7 @@ func (l *Lab) CertificateInstalled(ctx context.Context, c *CertificateLease, cer
 	if c.MountID != "" && m[0] != c.MountID || !strings.HasSuffix(m[3], strings.TrimPrefix(c.Directory, "/data")+"/roots") {
 		return false, nil
 	}
-	owner, err := l.Command(ctx, "shell", "cat", systemCAStore+"/.baiz-owner")
+	owner, err := l.Command(ctx, "shell", "cat", systemCAStore+"/.hydrare-owner")
 	if err != nil || strings.TrimSpace(string(owner)) != c.Owner {
 		return false, err
 	}

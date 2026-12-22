@@ -172,7 +172,7 @@ func TestAVDLaunchHeadlessLinuxAndSDKEnvPropagation(t *testing.T) {
 		}
 		return ""
 	}
-	if got := strings.Join(emulatorLaunchArgs("linux", noDisplay, "Baiz_Android_33"), " "); got != "-avd Baiz_Android_33 -no-window -no-audio -no-boot-anim" {
+	if got := strings.Join(emulatorLaunchArgs("linux", noDisplay, "HydraRe_Android_33"), " "); got != "-avd HydraRe_Android_33 -no-window -no-audio -no-boot-anim" {
 		t.Fatalf("expected headless flags on display-less Linux, got %q", got)
 	}
 	for _, tc := range []struct {
@@ -184,7 +184,7 @@ func TestAVDLaunchHeadlessLinuxAndSDKEnvPropagation(t *testing.T) {
 		{"darwin", noDisplay},
 		{"windows", noDisplay},
 	} {
-		if got := strings.Join(emulatorLaunchArgs(tc.goos, tc.getenv, "Baiz_Android_33"), " "); got != "-avd Baiz_Android_33" {
+		if got := strings.Join(emulatorLaunchArgs(tc.goos, tc.getenv, "HydraRe_Android_33"), " "); got != "-avd HydraRe_Android_33" {
 			t.Fatalf("unexpected headless flags for %s: %q", tc.goos, got)
 		}
 	}

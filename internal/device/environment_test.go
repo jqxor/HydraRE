@@ -72,16 +72,16 @@ func (r *environmentRunner) Run(_ context.Context, _ string, args ...string) ([]
 		return nil, nil
 	case strings.HasPrefix(key, "push "):
 		return nil, nil
-	case strings.HasPrefix(key, "shell sh /data/local/tmp/baiz-frida-"):
-		return []byte("BAIZ_FRIDA_RESTORED"), nil
-	case strings.Contains(key, "BAIZ_FRIDA_RESTORED"):
-		return []byte("BAIZ_FRIDA_RESTORED"), nil
+	case strings.HasPrefix(key, "shell sh /data/local/tmp/hydrare-frida-"):
+		return []byte("HYDRARE_FRIDA_RESTORED"), nil
+	case strings.Contains(key, "HYDRARE_FRIDA_RESTORED"):
+		return []byte("HYDRARE_FRIDA_RESTORED"), nil
 	default:
 		return nil, fmt.Errorf("unexpected fixture command: %s", key)
 	}
 }
 func TestVPNDefaultDetailAndInterruptedGrantAreRecoverable(t *testing.T) {
-	r := &environmentRunner{mode: "default", owner: "com.baiz.capture", defaultDetail: true}
+	r := &environmentRunner{mode: "default", owner: "com.hydrare.capture", defaultDetail: true}
 	l := environmentLab(r)
 	ctx := context.Background()
 	lease, err := l.PlanVPNPermission(ctx)

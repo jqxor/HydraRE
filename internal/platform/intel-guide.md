@@ -1,4 +1,4 @@
-# Baiz 情报库导览
+# HydraRe 情报库导览
 
 固定路径：`intelligence/README.md`。本文件是当前任务准备时的项目索引快照；主 Agent、普通子 Agent、服务端、客户端与验证阶段共用。
 

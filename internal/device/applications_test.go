@@ -14,14 +14,14 @@ type catalogRunner struct {
 
 func (f *catalogRunner) Run(ctx context.Context, binary string, args ...string) ([]byte, error) {
 	cmd := strings.Join(args[2:], " ")
-	if cmd == "shell pm path com.baiz.capture" {
+	if cmd == "shell pm path com.hydrare.capture" {
 		return []byte("package:/data/app/companion/base.apk"), nil
 	}
-	if strings.HasSuffix(cmd, "com.baiz.capture.AppCatalog") {
+	if strings.HasSuffix(cmd, "com.hydrare.capture.AppCatalog") {
 		if f.unavailable {
 			return nil, errors.New("companion not yet updated")
 		}
-		return []byte(`baiz_apps=[{"package":"com.example.app","name":"示例购物"},{"package":"com.other.pkg","name":"Example Reader"},{"package":"com.foreign.hidden","name":"unlisted app"}]`), nil
+		return []byte(`hydrare_apps=[{"package":"com.example.app","name":"示例购物"},{"package":"com.other.pkg","name":"Example Reader"},{"package":"com.foreign.hidden","name":"unlisted app"}]`), nil
 	}
 	return f.base.Run(ctx, binary, args...)
 }

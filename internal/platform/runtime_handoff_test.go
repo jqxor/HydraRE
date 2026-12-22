@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/research"
+	"hydrare/internal/research"
 )
 
 func TestHandoffPreservesFullGoalAndCheckpointWithoutPromptReplay(t *testing.T) {

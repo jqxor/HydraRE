@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/localtime"
+	"hydrare/internal/localtime"
 )
 
 type BlackboardEntry struct {

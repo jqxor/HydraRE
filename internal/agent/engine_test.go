@@ -1,9 +1,9 @@
 package agent
 
 import (
-	"baiz/internal/agent/contract"
-	"baiz/internal/modelapi"
-	"baiz/internal/storage"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/modelapi"
+	"hydrare/internal/storage"
 	"context"
 	"encoding/json"
 	"errors"
@@ -24,7 +24,7 @@ func (f modelFunc) Stream(ctx context.Context, r contract.Request, d func(string
 func testSpec(t *testing.T, p Provider) Spec {
 	t.Helper()
 	root := t.TempDir()
-	return Spec{Workspace: root, Home: filepath.Join(root, ".baiz-agent"), Database: filepath.Join(root, "agent.sqlite"), ThreadID: "session_test", System: "You are a test agent", Prompt: "read input.txt", Provider: p, ContextWindow: 16000, MaxOutput: 1000, Concurrency: 1, ToolConcurrency: 2, Env: []string{"PATH=/usr/bin:/bin"}}
+	return Spec{Workspace: root, Home: filepath.Join(root, ".hydrare-agent"), Database: filepath.Join(root, "agent.sqlite"), ThreadID: "session_test", System: "You are a test agent", Prompt: "read input.txt", Provider: p, ContextWindow: 16000, MaxOutput: 1000, Concurrency: 1, ToolConcurrency: 2, Env: []string{"PATH=/usr/bin:/bin"}}
 }
 func TestNativeToolLoopPersistsAndResumes(t *testing.T) {
 	step := 0

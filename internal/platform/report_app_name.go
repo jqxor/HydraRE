@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 // enrichReportApps completes the report's copy of the sample facts: the stored

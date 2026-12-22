@@ -3,24 +3,18 @@ package appidentity
 import (
 	"os"
 	"path/filepath"
-	"strings"
 )
 
-// New configuration uses BAIZ_. Existing deployments may keep BAIZ2_ aliases.
+// Env reads one HydraRe environment variable. Unprefixed keys are passed
+// through unchanged so callers can use the same accessor for every setting.
 func Env(key string) string {
-	name := strings.Replace(key, "BAIZ2_", "BAIZ_", 1)
-	if value := os.Getenv(name); value != "" {
-		return value
-	}
-	return os.Getenv(strings.Replace(name, "BAIZ_", "BAIZ2_", 1))
+	return os.Getenv(key)
 }
 
-// Reuse historical session directories without moving or deleting their data.
+// AgentDirectory is the per-task runtime directory. It is intentionally
+// distinct from the task's visible artifacts and cannot be read by file tools.
 func AgentDirectory(workspace string) string {
-	if _, err := os.Lstat(filepath.Join(workspace, ".baiz2-agent")); err == nil {
-		return ".baiz2-agent"
-	}
-	return ".baiz-agent"
+	return ".hydrare-agent"
 }
 
 func AgentHome(workspace string) string { return filepath.Join(workspace, AgentDirectory(workspace)) }

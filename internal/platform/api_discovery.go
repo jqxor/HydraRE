@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/agent/contract"
-	"baiz/internal/provider"
-	"baiz/internal/traffic"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/provider"
+	"hydrare/internal/traffic"
 )
 
 type APICandidate struct {

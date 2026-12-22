@@ -2,7 +2,6 @@ package platform
 
 import (
 	"archive/tar"
-	"baiz/internal/downloads"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
@@ -10,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hydrare/internal/downloads"
 	"io"
 	"net/http"
 	"net/url"
@@ -23,17 +23,22 @@ import (
 	"time"
 )
 
-// AppVersion is overridden at build time via -ldflags -X baiz/internal/platform.AppVersion=vX.Y.Z.
-var AppVersion = "dev"
+// AppVersion and UpdateRepo are overridden at build time via -ldflags -X.
+// UpdateRepo is "owner/repo" of the GitHub repository that publishes HydraRe
+// releases. The default is HydraRe's own repository; scripts/build.py injects
+// the build repository on release builds so forks update from themselves.
+var (
+	AppVersion = "dev"
+	UpdateRepo = "jqxor/HydraRE"
+)
 
 const (
-	UpdateRepo          = "Seren0721/Biaz"
 	updateCheckCooldown = 15 * time.Minute
 	maxUpdateArchive    = int64(256 << 20)
 	maxUpdateExpanded   = int64(1 << 30)
 	maxUpdateFile       = int64(512 << 20)
 	maxUpdateEntries    = 20000
-	updateDirName       = ".baiz-update"
+	updateDirName       = ".hydrare-update"
 )
 
 var releaseTagPattern = regexp.MustCompile(`^v?([0-9]+)\.([0-9]+)\.([0-9]+)$`)
@@ -109,11 +114,23 @@ type Updater struct {
 	relaunchFn   func(extractedDir string, entries []string, backupDir string) error
 }
 
+func validUpdateRepo(value string) bool {
+	parts := strings.Split(value, "/")
+	return len(parts) == 2 && parts[0] != "" && parts[1] != "" && !strings.ContainsAny(value, " \t\r\n")
+}
+
 func NewUpdater(store *Store, cfg UpdateConfig) *Updater {
+	repo := UpdateRepo
+	if override := strings.TrimSpace(os.Getenv("HYDRARE_UPDATE_REPO")); override != "" {
+		repo = override
+	}
+	if !validUpdateRepo(repo) {
+		repo = ""
+	}
 	u := &Updater{
 		store: store,
 		cfg:   cfg,
-		repo:  UpdateRepo,
+		repo:  repo,
 		job:   UpdateJob{Phase: "idle"},
 	}
 	if cfg.AppRoot != "" {
@@ -185,7 +202,7 @@ func expectedUpdateAssetName(goos, goarch string) string {
 	if goos == "windows" {
 		ext = ".zip"
 	}
-	return fmt.Sprintf("baiz-%s-%s%s", goos, goarch, ext)
+	return fmt.Sprintf("hydrare-%s-%s%s", goos, goarch, ext)
 }
 
 func (u *Updater) detectInstallMode() (string, string) {
@@ -202,7 +219,7 @@ func (u *Updater) detectInstallMode() (string, string) {
 	if _, err := os.Stat(filepath.Join(root, "web", "dist", "index.html")); err != nil {
 		return "unknown", "未检测到标准发布包目录结构，请手动下载最新安装包。"
 	}
-	probe := filepath.Join(root, ".baiz-write-probe")
+	probe := filepath.Join(root, ".hydrare-write-probe")
 	if err := os.WriteFile(probe, []byte("ok"), 0600); err != nil {
 		return "release", "当前程序目录无写入权限，请移动到可写目录或使用管理员权限更新。"
 	}
@@ -238,6 +255,10 @@ func (u *Updater) Status() UpdateStatus {
 	}
 	if !checkedAt.IsZero() {
 		out.CheckedAt = checkedAt.In(time.Local).Format(time.RFC3339)
+	}
+	if u.repo == "" {
+		out.CanApply = false
+		out.CannotApplyReason = "未配置更新仓库；请使用带 UpdateRepo 构建变量的发布包，或设置 HYDRARE_UPDATE_REPO=owner/repo"
 	}
 	if cached != nil {
 		out.LatestVersion = cached.Tag
@@ -283,6 +304,13 @@ func findAsset(assets []releaseAssetInfo, name string) (releaseAssetInfo, bool) 
 }
 
 func (u *Updater) Check(ctx context.Context, force bool) (UpdateStatus, error) {
+	if u.repo == "" {
+		err := errors.New("未配置更新仓库；请使用带 UpdateRepo 构建变量的发布包，或设置 HYDRARE_UPDATE_REPO=owner/repo")
+		u.mu.Lock()
+		u.checkErr = err.Error()
+		u.mu.Unlock()
+		return u.Status(), err
+	}
 	u.mu.Lock()
 	if !force && u.cached != nil && time.Since(u.checkedAt) < updateCheckCooldown {
 		u.mu.Unlock()
@@ -310,12 +338,15 @@ func (u *Updater) Check(ctx context.Context, force bool) (UpdateStatus, error) {
 }
 
 func (u *Updater) fetchLatestRelease(ctx context.Context) (releaseInfo, error) {
+	if u.repo == "" {
+		return releaseInfo{}, errors.New("未配置更新仓库")
+	}
 	client := u.httpClient()
 	apiURL := u.apiBase() + "/repos/" + u.repo + "/releases/latest"
 	req, err := http.NewRequestWithContext(ctx, "GET", apiURL, nil)
 	if err == nil {
 		req.Header.Set("Accept", "application/vnd.github+json")
-		req.Header.Set("User-Agent", "Baiz-Updater/1")
+		req.Header.Set("User-Agent", "HydraRe-Updater/1")
 		if resp, doErr := client.Do(req); doErr == nil {
 			raw, readErr := io.ReadAll(io.LimitReader(resp.Body, (4<<20)+1))
 			resp.Body.Close()
@@ -370,7 +401,7 @@ func (u *Updater) fetchLatestRelease(ctx context.Context) (releaseInfo, error) {
 	if err != nil {
 		return releaseInfo{}, err
 	}
-	webReq.Header.Set("User-Agent", "Baiz-Updater/1")
+	webReq.Header.Set("User-Agent", "HydraRe-Updater/1")
 	webResp, err := noRedirect.Do(webReq)
 	if err != nil {
 		return releaseInfo{}, fmt.Errorf("检查最新版本失败：%w", err)
@@ -396,7 +427,7 @@ func (u *Updater) fetchLatestRelease(ctx context.Context) (releaseInfo, error) {
 	expandedURL := u.webBase() + "/" + u.repo + "/releases/expanded_assets/" + tag
 	expReq, err := http.NewRequestWithContext(ctx, "GET", expandedURL, nil)
 	if err == nil {
-		expReq.Header.Set("User-Agent", "Baiz-Updater/1")
+		expReq.Header.Set("User-Agent", "HydraRe-Updater/1")
 		if expResp, expErr := client.Do(expReq); expErr == nil {
 			body, readErr := io.ReadAll(io.LimitReader(expResp.Body, (4<<20)+1))
 			expResp.Body.Close()
@@ -569,9 +600,9 @@ func (u *Updater) runApply(target releaseInfo) {
 	}
 	_ = os.Remove(archivePath)
 
-	exeName := "baiz"
+	exeName := "hydrare"
 	if runtime.GOOS == "windows" {
-		exeName = "baiz.exe"
+		exeName = "hydrare.exe"
 	}
 	if _, err := os.Stat(filepath.Join(extracted, exeName)); err != nil {
 		_ = os.RemoveAll(staging)
@@ -635,7 +666,7 @@ func (u *Updater) fetchChecksumForAsset(ctx context.Context, checksumURL, assetN
 			cancel()
 			continue
 		}
-		req.Header.Set("User-Agent", "Baiz-Updater/1")
+		req.Header.Set("User-Agent", "HydraRe-Updater/1")
 		resp, err := client.Do(req)
 		if err != nil {
 			cancel()
@@ -691,7 +722,7 @@ func (u *Updater) downloadVerifiedArchive(ctx context.Context, directURL, dest, 
 			failures = append(failures, err.Error())
 			continue
 		}
-		req.Header.Set("User-Agent", "Baiz-Updater/1")
+		req.Header.Set("User-Agent", "HydraRe-Updater/1")
 		if src.Accept != "" {
 			req.Header.Set("Accept", src.Accept)
 		}
@@ -884,7 +915,7 @@ func extractTarGz(ctx context.Context, archivePath, dest string) error {
 			return errors.New("安装包包含不支持的文件类型")
 		}
 	}
-	// Detect single enclosing top-level directory (e.g. baiz-darwin-arm64/).
+	// Detect single enclosing top-level directory (e.g. hydrare-darwin-arm64/).
 	top := ""
 	singleRoot := len(allNames) > 0
 	for _, n := range allNames {

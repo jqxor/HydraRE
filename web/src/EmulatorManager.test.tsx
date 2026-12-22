@@ -13,7 +13,7 @@ function setup(options:{installed?:boolean;ready?:boolean;running?:boolean}={}){
   return response({})
  });vi.stubGlobal('fetch',fetch)
  const onLaunch=vi.fn()
- render(<EmulatorManager emulators={{available:true,emulators:[{name:'Baiz_Test',running:options.running??false}]}} loading={false} error="" readOnly={false} busy={false} onLaunch={onLaunch} onRefresh={vi.fn()}/>);return {fetch,onLaunch}
+ render(<EmulatorManager emulators={{available:true,emulators:[{name:'HydraRe_Test',running:options.running??false}]}} loading={false} error="" readOnly={false} busy={false} onLaunch={onLaunch} onRefresh={vi.fn()}/>);return {fetch,onLaunch}
 }
 describe('Android emulator management',()=>{
  it('reads environment without installing and requires license consent',async()=>{
@@ -22,14 +22,14 @@ describe('Android emulator management',()=>{
   await waitFor(()=>expect(fetch).toHaveBeenCalledWith('/api/devices/android-sdk/jobs',expect.objectContaining({body:'{"action":"install_tools","accept_licenses":true}'})))
  })
  it('creates an AVD from an installed compatible image without launching',async()=>{
-  const {fetch,onLaunch}=setup();fireEvent.click(await screen.findByRole('button',{name:'新建模拟器'}));fireEvent.change(screen.getByRole('textbox',{name:'模拟器名称'}),{target:{value:'Baiz_New'}});await screen.findByRole('option',{name:'API 35 · Google APIs · arm64-v8a'});fireEvent.click(screen.getByRole('button',{name:'创建模拟器'}))
-  await waitFor(()=>expect(fetch).toHaveBeenCalledWith('/api/devices/android-sdk/jobs',expect.objectContaining({body:JSON.stringify({action:'create',name:'Baiz_New',image:image.id})})));expect(onLaunch).not.toHaveBeenCalled()
+  const {fetch,onLaunch}=setup();fireEvent.click(await screen.findByRole('button',{name:'新建模拟器'}));fireEvent.change(screen.getByRole('textbox',{name:'模拟器名称'}),{target:{value:'HydraRe_New'}});await screen.findByRole('option',{name:'API 35 · Google APIs · arm64-v8a'});fireEvent.click(screen.getByRole('button',{name:'创建模拟器'}))
+  await waitFor(()=>expect(fetch).toHaveBeenCalledWith('/api/devices/android-sdk/jobs',expect.objectContaining({body:JSON.stringify({action:'create',name:'HydraRe_New',image:image.id})})));expect(onLaunch).not.toHaveBeenCalled()
  })
  it('requires the exact AVD name before permanent deletion',async()=>{
-  const {fetch}=setup();await screen.findByText('Android 运行环境');await waitFor(()=>expect(screen.getByRole('button',{name:'删除 Baiz_Test'})).toBeEnabled());fireEvent.click(screen.getByRole('button',{name:'删除 Baiz_Test'}));expect(screen.getByRole('button',{name:'永久删除'})).toBeDisabled();fireEvent.change(screen.getByRole('textbox',{name:'输入名称以确认'}),{target:{value:'Baiz_Test'}});fireEvent.click(screen.getByRole('button',{name:'永久删除'}));await waitFor(()=>expect(fetch).toHaveBeenCalledWith('/api/devices/android-sdk/jobs',expect.objectContaining({body:'{"action":"delete","name":"Baiz_Test"}'})))
+  const {fetch}=setup();await screen.findByText('Android 运行环境');await waitFor(()=>expect(screen.getByRole('button',{name:'删除 HydraRe_Test'})).toBeEnabled());fireEvent.click(screen.getByRole('button',{name:'删除 HydraRe_Test'}));expect(screen.getByRole('button',{name:'永久删除'})).toBeDisabled();fireEvent.change(screen.getByRole('textbox',{name:'输入名称以确认'}),{target:{value:'HydraRe_Test'}});fireEvent.click(screen.getByRole('button',{name:'永久删除'}));await waitFor(()=>expect(fetch).toHaveBeenCalledWith('/api/devices/android-sdk/jobs',expect.objectContaining({body:'{"action":"delete","name":"HydraRe_Test"}'})))
  })
  it('blocks rename and delete while the AVD is running',async()=>{
-  setup({running:true});expect(await screen.findByRole('button',{name:'重命名 Baiz_Test'})).toBeDisabled();expect(screen.getByRole('button',{name:'删除 Baiz_Test'})).toBeDisabled()
+  setup({running:true});expect(await screen.findByRole('button',{name:'重命名 HydraRe_Test'})).toBeDisabled();expect(screen.getByRole('button',{name:'删除 HydraRe_Test'})).toBeDisabled()
  })
  it('loads the remote catalog explicitly and gates image downloads on consent',async()=>{
   const {fetch}=setup({installed:false});fireEvent.click(await screen.findByRole('button',{name:'系统镜像'}));await screen.findByText('Android API 35');expect(screen.queryByText('system-images;android-35;google_apis;x86_64')).not.toBeInTheDocument();expect(screen.getByRole('button',{name:'下载安装'})).toBeDisabled();fireEvent.click(screen.getByRole('button',{name:'获取可下载镜像'}));await waitFor(()=>expect(fetch).toHaveBeenCalledWith('/api/devices/android-sdk/images?remote=true',expect.anything()));fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'下载安装'}));await waitFor(()=>expect(fetch).toHaveBeenCalledWith('/api/devices/android-sdk/jobs',expect.objectContaining({body:JSON.stringify({action:'install_image',image:image.id,accept_licenses:true})})))
@@ -43,7 +43,7 @@ it('offers registration for a running local emulator and identifies registered s
 })
 
 it('shows the Windows catalog diagnostic instead of silently claiming no matching images',async()=>{
- const windows={...environment,host:'windows/amd64',abi:'x86_64',root:'C:\\Baiz\\Android SDK'}
+ const windows={...environment,host:'windows/amd64',abi:'x86_64',root:'C:\\HydraRe\\Android SDK'}
  vi.stubGlobal('fetch',vi.fn(async(path:string)=>{
   if(path==='/api/devices/android-sdk')return response({environment:windows,jobs:[]})
   if(path.endsWith('?remote=true'))return response({error:'未能取得适配 windows/amd64（x86_64）的官方系统镜像。Warning: Failed to download repository manifests'},502)

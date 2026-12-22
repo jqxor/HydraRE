@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 func intelRequest(t *testing.T, h http.Handler, remote, token, path string, body any) *httptest.ResponseRecorder {
@@ -71,7 +71,7 @@ func TestIntelRoutesAuthScopeOriginalValuesAndRevocation(t *testing.T) {
 	p := testProject(t, s)
 	task := testTask(t, s, p, "backend")
 	other := testTask(t, s, p, "backend")
-	if _, e := s.CreateIntel(p.ID, other.ID, "url", "https://api.baiz.test/other", "seed"); e != nil {
+	if _, e := s.CreateIntel(p.ID, other.ID, "url", "https://api.hydrare.test/other", "seed"); e != nil {
 		t.Fatal(e)
 	}
 	rt := NewRuntimeIntegration(s, "fake")
@@ -93,7 +93,7 @@ func TestIntelRoutesAuthScopeOriginalValuesAndRevocation(t *testing.T) {
 		t.Fatalf("wrong token accepted: %d", w.Code)
 	}
 
-	w := intelRequest(t, mux, "127.0.0.1:5555", token, "/api/internal/intel/add", map[string]any{"type": "url", "value": "https://api.baiz.test/new", "source": "synthetic"})
+	w := intelRequest(t, mux, "127.0.0.1:5555", token, "/api/internal/intel/add", map[string]any{"type": "url", "value": "https://api.hydrare.test/new", "source": "synthetic"})
 	if w.Code != 200 {
 		t.Fatal(w.Code, w.Body)
 	}
@@ -101,10 +101,10 @@ func TestIntelRoutesAuthScopeOriginalValuesAndRevocation(t *testing.T) {
 		t.Fatalf("bad add reply: %v %+v", e, addReply)
 	}
 	w = intelRequest(t, mux, "127.0.0.1:5555", token, "/api/internal/intel/list", map[string]any{"limit": 10})
-	if e := json.Unmarshal(w.Body.Bytes(), &listReply); e != nil || len(listReply.Items) != 1 || listReply.Items[0].Value != "https://api.baiz.test/new" {
+	if e := json.Unmarshal(w.Body.Bytes(), &listReply); e != nil || len(listReply.Items) != 1 || listReply.Items[0].Value != "https://api.hydrare.test/new" {
 		t.Fatalf("task scoping broken: %v %+v", e, listReply)
 	}
-	w = intelRequest(t, mux, "127.0.0.1:5555", token, "/api/internal/intel/add", map[string]any{"type": "url", "value": "https://api.baiz.test/new"})
+	w = intelRequest(t, mux, "127.0.0.1:5555", token, "/api/internal/intel/add", map[string]any{"type": "url", "value": "https://api.hydrare.test/new"})
 	if e := json.Unmarshal(w.Body.Bytes(), &addReply); e != nil || !addReply.Duplicate {
 		t.Fatalf("non-secret duplicate accepted: %v %+v", e, addReply)
 	}
@@ -208,7 +208,7 @@ func TestRuntimeIntelFallbackUpdatesAndOutputRedaction(t *testing.T) {
 	rt.RegisterIntelRoutes(http.NewServeMux(), "127.0.0.1:39190")
 	raw := "synthetic-fallback-secret-777"
 	rt.run = func(ctx context.Context, spec agent.Spec, cb agent.Callbacks) (string, error) {
-		return `{"summary":"记录 ` + raw + `","steps":["检查 ` + raw + `"],"dynamic_validation":{"status":"blocked","detail":"未执行 ` + raw + `"},"findings":[{"title":"候选 ` + raw + `","severity":"high","description":"说明 ` + raw + `"}],"intel_updates":[{"type":"url","value":"https://api.baiz.test/new","source":"synthetic"},{"type":"secret","value":"` + raw + `","source":"synthetic"}]}`, nil
+		return `{"summary":"记录 ` + raw + `","steps":["检查 ` + raw + `"],"dynamic_validation":{"status":"blocked","detail":"未执行 ` + raw + `"},"findings":[{"title":"候选 ` + raw + `","severity":"high","description":"说明 ` + raw + `"}],"intel_updates":[{"type":"url","value":"https://api.hydrare.test/new","source":"synthetic"},{"type":"secret","value":"` + raw + `","source":"synthetic"}]}`, nil
 	}
 	if _, e := s.Action(task.ID, "start"); e != nil {
 		t.Fatal(e)
@@ -231,7 +231,7 @@ func TestRuntimeIntelFallbackUpdatesAndOutputRedaction(t *testing.T) {
 			if item.Value != raw || item.Masked {
 				t.Fatal("fallback original credential unavailable")
 			}
-		case item.Value == "https://api.baiz.test/new":
+		case item.Value == "https://api.hydrare.test/new":
 			url++
 		}
 	}

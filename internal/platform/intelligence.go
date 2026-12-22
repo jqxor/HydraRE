@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/research"
+	"hydrare/internal/research"
 	"bytes"
 	"database/sql"
 	"encoding/json"
@@ -13,7 +13,7 @@ import (
 
 // IntelInput describes an observation, technical asset, interface or credential.
 // Value is returned verbatim. Secret types are encrypted only at rest.
-const intelEnvelope = "baiz-intel-v2\n"
+const intelEnvelope = "hydrare-intel-v2\n"
 
 type IntelInput struct {
 	Details   *IntelDetails    `json:"details,omitempty"`

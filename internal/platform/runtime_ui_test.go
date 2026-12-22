@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/agent"
-	"baiz/internal/device"
+	"hydrare/internal/agent"
+	"hydrare/internal/device"
 )
 
 type uiFixtureRunner struct {
@@ -91,10 +91,10 @@ func (f *uiFixtureRunner) Run(_ context.Context, _ string, args ...string) ([]by
 	if command == "shell getprop ro.kernel.qemu" {
 		return []byte("1"), nil
 	}
-	if command == "shell pm path com.baiz.capture" {
-		return []byte("package:/data/app/baiz/base.apk"), nil
+	if command == "shell pm path com.hydrare.capture" {
+		return []byte("package:/data/app/hydrare/base.apk"), nil
 	}
-	if strings.HasPrefix(command, "shell pidof baiz-ui-") {
+	if strings.HasPrefix(command, "shell pidof hydrare-ui-") {
 		return nil, nil
 	}
 	if strings.HasPrefix(command, "shell CLASSPATH=") {
@@ -120,7 +120,7 @@ func (f *uiFixtureRunner) Run(_ context.Context, _ string, args ...string) ([]by
 			}
 		}
 		raw, err = json.Marshal(map[string]any{"nonce": f.request.Nonce, "result": result})
-		return append([]byte("baiz_payload="), raw...), err
+		return append([]byte("hydrare_payload="), raw...), err
 	}
 	return nil, fmt.Errorf("unexpected UI fixture command: %s", command)
 }
@@ -156,7 +156,7 @@ func runtimeUIFixture(t *testing.T) (*Store, *RuntimeIntegration, *runtimeDevice
 	mux := http.NewServeMux()
 	rt.RegisterIntelRoutes(mux, "127.0.0.1:39190")
 	run := RuntimeRun{ID: "ui-fixture-run", TaskID: task.ID, ProjectID: task.ProjectID}
-	d := &runtimeDevice{rt: rt, t: task, run: run, lab: lab, ctx: context.Background(), state: DeviceCaptureState{UI: "ready", Status: "ready", Package: "com.baiz.fixture"}}
+	d := &runtimeDevice{rt: rt, t: task, run: run, lab: lab, ctx: context.Background(), state: DeviceCaptureState{UI: "ready", Status: "ready", Package: "com.hydrare.fixture"}}
 	token, session := rt.issueIntelSession(p.ID, task.ID, task.ID+"_backend", run.ID, newSecretSet())
 	session.device = d
 	session.context = d.ctx
@@ -255,7 +255,7 @@ func TestUIAllowsControlledBrowserAndProbeDeliveryURLs(t *testing.T) {
 	for _, bad := range []map[string]any{
 		{"request_id": "deliver-query", "package": "com.android.chrome", "action": "open_url", "url": caseURL + "?x=1"},
 		{"request_id": "deliver-page", "package": "com.android.chrome", "action": "open_url", "url": "http://127.0.0.1:15555/route_fixture/page"},
-		{"request_id": "deliver-app", "package": "com.baiz.fixture", "action": "open_url", "url": caseURL},
+		{"request_id": "deliver-app", "package": "com.hydrare.fixture", "action": "open_url", "url": caseURL},
 		{"request_id": "deliver-other", "package": "com.example.unrelated", "action": "open_url", "url": caseURL},
 	} {
 		if w := intelRequest(t, mux, "127.0.0.1:99", token, "/api/internal/device-ui/action", bad); w.Code != 400 {

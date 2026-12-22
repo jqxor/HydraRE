@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 // reportProfile is the source of the first chapter: what was tested, on which

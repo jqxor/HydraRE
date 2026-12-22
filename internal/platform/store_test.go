@@ -22,7 +22,7 @@ func testStore(t *testing.T) *Store {
 }
 func testProject(t *testing.T, s *Store) Project {
 	t.Helper()
-	p, e := s.CreateProject("合成项目", "test", []string{"https://api.baiz.test"})
+	p, e := s.CreateProject("合成项目", "test", []string{"https://api.hydrare.test"})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -30,7 +30,7 @@ func testProject(t *testing.T, s *Store) Project {
 }
 func testTask(t *testing.T, s *Store, p Project, module string) Task {
 	t.Helper()
-	task, e := s.CreateTask(p.ID, "模拟测试", module, "https://api.baiz.test/orders", "生成证据闭环")
+	task, e := s.CreateTask(p.ID, "模拟测试", module, "https://api.hydrare.test/orders", "生成证据闭环")
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -41,20 +41,20 @@ func TestScopeBoundaries(t *testing.T) {
 		entry, scope string
 		ok           bool
 	}{
-		{"https://api.baiz.test/orders", "https://api.baiz.test", true},
-		{"https://api.baiz.test.evil.test/orders", "https://api.baiz.test", false},
-		{"https://api.baiz.test@evil.test/orders", "https://api.baiz.test", false},
-		{"https://api.baiz.test:8443/orders", "https://api.baiz.test", false},
-		{"http://api.baiz.test/orders", "https://api.baiz.test", false},
-		{"https://api.baiz.test/orders", "https://api.baiz.test/order", false},
-		{"https://api.baiz.test/orders/a", "https://api.baiz.test/orders", true},
-		{"https://api.baiz.test/orders/../admin", "https://api.baiz.test/orders", false},
-		{"https://api.baiz.test/orders/%2e%2e/admin", "https://api.baiz.test/orders", false},
-		{"https://api.baiz.test/orders%2f..%2fadmin", "https://api.baiz.test/orders", false},
-		{"https://foo.baiz.test:8443/a", "*.baiz.test", true},
-		{"https://baiz.test/a", "*.baiz.test", false},
-		{"https://evilbaiz.test/a", "*.baiz.test", false},
-		{"https://api.baiz.test:8443/orders", "api.baiz.test", true},
+		{"https://api.hydrare.test/orders", "https://api.hydrare.test", true},
+		{"https://api.hydrare.test.evil.test/orders", "https://api.hydrare.test", false},
+		{"https://api.hydrare.test@evil.test/orders", "https://api.hydrare.test", false},
+		{"https://api.hydrare.test:8443/orders", "https://api.hydrare.test", false},
+		{"http://api.hydrare.test/orders", "https://api.hydrare.test", false},
+		{"https://api.hydrare.test/orders", "https://api.hydrare.test/order", false},
+		{"https://api.hydrare.test/orders/a", "https://api.hydrare.test/orders", true},
+		{"https://api.hydrare.test/orders/../admin", "https://api.hydrare.test/orders", false},
+		{"https://api.hydrare.test/orders/%2e%2e/admin", "https://api.hydrare.test/orders", false},
+		{"https://api.hydrare.test/orders%2f..%2fadmin", "https://api.hydrare.test/orders", false},
+		{"https://foo.hydrare.test:8443/a", "*.hydrare.test", true},
+		{"https://hydrare.test/a", "*.hydrare.test", false},
+		{"https://evilhydrare.test/a", "*.hydrare.test", false},
+		{"https://api.hydrare.test:8443/orders", "api.hydrare.test", true},
 		{"https://[::1]:8443/orders", "https://[::1]:8443", true},
 	}
 	for _, tt := range tests {

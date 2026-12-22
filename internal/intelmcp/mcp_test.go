@@ -25,8 +25,8 @@ func TestUIImagesAreSeparateFromTextAndForwardToScopedRoutes(t *testing.T) {
 		}
 	}))
 	defer server.Close()
-	t.Setenv("BAIZ2_INTEL_URL", server.URL)
-	t.Setenv("BAIZ2_INTEL_TOKEN", "local-fixture")
+	t.Setenv("HYDRARE_INTEL_URL", server.URL)
+	t.Setenv("HYDRARE_INTEL_TOKEN", "local-fixture")
 	input := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"device_ui_observe","arguments":{"include_image":true}}}` + "\n" + `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"device_ui_action","arguments":{"request_id":"one","action":"tap","snapshot_id":"s","node_id":"n0"}}}` + "\n"
 	var output bytes.Buffer
 	if err := Serve(strings.NewReader(input), &output); err != nil {
@@ -76,8 +76,8 @@ func TestServeJSONRPCAndForwarding(t *testing.T) {
 		io.WriteString(w, `{"item":{"value":"••••••••"},"duplicate":false,"remaining":99}`)
 	}))
 	defer server.Close()
-	t.Setenv("BAIZ2_INTEL_URL", server.URL+"/")
-	t.Setenv("BAIZ2_INTEL_TOKEN", "synthetic-intel-token")
+	t.Setenv("HYDRARE_INTEL_URL", server.URL+"/")
+	t.Setenv("HYDRARE_INTEL_TOKEN", "synthetic-intel-token")
 
 	input := strings.Join([]string{
 		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}`,
@@ -179,8 +179,8 @@ func TestServeJSONRPCAndForwarding(t *testing.T) {
 }
 
 func TestServeRequiresEnvironment(t *testing.T) {
-	t.Setenv("BAIZ2_INTEL_URL", "")
-	t.Setenv("BAIZ2_INTEL_TOKEN", "")
+	t.Setenv("HYDRARE_INTEL_URL", "")
+	t.Setenv("HYDRARE_INTEL_TOKEN", "")
 	if e := Serve(strings.NewReader(""), io.Discard); e == nil {
 		t.Fatal("missing environment accepted")
 	}

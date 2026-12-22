@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"baiz/internal/localtime"
+	"hydrare/internal/localtime"
 )
 
 type ReportTrafficRef struct {

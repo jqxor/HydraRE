@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/agent"
-	"baiz/internal/guard"
+	"hydrare/internal/agent"
+	"hydrare/internal/guard"
 )
 
 type platformStubJudge struct {
@@ -31,7 +31,7 @@ func guardFixture(t *testing.T, judge guard.Judge) (*taskGuard, *Store, Task, st
 	p := testProject(t, s)
 	p = executionProject(t, s, p)
 	saveProvider(t, s)
-	task, e := s.CreateTaskWithOptions(p.ID, "guard", "backend", "https://api.baiz.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test", TimeoutSeconds: 30}})
+	task, e := s.CreateTaskWithOptions(p.ID, "guard", "backend", "https://api.hydrare.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test", TimeoutSeconds: 30}})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -84,7 +84,7 @@ func guardEvents(t *testing.T, s *Store, taskID string) []Event {
 
 func TestTaskGuardBlocksDeleteMethodAndWritesAudit(t *testing.T) {
 	g, s, task, workspace := guardFixture(t, nil)
-	decision, e := g.approve(agent.ApprovalRequest{Kind: "command", Command: "curl -X DELETE https://api.baiz.test/users/1", CWD: workspace, ThreadID: "thread-1", ItemID: "item-1"})
+	decision, e := g.approve(agent.ApprovalRequest{Kind: "command", Command: "curl -X DELETE https://api.hydrare.test/users/1", CWD: workspace, ThreadID: "thread-1", ItemID: "item-1"})
 	if e != nil || decision.Allow {
 		t.Fatalf("delete method was not blocked: %+v %v", decision, e)
 	}
@@ -146,7 +146,7 @@ func TestTaskGuardWarnsWhenWorkspaceAuditCopyCannotBeWritten(t *testing.T) {
 }
 
 func TestTaskGuardAIReviewOutcomes(t *testing.T) {
-	command := "curl https://api.baiz.test/api/users/1/remove"
+	command := "curl https://api.hydrare.test/api/users/1/remove"
 	allowJudge := &platformStubJudge{verdict: guard.JudgeVerdict{Allow: true, Category: "delete_endpoint", Reason: "单个自有账号资源"}}
 	g, s, task, workspace := guardFixture(t, allowJudge)
 	decision, e := g.approve(agent.ApprovalRequest{Kind: "command", Command: command, CWD: workspace})
@@ -270,7 +270,7 @@ func TestTaskGuardPreservesOriginalCredentialsInAuditAndEvents(t *testing.T) {
 	secrets := newSecretSet()
 	secrets.add("super-secret-token")
 	g.secrets = secrets
-	command := "curl -X DELETE 'https://api.baiz.test/users/1?token=super-secret-token'"
+	command := "curl -X DELETE 'https://api.hydrare.test/users/1?token=super-secret-token'"
 	decision, e := g.approve(agent.ApprovalRequest{Kind: "command", Command: command, CWD: workspace})
 	if e != nil || decision.Allow {
 		t.Fatalf("delete method was not blocked: %+v %v", decision, e)

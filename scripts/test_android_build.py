@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location('baiz_android_build', ROOT / 'android-capture' / 'build.py')
+spec = importlib.util.spec_from_file_location('hydrare_android_build', ROOT / 'android-capture' / 'build.py')
 build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
 
@@ -36,7 +36,7 @@ class ToolchainDiscoveryTests(unittest.TestCase):
             self.assertIsNone(build.installed_toolchain(Path(temporary), 'Windows'))
 
     def test_windows_sdk_and_jdk_paths_with_spaces(self):
-        with tempfile.TemporaryDirectory(prefix='Baiz tools ') as temporary:
+        with tempfile.TemporaryDirectory(prefix='HydraRe tools ') as temporary:
             root = Path(temporary)
             jdk = root / 'JDK folder'
             for name in ('java.exe', 'javac.exe', 'keytool.exe'):

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 func TestSkillLoadRecordsOnlyFrozenCurrentPhaseAndRejectsEndedRun(t *testing.T) {

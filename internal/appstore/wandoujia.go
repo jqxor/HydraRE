@@ -5,7 +5,7 @@ package appstore
 
 import (
 	"archive/zip"
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"context"
 	"crypto/md5"
 	"crypto/sha256"

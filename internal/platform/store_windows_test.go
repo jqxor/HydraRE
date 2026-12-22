@@ -17,7 +17,7 @@ func TestWindowsStoreUnicodeAndLiteralURICharacters(t *testing.T) {
 		t.Fatal(e)
 	}
 	s.Close()
-	if _, e = os.Stat(filepath.Join(root, "baiz.sqlite")); e != nil {
+	if _, e = os.Stat(filepath.Join(root, "hydrare.sqlite")); e != nil {
 		t.Fatal("database created at wrong path", e)
 	}
 	s, e = Open(root)

@@ -1,7 +1,7 @@
 package session
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"fmt"
 	"os"
 	"path/filepath"

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/agent"
-	"baiz/internal/traffic"
+	"hydrare/internal/agent"
+	"hydrare/internal/traffic"
 )
 
 func TestEmptyCandidatesGetOneFollowupOnOriginalThread(t *testing.T) {
@@ -137,7 +137,7 @@ func TestLoginRequiredBeforeQueueAndObservedSessionsEncrypted(t *testing.T) {
 	}
 	task, _ = s.Task(task.ID)
 	c := &loginCredentialCollector{}
-	x := traffic.Exchange{ID: "own-flow", Source: "device", State: "completed", Method: "GET", Scheme: "https", URL: "https://api.baiz.test/me", Request: traffic.Message{Protocol: "HTTP/1.1", Headers: http.Header{"Cookie": []string{"own_session=synthetic-session-secret"}}}, Response: traffic.Message{Protocol: "HTTP/1.1", Headers: http.Header{}, Body: []byte(`{"access_token":"synthetic-token-secret"}`)}}
+	x := traffic.Exchange{ID: "own-flow", Source: "device", State: "completed", Method: "GET", Scheme: "https", URL: "https://api.hydrare.test/me", Request: traffic.Message{Protocol: "HTTP/1.1", Headers: http.Header{"Cookie": []string{"own_session=synthetic-session-secret"}}}, Response: traffic.Message{Protocol: "HTTP/1.1", Headers: http.Header{}, Body: []byte(`{"access_token":"synthetic-token-secret"}`)}}
 	if err := c.save(s, task, "login-test", x); err != nil {
 		t.Fatal(err)
 	}

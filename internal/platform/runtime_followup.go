@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"strings"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 func (rt *RuntimeIntegration) researchFollowup(ctx context.Context, task Task, q QueueEntry, run *RuntimeRun, spec agent.Spec, callbacks agent.Callbacks, session *intelSession, secrets *secretSet) (string, error) {

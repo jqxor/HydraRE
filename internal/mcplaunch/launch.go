@@ -11,11 +11,10 @@ import (
 	"strings"
 )
 
-const Prefix = "BAIZ_MCP_ENV_"
-const legacyPrefix = "BAIZ2_MCP_ENV_"
+const Prefix = "HYDRARE_MCP_ENV_"
 
 func Environment(key string, inherited []string) ([]string, error) {
-	if !(strings.HasPrefix(key, Prefix) && len(key) > len(Prefix) || strings.HasPrefix(key, legacyPrefix) && len(key) > len(legacyPrefix)) {
+	if !(strings.HasPrefix(key, Prefix) && len(key) > len(Prefix)) {
 		return nil, fmt.Errorf("MCP 环境变量引用无效")
 	}
 	values := map[string]string{}
@@ -30,11 +29,11 @@ func Environment(key string, inherited []string) ([]string, error) {
 		return nil, fmt.Errorf("MCP 环境变量不可用")
 	}
 	// The server receives its own named values and ordinary process settings;
-	// it does not need another MCP's envelope or Baiz session credentials.
+	// it does not need another MCP's envelope or HydraRe session credentials.
 	env := []string{}
 	for _, item := range inherited {
 		name, _, _ := strings.Cut(item, "=")
-		if !strings.HasPrefix(name, "BAIZ2_") && !strings.HasPrefix(name, "BAIZ_") {
+		if !strings.HasPrefix(name, "HYDRARE_") {
 			if _, replaced := values[name]; !replaced {
 				env = append(env, item)
 			}
@@ -42,7 +41,7 @@ func Environment(key string, inherited []string) ([]string, error) {
 	}
 	names := make([]string, 0, len(values))
 	for name, value := range values {
-		if name == "" || strings.ContainsAny(name, "=\x00") || strings.ContainsRune(value, 0) || strings.HasPrefix(name, "BAIZ2_") || strings.HasPrefix(name, "BAIZ_") {
+		if name == "" || strings.ContainsAny(name, "=\x00") || strings.ContainsRune(value, 0) || strings.HasPrefix(name, "HYDRARE_") {
 			return nil, fmt.Errorf("MCP 环境变量内容无效")
 		}
 		names = append(names, name)

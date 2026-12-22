@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/localtime"
+	"hydrare/internal/localtime"
 	"database/sql"
 	"encoding/json"
 	"fmt"

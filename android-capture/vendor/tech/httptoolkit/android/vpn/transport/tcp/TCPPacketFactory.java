@@ -16,7 +16,7 @@
 
 package tech.httptoolkit.android.vpn.transport.tcp;
 
-import com.baiz.capture.SafeLog;
+import com.hydrare.capture.SafeLog;
 
 import tech.httptoolkit.android.vpn.Packet;
 import tech.httptoolkit.android.vpn.transport.ip.IPPacketFactory;

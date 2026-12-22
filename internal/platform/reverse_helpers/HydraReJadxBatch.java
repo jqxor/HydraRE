@@ -9,7 +9,7 @@ import java.nio.file.Path;
 
 // One bounded JVM loads the APK once. Only requested classes are decompiled;
 // sources are evicted after each class rather than accumulating a full APK.
-class BaizJadxBatch {
+class HydraReJadxBatch {
     public static void main(String[] argv) throws Exception {
         if (argv.length < 3 || argv.length > 34) throw new IllegalArgumentException("1..32 classes required");
         JadxArgs args = new JadxArgs();
@@ -20,14 +20,14 @@ class BaizJadxBatch {
         args.setCodeCache(NoOpCodeCache.INSTANCE);
         int missing = 0;
         try (JadxDecompiler jadx = new JadxDecompiler(args)) {
-            System.out.println("BAIZ_PHASE loading");
+            System.out.println("HYDRARE_PHASE loading");
             jadx.load();
             int total = argv.length - 2;
             for (int i = 2; i < argv.length; i++) {
                 String name = argv[i];
                 if (!name.matches("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)*")) throw new IllegalArgumentException("invalid class");
                 JavaClass cls = jadx.searchJavaClassOrItsParentByOrigFullName(name);
-                if (cls == null) { System.out.println("BAIZ_MISSING " + name); missing++; }
+                if (cls == null) { System.out.println("HYDRARE_MISSING " + name); missing++; }
                 else {
                     JavaClass parent = cls.getTopParentClass();
                     String code = parent.getCode();
@@ -36,11 +36,11 @@ class BaizJadxBatch {
                         Path dest = Path.of(argv[1], "sources", name.replace('.', '/') + ".java");
                         Files.createDirectories(dest.getParent());
                         Files.writeString(dest, code, StandardCharsets.UTF_8);
-                        System.out.println("BAIZ_SOURCE " + name + " code_parent=" + parent.getFullName());
+                        System.out.println("HYDRARE_SOURCE " + name + " code_parent=" + parent.getFullName());
                     }
                     parent.unload();
                 }
-                System.out.println("BAIZ_PROGRESS " + (i - 1) + " " + total);
+                System.out.println("HYDRARE_PROGRESS " + (i - 1) + " " + total);
             }
             if (missing != 0 || jadx.getErrorsCount() != 0) System.exit(2);
         }

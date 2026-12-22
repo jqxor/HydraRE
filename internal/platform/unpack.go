@@ -80,7 +80,7 @@ func (rt *RuntimeIntegration) requestUnpack(taskID, strategy, emulator string) (
 			return e
 		}
 		if t.Mode != "native" {
-			return bad("仅 BaizAgent 任务支持脱壳")
+			return bad("仅 HydraReAgent 任务支持脱壳")
 		}
 		if t.Status != "paused" || t.PackingReview == "" {
 			return &Error{409, "仅检测到加固标记并已暂停的任务可以脱壳"}

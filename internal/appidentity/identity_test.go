@@ -6,25 +6,24 @@ import (
 	"testing"
 )
 
-func TestEnvironmentAliasesAndSessionContinuity(t *testing.T) {
-	t.Setenv("BAIZ2_ADDR", "legacy")
-	t.Setenv("BAIZ_ADDR", "")
-	if Env("BAIZ_ADDR") != "legacy" {
-		t.Fatal("lost legacy configuration")
+func TestEnvironmentAndSessionDirectory(t *testing.T) {
+	t.Setenv("HYDRARE_ADDR", "current")
+	if Env("HYDRARE_ADDR") != "current" {
+		t.Fatal("configuration environment variable not read")
 	}
-	t.Setenv("BAIZ_ADDR", "current")
-	if Env("BAIZ2_ADDR") != "current" {
-		t.Fatal("new configuration did not take precedence")
+	t.Setenv("HYDRARE_ADDR", "")
+	if Env("HYDRARE_ADDR") != "" {
+		t.Fatal("empty environment variable returned a value")
 	}
 	root := t.TempDir()
-	if AgentDirectory(root) != ".baiz-agent" {
-		t.Fatal("wrong new session directory")
+	if AgentDirectory(root) != ".hydrare-agent" {
+		t.Fatal("wrong session directory")
 	}
-	legacy := filepath.Join(root, ".baiz2-agent")
-	if err := os.Mkdir(legacy, 0700); err != nil {
+	sessionDir := filepath.Join(root, ".hydrare-agent")
+	if err := os.Mkdir(sessionDir, 0700); err != nil {
 		t.Fatal(err)
 	}
-	if AgentHome(root) != legacy {
-		t.Fatal("historical sessions lost")
+	if AgentHome(root) != sessionDir {
+		t.Fatal("session home does not match the session directory")
 	}
 }

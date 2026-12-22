@@ -115,7 +115,7 @@ func normalizeProbeCases(in *probeStartInput) error {
 	return nil
 }
 
-var probePage = template.Must(template.New("probe").Parse(`<!doctype html><meta charset="utf-8"><title>Baiz controlled probe</title><pre id="state">loading</pre><script>
+var probePage = template.Must(template.New("probe").Parse(`<!doctype html><meta charset="utf-8"><title>HydraRe controlled probe</title><pre id="state">loading</pre><script>
 const marker={{.Marker}}, nonce={{.Nonce}}, endpoint={{.Beacon}}, bridges={{.Bridges}}, caseID={{.CaseID}}, testCase={{.Case}};
 const clip=v=>{try{const s=typeof v==='string'?v:JSON.stringify(v);return typeof s==='string'&&s.length>20000?s.slice(0,20000):String(s??'')}catch{return ''}};
 async function send(kind,bridge,status,data){const body={nonce,marker,case_id:caseID,kind,bridge,status};if(data!==undefined&&data!=='')body.data=clip(data);const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('beacon rejected '+r.status)}
@@ -125,7 +125,7 @@ async function callReadOnly(call){
  if(!b||typeof b[method]!=='function'){await send('jsapi_result',call.bridge,'method_absent');return}
  let extra={};try{const parsed=call.args?JSON.parse(call.args):null;if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))extra=parsed}catch{}
  await delay(Math.min(Math.max(call.delay_ms||0,0),10000));
- const name='__baiz_'+nonce;
+ const name='__hydrare_'+nonce;
  let finished=false,resolve,restore=()=>{};
  const result=new Promise(r=>resolve=r);
  function callback(value){
@@ -157,12 +157,12 @@ async function callReadOnly(call){
 }
 
 (async()=>{
- await send('canary_echo','','received');document.getElementById('state').textContent='BAIZ_BASELINE_BEACON_ACCEPTED '+marker+' BRIDGE_INVENTORY_PENDING';
+ await send('canary_echo','','received');document.getElementById('state').textContent='HYDRARE_BASELINE_BEACON_ACCEPTED '+marker+' BRIDGE_INVENTORY_PENDING';
  const pending=new Set(bridges);
  for(let attempt=0;attempt<200&&pending.size;attempt++){for(const bridge of pending){let present=false;try{present=typeof window[bridge]!=='undefined'}catch{}if(present){await send('bridge_inventory',bridge,'present');pending.delete(bridge)}}if(pending.size)await delay(100)}
  for(const bridge of pending)await send('bridge_inventory',bridge,'absent');
  if(testCase&&testCase.call)await callReadOnly(testCase.call);
  await send('case_complete','','finished');
- document.getElementById('state').textContent='BAIZ_BASELINE_BEACON_ACCEPTED '+marker+' BRIDGE_INVENTORY_FINAL BAIZ_CASE_COMPLETE '+caseID;
-})().catch(e=>document.getElementById('state').textContent='BAIZ_PROBE_ERROR '+e.message);
+ document.getElementById('state').textContent='HYDRARE_BASELINE_BEACON_ACCEPTED '+marker+' BRIDGE_INVENTORY_FINAL HYDRARE_CASE_COMPLETE '+caseID;
+})().catch(e=>document.getElementById('state').textContent='HYDRARE_PROBE_ERROR '+e.message);
 </script>`))

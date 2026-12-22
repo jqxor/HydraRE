@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/reportdoc"
+	"hydrare/internal/reportdoc"
 )
 
 func TestReportSummaryUsesHostRecordsInBothFormats(t *testing.T) {

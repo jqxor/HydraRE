@@ -3,7 +3,7 @@ package platform
 import (
 	"strings"
 
-	"baiz/internal/traffic"
+	"hydrare/internal/traffic"
 )
 
 func trafficPayloadKind(x traffic.Exchange) string {

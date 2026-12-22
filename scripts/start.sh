@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Baiz one-click launcher for macOS and Linux.
+# HydraRe one-click launcher for macOS and Linux.
 # It checks the toolchain, builds only what is stale, then starts the workbench.
 set -euo pipefail
 
@@ -29,7 +29,7 @@ die() {
 
 usage() {
   cat <<'EOF'
-Baiz 一键启动（macOS / Linux）
+HydraRe 一键启动（macOS / Linux）
 
 用法:
   ./start.command [选项]
@@ -124,9 +124,9 @@ fi
 
 # Rebuild the Go binary when any Go source or module file is newer.
 GO_STALE=0
-if [ ! -x bin/baiz ]; then
+if [ ! -x bin/hydrare ]; then
   GO_STALE=1
-elif [ -n "$(find cmd internal go.mod go.sum -type f -newer bin/baiz -print -quit 2>/dev/null || true)" ]; then
+elif [ -n "$(find cmd internal go.mod go.sum -type f -newer bin/hydrare -print -quit 2>/dev/null || true)" ]; then
   GO_STALE=1
 fi
 
@@ -135,7 +135,7 @@ if [ "$REBUILD" = 1 ]; then
   GO_STALE=1
 fi
 
-deps_stamp=web/node_modules/.baiz-dependency-key
+deps_stamp=web/node_modules/.hydrare-dependency-key
 deps_key="$(node scripts/web-dependency-key.cjs)"
 deps_changed=0
 if [ ! -f "$deps_stamp" ] || [ "$(cat "$deps_stamp")" != "$deps_key" ]; then
@@ -158,15 +158,15 @@ else
 fi
 
 if [ "$GO_STALE" = 1 ]; then
-  say '编译 Baiz（首次约 1 分钟）…'
+  say '编译 HydraRe（首次约 1 分钟）…'
   BUILD_VER="$(git describe --tags --exact-match HEAD 2>/dev/null || git describe --tags --always --dirty 2>/dev/null || printf 'dev')"
-  CGO_ENABLED=1 go build -trimpath -ldflags "-X baiz/internal/platform.AppVersion=$BUILD_VER" -o bin/baiz ./cmd/baiz
-  ok 'Baiz 已编译'
+  CGO_ENABLED=1 go build -trimpath -ldflags "-X hydrare/internal/platform.AppVersion=$BUILD_VER" -o bin/hydrare ./cmd/hydrare
+  ok 'HydraRe 已编译'
 else
-  ok 'Baiz 可执行文件已是最新'
+  ok 'HydraRe 可执行文件已是最新'
 fi
 
-[ -x bin/baiz ] || die '构建完成但未找到 bin/baiz。'
+[ -x bin/hydrare ] || die '构建完成但未找到 bin/hydrare。'
 
 set --
 if [ -n "$ADDR" ]; then
@@ -179,6 +179,6 @@ if [ "$OPEN" = 1 ]; then
   set -- "$@" -open
 fi
 
-say '启动 Baiz…'
-warn '保持此终端窗口打开；关闭窗口会停止 Baiz。'
-exec ./bin/baiz "$@"
+say '启动 HydraRe…'
+warn '保持此终端窗口打开；关闭窗口会停止 HydraRe。'
+exec ./bin/hydrare "$@"

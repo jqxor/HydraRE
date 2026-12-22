@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 func TestUnfinishedReportSummaryReadsStoredFactsWithoutRunningTask(t *testing.T) {

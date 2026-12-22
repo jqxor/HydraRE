@@ -1,8 +1,8 @@
 package device
 
 import (
-	"baiz/internal/downloads"
-	"baiz/internal/host"
+	"hydrare/internal/downloads"
+	"hydrare/internal/host"
 	"context"
 	"errors"
 	"io"
@@ -184,7 +184,7 @@ func (m *Manager) sdkCommand(ctx context.Context, tool string, args []string, in
 		return nil, failure(503, "请先安装 Android 模拟器环境（缺少 "+tool+"）")
 	}
 	if !m.SDKStatus().Java {
-		return nil, failure(503, "未找到可用 JDK；请安装 JDK 17 或更新版本，或配置 JAVA_HOME 后重启 Baiz")
+		return nil, failure(503, "未找到可用 JDK；请安装 JDK 17 或更新版本，或配置 JAVA_HOME 后重启 HydraRe")
 	}
 	runner := m.options.SDKRunner
 	if runner == nil {

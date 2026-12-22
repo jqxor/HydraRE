@@ -50,7 +50,7 @@ export default function KnowledgePage({items,onChanged,onOpenSource,hasSource}:{
  }
  async function exportSelected(){
   setBusy('export');setError('');setNotice('')
-  try{const response=await fetch('/api/knowledge/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:[...selected],format})});if(!response.ok){const problem=await response.json().catch(()=>({}));throw new Error(problem.error||'导出失败')};saveBlob(await response.blob(),`baiz-knowledge.${format}`);if(active.current)setNotice(`已导出 ${selected.size} 条知识`)}catch(error){if(active.current)setError(reason(error))}finally{if(active.current)setBusy('')}
+  try{const response=await fetch('/api/knowledge/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:[...selected],format})});if(!response.ok){const problem=await response.json().catch(()=>({}));throw new Error(problem.error||'导出失败')};saveBlob(await response.blob(),`hydrare-knowledge.${format}`);if(active.current)setNotice(`已导出 ${selected.size} 条知识`)}catch(error){if(active.current)setError(reason(error))}finally{if(active.current)setBusy('')}
  }
  async function deleteSelected(){
   if(!deleting)return
@@ -58,7 +58,7 @@ export default function KnowledgePage({items,onChanged,onOpenSource,hasSource}:{
   try{const result=await api<{deleted:number}>('/api/knowledge/delete',{ids:deleting});if(active.current){setSelected(current=>new Set([...current].filter(id=>!deleting.includes(id))));setDeleting(null);setNotice(`已删除 ${result.deleted} 条知识`);await onChanged()}}catch(error){if(active.current)setDeleteError(reason(error))}finally{if(active.current)setBusy('')}
  }
  return <div className="knowledge-page knowledge-index">
-  <IntegrationHeading eyebrow="KNOWLEDGE BASE" title="知识库" description="收录项目审查经验、验证方法和导入的知识条目。" action={<><a className="button" href="/api/knowledge/guide" target="_blank" rel="noopener noreferrer"><Icon name="book" size={17}/>AI 导览</a><ActionButton icon="file" disabled={!!busy} onClick={()=>saveBlob(new Blob(['\ufefftitle,category,topic,content\n知识标题,移动安全,验证方法,"填写方法、适用条件与限制"\n'],{type:'text/csv;charset=utf-8'}),'baiz-knowledge-template.csv')}>CSV 模板</ActionButton><ActionButton className="primary" icon="upload" disabled={!!busy} onClick={()=>fileInput.current?.click()}>{busy==='preview'?'正在解析…':'导入知识'}</ActionButton></>}/>
+  <IntegrationHeading eyebrow="KNOWLEDGE BASE" title="知识库" description="收录项目审查经验、验证方法和导入的知识条目。" action={<><a className="button" href="/api/knowledge/guide" target="_blank" rel="noopener noreferrer"><Icon name="book" size={17}/>AI 导览</a><ActionButton icon="file" disabled={!!busy} onClick={()=>saveBlob(new Blob(['\ufefftitle,category,topic,content\n知识标题,移动安全,验证方法,"填写方法、适用条件与限制"\n'],{type:'text/csv;charset=utf-8'}),'hydrare-knowledge-template.csv')}>CSV 模板</ActionButton><ActionButton className="primary" icon="upload" disabled={!!busy} onClick={()=>fileInput.current?.click()}>{busy==='preview'?'正在解析…':'导入知识'}</ActionButton></>}/>
   <input className="knowledge-file-input" ref={fileInput} type="file" multiple accept=".csv,.json,.zip" aria-label="导入知识文件" onChange={event=>void inspectFiles(event.target.files)}/>
   {error&&<IntegrationError>{error}</IntegrationError>}{notice&&<div className="integration-notice" role="status"><Icon name="check" size={17}/>{notice}</div>}
   <section className="knowledge-tools panel" aria-label="知识筛选与批量操作">

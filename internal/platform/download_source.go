@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/downloads"
+	"hydrare/internal/downloads"
 	"context"
 	"database/sql"
 	"net/http"
@@ -18,7 +18,7 @@ func (s *Store) DownloadSourceSettings() (DownloadSourceSettings, error) {
 	out := DownloadSourceSettings{Mode: downloads.Mirror}
 	// Preserve an existing explicit official-only environment until the user
 	// saves a selection. A saved UI value always takes precedence after that.
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("BAIZ_GITHUB_MIRROR"))) {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("HYDRARE_GITHUB_MIRROR"))) {
 	case "off", "official", "direct":
 		out.Mode = downloads.Official
 	}

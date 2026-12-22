@@ -17,7 +17,7 @@ describe('runtime configuration and capture controls',()=>{
   render(<RuntimeSettings/>);await screen.findByRole('button',{name:/合成 Provider/});fireEvent.click(screen.getByRole('button',{name:'一键检测环境'}));expect(await screen.findByText('adb：35.0.2')).toBeVisible();expect(fetcher.mock.calls.some(([path])=>path==='/api/runtime/defaults/detect')).toBe(false)
  })
  it('switches configuration tabs with arrow keys and keeps one tab in the focus order',async()=>{
-  vi.stubGlobal('fetch',vi.fn(async(path:string)=>json(path==='/api/runtime/config'?config:path==='/api/runtime/status'?{available:true,version:'BaizAgent synthetic'}:{})))
+  vi.stubGlobal('fetch',vi.fn(async(path:string)=>json(path==='/api/runtime/config'?config:path==='/api/runtime/status'?{available:true,version:'HydraReAgent synthetic'}:{})))
   render(<RuntimeSettings/>);await screen.findByRole('button',{name:/合成 Provider/})
   const provider=screen.getByRole('tab',{name:/模型 Provider/}),mcp=screen.getByRole('tab',{name:/MCP 工具/}),agent=screen.getByRole('tab',{name:/Agent 角色/})
   fireEvent.keyDown(provider,{key:'ArrowRight'});expect(mcp).toHaveFocus();expect(mcp).toHaveAttribute('aria-selected','true');expect(provider).toHaveAttribute('tabindex','-1')
@@ -67,7 +67,7 @@ describe('runtime configuration and capture controls',()=>{
  })
  it('offers only ready providers and records the explicit executor selection',async()=>{
   vi.stubGlobal('fetch',vi.fn(async()=>json(config)));const onSelection=vi.fn();render(<TaskRuntimeFields module="backend" selection={{provider_id:'',agent_id:'',network:false}} onSelection={onSelection}/>);
-  await screen.findByRole('option',{name:'合成 Provider · test-model'});fireEvent.change(screen.getByLabelText('模型 Provider'),{target:{value:'provider'}});expect(onSelection).toHaveBeenCalledWith(expect.objectContaining({provider_id:'provider',network:false}));expect(screen.queryByRole('button',{name:'模拟演示'})).not.toBeInTheDocument();expect(screen.getByRole('group',{name:'BaizAgent 执行'})).toBeInTheDocument();expect(screen.queryByLabelText(/最长执行时间/)).not.toBeInTheDocument();expect(onSelection.mock.calls[0][0]).not.toHaveProperty('timeout_seconds')
+  await screen.findByRole('option',{name:'合成 Provider · test-model'});fireEvent.change(screen.getByLabelText('模型 Provider'),{target:{value:'provider'}});expect(onSelection).toHaveBeenCalledWith(expect.objectContaining({provider_id:'provider',network:false}));expect(screen.queryByRole('button',{name:'模拟演示'})).not.toBeInTheDocument();expect(screen.getByRole('group',{name:'HydraReAgent 执行'})).toBeInTheDocument();expect(screen.queryByLabelText(/最长执行时间/)).not.toBeInTheDocument();expect(onSelection.mock.calls[0][0]).not.toHaveProperty('timeout_seconds')
  })
  it('saves an unbound role and never resubmits legacy capability restrictions',async()=>{
   const legacy={id:'lead',name:'既有总览',enabled:true,role:'orchestrator',subagent_ids:['missing'],mcp_ids:['missing'],skill_ids:['missing'],optional_mcp_ids:['missing'],content:'负责路由'}

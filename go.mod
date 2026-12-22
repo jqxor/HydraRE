@@ -1,4 +1,4 @@
-module baiz
+module hydrare
 
 go 1.25.0
 

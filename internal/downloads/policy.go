@@ -1,4 +1,4 @@
-// Package downloads scopes Baiz-managed installation sources to one operation.
+// Package downloads scopes HydraRe-managed installation sources to one operation.
 // It never rewrites application traffic, model URLs or arbitrary user URLs.
 package downloads
 

@@ -13,7 +13,7 @@ const sample={id:'apk',name:'synthetic.apk',sha256:'a'.repeat(64)} as Sample
 it('keeps execution inputs, model, directory and actual times inside the Token card',()=>{
  const view=render(<TokenUsageSummary><TaskExecutionDetails task={task} sampleId={sample.id} sample={sample}/></TokenUsageSummary>)
  const card=within(screen.getByRole('region',{name:'本任务 AI Token 消耗'}))
- for(const text of ['BaizAgent 执行','智谱 GLM-1 / glm-5.3-flash','synthetic.apk','emulator-5554','/workspace/project/tasks/summary'])expect(card.getByText(text)).toBeInTheDocument()
+ for(const text of ['HydraReAgent 执行','智谱 GLM-1 / glm-5.3-flash','synthetic.apk','emulator-5554','/workspace/project/tasks/summary'])expect(card.getByText(text)).toBeInTheDocument()
  expect(card.getByText(/09:02:03/)).toBeInTheDocument();expect(card.getByText('执行中')).toBeInTheDocument()
  view.rerender(<TokenUsageSummary><TaskExecutionDetails task={{...task,status:'completed',ended_at:'2026-10-23T02:04:05Z'}} sampleId={sample.id} sample={sample}/></TokenUsageSummary>)
  expect(card.getByText(/10:04:05/)).toBeInTheDocument();expect(card.getByText(/09:02:03/)).toBeInTheDocument()

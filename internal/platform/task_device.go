@@ -18,7 +18,7 @@ func (s *Store) SetTaskDevice(taskID, serial string) (Task, error) {
 			return e
 		}
 		if task.Mode != "native" {
-			return bad("仅 BaizAgent 任务需要执行设备")
+			return bad("仅 HydraReAgent 任务需要执行设备")
 		}
 		if task.Status == "running" || task.Status == "queued" || task.Status == "deleting" {
 			return &Error{409, "请先暂停任务，等待原执行回合退出后更换设备"}

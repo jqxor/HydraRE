@@ -24,8 +24,8 @@ func TestSharedTaskToolsForwardScopesAndReadOnlyRequests(t *testing.T) {
 		json.NewEncoder(w).Encode(map[string]bool{"read_only": true})
 	}))
 	defer server.Close()
-	t.Setenv("BAIZ2_INTEL_URL", server.URL)
-	t.Setenv("BAIZ2_INTEL_TOKEN", "shared-test")
+	t.Setenv("HYDRARE_INTEL_URL", server.URL)
+	t.Setenv("HYDRARE_INTEL_TOKEN", "shared-test")
 	var input, output bytes.Buffer
 	for i, tool := range []struct {
 		name string
@@ -65,8 +65,8 @@ func TestReplayAndReportToolsAreMutatingAndSessionBound(t *testing.T) {
 		io.WriteString(w, `{"saved":true}`)
 	}))
 	defer server.Close()
-	t.Setenv("BAIZ2_INTEL_URL", server.URL)
-	t.Setenv("BAIZ2_INTEL_TOKEN", "replay-test")
+	t.Setenv("HYDRARE_INTEL_URL", server.URL)
+	t.Setenv("HYDRARE_INTEL_TOKEN", "replay-test")
 	for _, tool := range flowTools() {
 		if tool["name"] == "traffic_replay" || tool["name"] == "traffic_attach" {
 			if tool["annotations"].(map[string]any)["readOnlyHint"] != false {

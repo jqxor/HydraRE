@@ -13,9 +13,9 @@ import (
 // Opt-in: installs the bundled helper and operates its own status screen.
 // Use only on a disposable emulator; it never opens a business application.
 func TestDisposableEmulatorCompanionUI(t *testing.T) {
-	serial := os.Getenv("BAIZ_DISPOSABLE_EMULATOR_SERIAL")
+	serial := os.Getenv("HYDRARE_DISPOSABLE_EMULATOR_SERIAL")
 	if serial == "" {
-		t.Skip("set BAIZ_DISPOSABLE_EMULATOR_SERIAL to a disposable emulator")
+		t.Skip("set HYDRARE_DISPOSABLE_EMULATOR_SERIAL to a disposable emulator")
 	}
 	if !strings.HasPrefix(serial, "emulator-") {
 		t.Fatal("only disposable local emulators are allowed")
@@ -26,7 +26,7 @@ func TestDisposableEmulatorCompanionUI(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	evidenceDir := t.TempDir()
-	if parent := os.Getenv("BAIZ_EMULATOR_TEST_EVIDENCE_DIR"); parent != "" {
+	if parent := os.Getenv("HYDRARE_EMULATOR_TEST_EVIDENCE_DIR"); parent != "" {
 		if err := os.MkdirAll(parent, 0700); err != nil {
 			t.Fatal(err)
 		}
@@ -53,7 +53,7 @@ func TestDisposableEmulatorCompanionUI(t *testing.T) {
 	if !lab.Emulator {
 		t.Fatal("device did not attest emulator property")
 	}
-	bundle := filepath.Join("..", "companion", "baiz-device.apk")
+	bundle := filepath.Join("..", "companion", "hydrare-device.apk")
 	raw, err := os.ReadFile(filepath.Join("..", "companion", "bundle.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -67,7 +67,7 @@ func TestDisposableEmulatorCompanionUI(t *testing.T) {
 	if err = lab.EnsureCompanion(ctx, bundle, manifest.SHA256); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := lab.Command(ctx, "shell", "am", "start", "-n", "com.baiz.capture/.StatusActivity"); err != nil {
+	if out, err := lab.Command(ctx, "shell", "am", "start", "-n", "com.hydrare.capture/.StatusActivity"); err != nil {
 		t.Fatalf("start helper: %v %s", err, out)
 	}
 	result, err := lab.UI(ctx, UIRequest{Package: CompanionPackage, Action: "observe", Screenshot: true, IncludeImage: true}, newEvidenceDir())
@@ -102,7 +102,7 @@ func TestDisposableEmulatorCompanionUI(t *testing.T) {
 	}
 	var target *UINode
 	for i := range result.Nodes {
-		if strings.Contains(result.Nodes[i].Text, "Baiz 设备助手") && result.Nodes[i].Enabled {
+		if strings.Contains(result.Nodes[i].Text, "HydraRe 设备助手") && result.Nodes[i].Enabled {
 			target = &result.Nodes[i]
 			break
 		}

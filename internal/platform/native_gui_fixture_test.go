@@ -1,9 +1,9 @@
 package platform
 
 import (
-	"baiz/internal/agent"
-	"baiz/internal/modelapi"
-	"baiz/internal/provider"
+	"hydrare/internal/agent"
+	"hydrare/internal/modelapi"
+	"hydrare/internal/provider"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -114,7 +114,7 @@ func runNativeGUIFixture(t *testing.T, rt *RuntimeIntegration, mux *http.ServeMu
 	if err != nil {
 		t.Fatal(err)
 	}
-	output, err := agent.Run(ctx, agent.Spec{Workspace: workspace, Provider: provider.New(modelapi.Config{BaseURL: model.URL, Model: "synthetic", Format: modelapi.Chat}), Prompt: "Observe the local synthetic fixture, input supplied text, confirm, finish.", Servers: []agent.MCPServer{{ID: "baiz_intel", Transport: "inprocess", URL: api.URL, Token: token}}, ContextWindow: 128000, MaxOutput: 1000}, agent.Callbacks{})
+	output, err := agent.Run(ctx, agent.Spec{Workspace: workspace, Provider: provider.New(modelapi.Config{BaseURL: model.URL, Model: "synthetic", Format: modelapi.Chat}), Prompt: "Observe the local synthetic fixture, input supplied text, confirm, finish.", Servers: []agent.MCPServer{{ID: "hydrare_intel", Transport: "inprocess", URL: api.URL, Token: token}}, ContextWindow: 128000, MaxOutput: 1000}, agent.Callbacks{})
 	if err != nil || !strings.Contains(output, "LOCAL_GUI_AGENT_OK") || calls.Load() != 4 {
 		t.Fatalf("native GUI failed: %v %s", err, output)
 	}

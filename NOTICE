@@ -1,5 +1,5 @@
-Baiz
-Copyright (C) 2026 Baiz contributors
+HydraRe
+Copyright (C) 2026 HydraRe contributors
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU Affero General Public License as published by
@@ -14,6 +14,17 @@ GNU Affero General Public License for more details.
 You should have received a copy of the GNU Affero General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+Upstream provenance
+-------------------
+
+HydraRe is a modified derivative of Baiz
+(https://github.com/Seren0721/Biaz), Copyright (C) 2026 Baiz contributors,
+distributed under the GNU Affero General Public License v3.0. The original
+copyright and license notices are retained. HydraRe changes include branding,
+Go module and package identifiers, the Android companion package name,
+platform-capture protocol identifiers, and the release/update repository.
+The updater is configured at build time from the repository that builds it.
+
 Third-party components
 ----------------------
 
@@ -21,7 +32,7 @@ Third-party components
   for Android (https://github.com/httptoolkit/httptoolkit-android), pinned at
   commit 53d7e356b1872d9ad20716113fc01b9388bdf4c3. It is distributed under
   AGPL-3.0. See `android-capture/LICENSE` and `android-capture/THIRD_PARTY.md`.
-- The embedded APK at `internal/companion/baiz-device.apk` is built from
+- The embedded APK at `internal/companion/hydrare-device.apk` is built from
   `android-capture/` and carries the same license.
 - IBM Plex Sans and IBM Plex Mono are licensed under the SIL Open Font
   License 1.1. See `web/public/fonts/ibm-plex-sans-LICENSE.txt` and

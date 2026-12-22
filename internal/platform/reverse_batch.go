@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-//go:embed reverse_helpers/BaizJadxBatch.java
+//go:embed reverse_helpers/HydraReJadxBatch.java
 var jadxBatchSource []byte
 
 func normalizeReverseRequest(r reverseToolRequest) (reverseToolRequest, error) {
@@ -95,9 +95,9 @@ func (rt *RuntimeIntegration) batchCommand(tc Toolchain, binary, source, output 
 	if err != nil {
 		return "", nil, err
 	}
-	// Host-owned helper is embedded in Baiz, outside the agent workspace.
-	path := filepath.Join(dir, "BaizJadxBatch.java")
-	if err = workspaceWrite(dir, "BaizJadxBatch.java", jadxBatchSource); err != nil {
+	// Host-owned helper is embedded in HydraRe, outside the agent workspace.
+	path := filepath.Join(dir, "HydraReJadxBatch.java")
+	if err = workspaceWrite(dir, "HydraReJadxBatch.java", jadxBatchSource); err != nil {
 		return "", nil, err
 	}
 	args := []string{"-Xms128m", "-Xmx4g", "--class-path", strings.Join(jars, string(os.PathListSeparator)), path, source, output}

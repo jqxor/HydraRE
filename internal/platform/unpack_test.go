@@ -2,7 +2,7 @@ package platform
 
 import (
 	"archive/zip"
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 	"crypto/sha1"
 	"crypto/sha256"
 	"database/sql"
@@ -181,7 +181,7 @@ func TestUnpackRequestValidationAndMutualExclusion(t *testing.T) {
 	if _, err := rt.requestUnpack(task.ID, "existing", "../bad"); err == nil || !strings.Contains(err.Error(), "模拟器名称无效") {
 		t.Fatal("unsafe emulator name accepted", err)
 	}
-	if _, err := rt.requestUnpack(task.ID, "existing", ""); err == nil || !strings.Contains(err.Error(), "仅 BaizAgent 任务") {
+	if _, err := rt.requestUnpack(task.ID, "existing", ""); err == nil || !strings.Contains(err.Error(), "仅 HydraReAgent 任务") {
 		t.Fatal("simulation task unpack accepted", err)
 	}
 	mutateTask(t, s, task.ID, func(v *Task) {

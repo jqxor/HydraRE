@@ -9,12 +9,12 @@ import (
 	"os/signal"
 	"syscall"
 
-	"baiz/internal/platform"
+	"hydrare/internal/platform"
 )
 
 func exportReport(args []string) error {
 	flags := flag.NewFlagSet("report", flag.ContinueOnError)
-	root := flags.String("data-dir", env("BAIZ_DATA_DIR", ""), "running host data directory (read-only snapshot)")
+	root := flags.String("data-dir", env("HYDRARE_DATA_DIR", ""), "running host data directory (read-only snapshot)")
 	task := flags.String("task", "", "completed task ID")
 	replay := flags.String("reuse-session", "", "reprint a completed report-writer session without another model call")
 	if err := flags.Parse(args); err != nil {

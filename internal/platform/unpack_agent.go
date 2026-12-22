@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/agent"
-	"baiz/internal/device"
-	"baiz/internal/guard"
-	"baiz/internal/host"
+	"hydrare/internal/agent"
+	"hydrare/internal/device"
+	"hydrare/internal/guard"
+	"hydrare/internal/host"
 )
 
 const unpackJobTimeout = 90 * time.Minute
@@ -172,12 +172,12 @@ func (rt *RuntimeIntegration) runUnpackAgent(ctx context.Context, t Task, stateI
 	spec.System = role.Content + unpackAgentPolicy() + capabilityPolicy(bundle, false) + rawInformationPolicy() + taskGuardPolicy(bundle, effectiveGuardPolicy(t))
 	spec.Env = host.SetEnv(spec.Env, "ANDROID_SERIAL", serial)
 	spec.Env = append(spec.Env,
-		"BAIZ_UNPACK_SERIAL="+serial,
-		"BAIZ_UNPACK_DIR="+filepath.Join(root, "unpacked"),
-		"BAIZ_UNPACK_DEX_DIR="+filepath.Join(root, "unpacked", "dex"),
-		"BAIZ_UNPACK_FACTS="+factsPath,
-		"BAIZ_UNPACK_HOST_DUMP="+dumpPath,
-		"BAIZ_UNPACK_SAMPLE="+samplePath,
+		"HYDRARE_UNPACK_SERIAL="+serial,
+		"HYDRARE_UNPACK_DIR="+filepath.Join(root, "unpacked"),
+		"HYDRARE_UNPACK_DEX_DIR="+filepath.Join(root, "unpacked", "dex"),
+		"HYDRARE_UNPACK_FACTS="+factsPath,
+		"HYDRARE_UNPACK_HOST_DUMP="+dumpPath,
+		"HYDRARE_UNPACK_SAMPLE="+samplePath,
 	)
 	if fridaAddress != "" {
 		spec.Env = append(spec.Env, "FRIDA_ADDRESS="+fridaAddress, "FRIDA_CLIENT="+fridaClient, "FRIDA_VERSION="+fridaVersion)

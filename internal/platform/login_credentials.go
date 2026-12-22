@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"baiz/internal/traffic"
+	"hydrare/internal/traffic"
 )
 
 type loginCredentialCollector struct {

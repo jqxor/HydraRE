@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/traffic"
+	"hydrare/internal/traffic"
 )
 
 func catalogOf(t *testing.T, s *Store, projectID, taskID, q, tested string) ([]EndpointRecord, EndpointSummary) {
@@ -32,18 +32,18 @@ func TestEndpointUpsertMergesAndDedupes(t *testing.T) {
 	p := testProject(t, s)
 	var first EndpointRecord
 	if e := s.transaction(func(tx *sql.Tx) error {
-		rec, e := upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.baiz.test", Method: "post", Path: "/orders", Scheme: "https", Source: "gui", Title: "下单", EvidenceIDs: []string{"ev1"}}, "task-a", "", "", "")
+		rec, e := upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.hydrare.test", Method: "post", Path: "/orders", Scheme: "https", Source: "gui", Title: "下单", EvidenceIDs: []string{"ev1"}}, "task-a", "", "", "")
 		first = rec
 		return e
 	}); e != nil {
 		t.Fatal(e)
 	}
-	if first.Method != "POST" || first.URL != "https://api.baiz.test/orders" {
+	if first.Method != "POST" || first.URL != "https://api.hydrare.test/orders" {
 		t.Fatal("normalize lost", first.Method, first.URL)
 	}
 	var second EndpointRecord
 	if e := s.transaction(func(tx *sql.Tx) error {
-		rec, e := upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.baiz.test", Method: "POST", Path: "/orders", Source: "traffic", StatusCode: 200}, "task-b", "f1", "ft1", "")
+		rec, e := upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.hydrare.test", Method: "POST", Path: "/orders", Source: "traffic", StatusCode: 200}, "task-b", "f1", "ft1", "")
 		second = rec
 		return e
 	}); e != nil {
@@ -74,9 +74,9 @@ func TestEndpointUpsertMergesAndDedupes(t *testing.T) {
 func TestEndpointNormalizeRejects(t *testing.T) {
 	for _, in := range []EndpointInput{
 		{Method: "GET", Path: "/"},
-		{Host: "api.baiz.test"},
-		{Host: "api.baiz.test", Method: "GET", Source: "osint"},
-		{Host: "api.baiz.test", Method: "GET", StatusCode: 700},
+		{Host: "api.hydrare.test"},
+		{Host: "api.hydrare.test", Method: "GET", Source: "osint"},
+		{Host: "api.hydrare.test", Method: "GET", StatusCode: 700},
 	} {
 		if _, e := normalizeEndpointInput(in); e == nil {
 			t.Fatal("accepted invalid input", in)
@@ -89,7 +89,7 @@ func TestSaveTrafficDerivesEndpoints(t *testing.T) {
 	p := testProject(t, s)
 	task := testTask(t, s, p, "backend")
 	exchange := func(method string) traffic.Exchange {
-		return traffic.Exchange{ID: id("flow"), Method: method, URL: "https://api.baiz.test/orders", Host: "api.baiz.test", Path: "/orders", Scheme: "https", Source: "device", State: "completed", Status: 200, StartedAt: now()}
+		return traffic.Exchange{ID: id("flow"), Method: method, URL: "https://api.hydrare.test/orders", Host: "api.hydrare.test", Path: "/orders", Scheme: "https", Source: "device", State: "completed", Status: 200, StartedAt: now()}
 	}
 	capture := TrafficCapture{ID: id("capture"), ProjectID: p.ID, TaskID: task.ID, RunID: "run-1", Module: "backend"}
 	if e := s.saveTraffic(capture, exchange("GET")); e != nil {
@@ -112,13 +112,13 @@ func TestEndpointCatalogFiltersAndSummary(t *testing.T) {
 	s := testStore(t)
 	p := testProject(t, s)
 	if e := s.transaction(func(tx *sql.Tx) error {
-		if _, e := upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.baiz.test", Method: "GET", Path: "/orders", Source: "traffic"}, "t1", "", "", ""); e != nil {
+		if _, e := upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.hydrare.test", Method: "GET", Path: "/orders", Source: "traffic"}, "t1", "", "", ""); e != nil {
 			return e
 		}
-		if _, e := upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.baiz.test", Method: "POST", Path: "/login", Source: "decompile", Title: "登录"}, "", "", "", ""); e != nil {
+		if _, e := upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.hydrare.test", Method: "POST", Path: "/login", Source: "decompile", Title: "登录"}, "", "", "", ""); e != nil {
 			return e
 		}
-		_, e := upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.baiz.test", Method: "POST", Path: "/login", Source: "traffic"}, "t1", "", "", "feature")
+		_, e := upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.hydrare.test", Method: "POST", Path: "/login", Source: "traffic"}, "t1", "", "", "feature")
 		return e
 	}); e != nil {
 		t.Fatal(e)
@@ -147,7 +147,7 @@ func TestLinkEndpointStampsTestedOnceAndRejectsUnknown(t *testing.T) {
 	var rec EndpointRecord
 	if e := s.transaction(func(tx *sql.Tx) error {
 		var e error
-		rec, e = upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.baiz.test", Method: "GET", Path: "/orders", Source: "traffic"}, "t1", "", "", "")
+		rec, e = upsertEndpointTx(tx, p.ID, EndpointInput{Host: "api.hydrare.test", Method: "GET", Path: "/orders", Source: "traffic"}, "t1", "", "", "")
 		return e
 	}); e != nil {
 		t.Fatal(e)
@@ -204,7 +204,7 @@ func TestEndpointRecordHandlerRejectsOutOfScopeAndIdleQueue(t *testing.T) {
 	}); e != nil {
 		t.Fatal(e)
 	}
-	idle := invoke("/api/internal/endpoint/record", `{"endpoints":[{"host":"api.baiz.test","method":"GET","path":"/orders","source":"gui"}]}`)
+	idle := invoke("/api/internal/endpoint/record", `{"endpoints":[{"host":"api.hydrare.test","method":"GET","path":"/orders","source":"gui"}]}`)
 	if !strings.Contains(idle, "运行已结束") {
 		t.Fatal("idle queue must be rejected", idle)
 	}
@@ -214,7 +214,7 @@ func TestEndpointResumeTextCarriesHostTruth(t *testing.T) {
 	summary := EndpointSummary{Total: 23, Tested: 3, Untested: 20}
 	items := make([]EndpointRecord, 0, 25)
 	for i := 0; i < 22; i++ {
-		items = append(items, EndpointRecord{Host: "api.baiz.test", Method: "GET", Path: fmt.Sprintf("/p%d", i), Source: "traffic"})
+		items = append(items, EndpointRecord{Host: "api.hydrare.test", Method: "GET", Path: fmt.Sprintf("/p%d", i), Source: "traffic"})
 	}
 	text := endpointResumeText("backend", items, summary)
 	if !strings.Contains(text, "共 23，已测 3，未测 20") || !strings.Contains(text, "endpoint_list") {

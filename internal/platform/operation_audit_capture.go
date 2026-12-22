@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/localtime"
+	"hydrare/internal/localtime"
 )
 
 type auditHTTPContext struct{ session *intelSession }
@@ -141,7 +141,7 @@ func (s *Store) auditHTTP(next http.Handler) http.Handler {
 			respond(w, 503, nil, &Error{503, "操作审计暂不可写，请稍后重试"})
 			return
 		}
-		w.Header().Set("X-Baiz-Audit-ID", entry.ID)
+		w.Header().Set("X-HydraRe-Audit-ID", entry.ID)
 		response := &auditResponseCapture{ResponseWriter: w}
 		defer func() {
 			panicked := recover()

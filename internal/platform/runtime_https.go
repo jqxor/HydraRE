@@ -168,11 +168,11 @@ func (d *runtimeDevice) checkHTTPSTrust(wait time.Duration) tlsCheckResult {
 	if nonce == "" {
 		return tlsCheckResult{Detail: "无法生成TLS挑战标记", NoResponse: true}
 	}
-	out, err := d.lab.Command(d.ctx, "shell", "am", "broadcast", "-n", "com.baiz.capture/.ControlReceiver", "-a", "com.baiz.capture.TLS_CHECK", "--es", "session", d.run.ID, "--ei", "port", fmt.Sprint(d.probe.Port), "--es", "nonce", nonce)
+	out, err := d.lab.Command(d.ctx, "shell", "am", "broadcast", "-n", "com.hydrare.capture/.ControlReceiver", "-a", "com.hydrare.capture.TLS_CHECK", "--es", "session", d.run.ID, "--ei", "port", fmt.Sprint(d.probe.Port), "--es", "nonce", nonce)
 	if err != nil {
 		return tlsCheckResult{Detail: "设备证书探测指令未送达", NoResponse: true}
 	}
-	if strings.Contains(string(out), "BAIZ_INVALID") || strings.Contains(string(out), "BAIZ2_INVALID") {
+	if strings.Contains(string(out), "HYDRARE_INVALID") {
 		return tlsCheckResult{Detail: "采集组件尚未接受当前会话", NoResponse: true}
 	}
 	timer := time.NewTimer(wait)
@@ -214,7 +214,7 @@ func (rt *RuntimeIntegration) registerHTTPSRoutes(mux *http.ServeMux) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/x-pem-file")
-		w.Header().Set("Content-Disposition", `attachment; filename="baiz-task-ca.pem"`)
+		w.Header().Set("Content-Disposition", `attachment; filename="hydrare-task-ca.pem"`)
 		w.Header().Set("Cache-Control", "no-store")
 		w.Write(certificate)
 	})

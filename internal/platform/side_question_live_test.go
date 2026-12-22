@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/agent"
+	"hydrare/internal/agent"
 )
 
 func TestSideQuestionStreamsPhasesTextAndTerminalSnapshot(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 func TestDeviceNameIsOfflineMetadataAndPreservedByProbeSave(t *testing.T) {
@@ -21,11 +21,11 @@ func TestDeviceNameIsOfflineMetadataAndPreservedByProbeSave(t *testing.T) {
 	}
 	// A concurrent inventory/root update may hold an old empty name. Registry
 	// metadata must survive that update without changing immutable task bindings.
-	if e = (deviceRegistry{store: s}).Save(context.Background(), device.Device{Serial: serial, Platform: "android", State: "offline", Model: "Updated model", AVDName: "Baiz_API_35", DeviceName: "Pixel audit", Emulator: true, Registered: true}); e != nil {
+	if e = (deviceRegistry{store: s}).Save(context.Background(), device.Device{Serial: serial, Platform: "android", State: "offline", Model: "Updated model", AVDName: "HydraRe_API_35", DeviceName: "Pixel audit", Emulator: true, Registered: true}); e != nil {
 		t.Fatal(e)
 	}
 	stored, _ := s.RegisteredDevices()
-	if stored[0].Name != named.Name || stored[0].State != "offline" || stored[0].AVDName != "Baiz_API_35" || stored[0].DeviceName != "Pixel audit" {
+	if stored[0].Name != named.Name || stored[0].State != "offline" || stored[0].AVDName != "HydraRe_API_35" || stored[0].DeviceName != "Pixel audit" {
 		t.Fatal("probe overwrote custom name", stored)
 	}
 	frozen, _ := s.Task(task.ID)

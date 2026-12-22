@@ -24,7 +24,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 type uiSnapshot struct {
@@ -295,7 +295,7 @@ func uiSnapshotPage(s *uiSnapshot, r uiToolRequest) (map[string]any, error) {
 }
 
 func (d *runtimeDevice) captureUI(request device.UIRequest) (*uiSnapshot, bool, error) {
-	directory, err := os.MkdirTemp("", "baiz-ui-observe-*")
+	directory, err := os.MkdirTemp("", "hydrare-ui-observe-*")
 	if err != nil {
 		return nil, false, err
 	}

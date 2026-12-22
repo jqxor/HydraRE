@@ -23,15 +23,15 @@ func writeGuardAudit(t *testing.T, s *Store, task Task, queueID string, entries 
 func TestGuardAuditFiltersByProjectTaskAndResult(t *testing.T) {
 	s := testStore(t)
 	p1 := testProject(t, s)
-	p2, e := s.CreateProject("合成项目 B", "test", []string{"https://api.baiz.test"})
+	p2, e := s.CreateProject("合成项目 B", "test", []string{"https://api.hydrare.test"})
 	if e != nil {
 		t.Fatal(e)
 	}
 	t1 := testTask(t, s, p1, "backend")
 	t2 := testTask(t, s, p2, "backend")
 	writeGuardAudit(t, s, t1, "queue-1",
-		guardAuditEntry{Time: "2026-10-20T10:00:00Z", Kind: "command", Command: "curl -X DELETE https://api.baiz.test/users/1", Category: "delete_method", Rule: "http_delete", Reason: "删除请求方法", Allowed: false},
-		guardAuditEntry{Time: "2026-10-20T10:02:00Z", Kind: "command", Command: "curl https://api.baiz.test/users/1/remove", Category: "delete_endpoint", Rule: "delete_endpoint_review", Reason: "单个自有资源", Allowed: true, Reviewed: true, JudgeReason: "允许最小验证"},
+		guardAuditEntry{Time: "2026-10-20T10:00:00Z", Kind: "command", Command: "curl -X DELETE https://api.hydrare.test/users/1", Category: "delete_method", Rule: "http_delete", Reason: "删除请求方法", Allowed: false},
+		guardAuditEntry{Time: "2026-10-20T10:02:00Z", Kind: "command", Command: "curl https://api.hydrare.test/users/1/remove", Category: "delete_endpoint", Rule: "delete_endpoint_review", Reason: "单个自有资源", Allowed: true, Reviewed: true, JudgeReason: "允许最小验证"},
 	)
 	writeGuardAudit(t, s, t2, "queue-2",
 		guardAuditEntry{Time: "2026-10-20T10:01:00Z", Kind: "command", Command: "rm -rf build", Category: "destructive_file", Rule: "file_delete", Reason: "删除工作区文件", Allowed: false},

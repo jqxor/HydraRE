@@ -19,8 +19,8 @@ func TestKnowledgeToolsUseAuthenticatedReadOnlyRuntimeEndpoints(t *testing.T) {
 		json.NewEncoder(w).Encode(map[string]bool{"read_only": true})
 	}))
 	defer server.Close()
-	t.Setenv("BAIZ2_INTEL_URL", server.URL)
-	t.Setenv("BAIZ2_INTEL_TOKEN", "knowledge-test")
+	t.Setenv("HYDRARE_INTEL_URL", server.URL)
+	t.Setenv("HYDRARE_INTEL_TOKEN", "knowledge-test")
 	var output bytes.Buffer
 	input := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"knowledge_list","arguments":{"query":"组件","limit":5}}}` + "\n" + `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"knowledge_get","arguments":{"id":"reference"}}}`
 	if e := Serve(strings.NewReader(input), &output); e != nil {

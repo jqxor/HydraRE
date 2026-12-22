@@ -41,7 +41,7 @@ func TestEveryExecutionRoleAndDirectionReceivesEnabledCapabilities(t *testing.T)
 	if _, err = s.SaveRuntime("mcp", RuntimeInput{RuntimeItem: RuntimeItem{ID: "disabled", Name: "Explicitly disabled", Enabled: false, Transport: "http", URL: "http://127.0.0.1:9877"}}); err != nil {
 		t.Fatal(err)
 	}
-	task, err := s.CreateTaskWithOptions(project.ID, "Capabilities", "both", "https://api.baiz.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test", AgentID: "custom-root"}})
+	task, err := s.CreateTaskWithOptions(project.ID, "Capabilities", "both", "https://api.hydrare.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test", AgentID: "custom-root"}})
 	if err != nil {
 		t.Fatal(err)
 	}

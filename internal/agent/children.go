@@ -1,9 +1,9 @@
 package agent
 
 import (
-	"baiz/internal/agent/contract"
-	"baiz/internal/agent/tool"
-	"baiz/internal/storage"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/agent/tool"
+	"hydrare/internal/storage"
 	"context"
 	"encoding/json"
 	"fmt"

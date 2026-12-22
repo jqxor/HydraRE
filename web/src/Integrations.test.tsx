@@ -216,7 +216,7 @@ describe('download-to-task handoff', () => {
     fireEvent.change(dialog.getByLabelText('终点 / 验收目标'), { target: { value: '完成合成客户端分析' } })
     await dialog.findByRole('option', {name:'合成 Provider · test-model'})
     fireEvent.change(dialog.getByLabelText('模型 Provider'), {target:{value:'provider'}})
-    fireEvent.click(dialog.getByRole('button', { name: '创建 BaizAgent 任务' }))
+    fireEvent.click(dialog.getByRole('button', { name: '创建 HydraReAgent 任务' }))
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/tasks', expect.objectContaining({ body: expect.stringContaining('"module":"reverse"') })))
     const request = fetchMock.mock.calls.find(([path]) => path === '/api/tasks')!
     expect(JSON.parse(String(request[1]?.body))).toMatchObject({ project_id: project.id, entry: `sample:${sample.id}`, module: 'reverse', mode:'native' })
@@ -261,15 +261,15 @@ it('keeps registered device and shows the server reason when deletion is blocked
 })
 
 it('shows the registered AVD name independently of its custom display name',async()=>{
- deviceAPI([{...emulator,name:'审查设备 A',avd_name:'Baiz_API_35',device_name:'Pixel 8'}])
+ deviceAPI([{...emulator,name:'审查设备 A',avd_name:'HydraRe_API_35',device_name:'Pixel 8'}])
  render(<DevicesPage/>);await screen.findByRole('heading',{name:'审查设备 A'})
  expect(screen.getByText('镜像名称')).toBeInTheDocument()
- expect(screen.getByText('Baiz_API_35')).toBeInTheDocument()
+ expect(screen.getByText('HydraRe_API_35')).toBeInTheDocument()
  await showDeviceActions();fireEvent.click(screen.getByRole('button',{name:'修改名称'}))
  expect(within(screen.getByRole('dialog')).getByRole('textbox',{name:'设备名称'})).toHaveValue('审查设备 A')
 })
 it('uses the image name as the default registered emulator display name',async()=>{
- deviceAPI([{...emulator,avd_name:'Baiz_API_35'}])
- render(<DevicesPage/>);await screen.findByRole('heading',{name:'Baiz_API_35'})
+ deviceAPI([{...emulator,avd_name:'HydraRe_API_35'}])
+ render(<DevicesPage/>);await screen.findByRole('heading',{name:'HydraRe_API_35'})
  expect(screen.getByText('Pixel Synthetic')).toBeInTheDocument()
 })

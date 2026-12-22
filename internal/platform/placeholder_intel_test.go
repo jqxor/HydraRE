@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/research"
+	"hydrare/internal/research"
 )
 
 func TestEmptyWeakSignalsAreNotPersistedAsPlaceholders(t *testing.T) {

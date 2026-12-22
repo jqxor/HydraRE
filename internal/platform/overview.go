@@ -123,9 +123,9 @@ func (s *Store) Overview() (Overview, error) {
 				Summary string `json:"summary"`
 			}
 			if json.Unmarshal([]byte(out.Activity[i].Message), &result) == nil && result.Summary != "" {
-				out.Activity[i].Message = "BaizAgent：" + result.Summary
+				out.Activity[i].Message = "HydraReAgent：" + result.Summary
 			} else {
-				out.Activity[i].Message = "BaizAgent 阶段输出已保存，可在任务执行历史中查看。"
+				out.Activity[i].Message = "HydraReAgent 阶段输出已保存，可在任务执行历史中查看。"
 			}
 		}
 	}

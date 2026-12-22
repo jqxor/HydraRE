@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the current host's local-Web Baiz; no device or business task is started."""
+"""Build the current host's local-Web HydraRe; no device or business task is started."""
 import argparse,os,platform,shutil,subprocess,zipfile,tarfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
@@ -16,8 +16,11 @@ def detect_version(explicit):
  except Exception:pass
  return 'dev'
 def main():
- p=argparse.ArgumentParser();p.add_argument('--package',action='store_true');p.add_argument('--skip-web',action='store_true');p.add_argument('--output',default='release');p.add_argument('--version',default='');args=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--package',action='store_true');p.add_argument('--skip-web',action='store_true');p.add_argument('--output',default='release');p.add_argument('--version',default='');p.add_argument('--update-repo',default='');args=p.parse_args()
  version=detect_version(args.version)
+ update_repo=(args.update_repo or os.environ.get('GITHUB_REPOSITORY','')).strip()
+ if update_repo and (update_repo.count('/')!=1 or any(c.isspace() for c in update_repo) or not all(update_repo.split('/'))):
+  raise SystemExit('更新仓库必须为 owner/repo 格式（可用 --update-repo 或 GITHUB_REPOSITORY 指定）')
  run(os.environ.get('PYTHON',os.sys.executable),'android-capture/build.py','--check')
  system=platform.system();suffix='.exe' if system=='Windows' else ''
  if not args.skip_web:
@@ -26,17 +29,19 @@ def main():
   if system=='Windows':run('cmd.exe','/d','/c',npm,'--prefix','web','run','build')
   else:run(npm,'--prefix','web','run','build')
  (ROOT/'bin').mkdir(exist_ok=True)
- run('go','build','-trimpath','-ldflags',f'-X baiz/internal/platform.AppVersion={version}','-o',ROOT/'bin'/('baiz'+suffix),'./cmd/baiz')
+ ldflags=f'-X hydrare/internal/platform.AppVersion={version}'
+ if update_repo:ldflags+=' -X hydrare/internal/platform.UpdateRepo='+update_repo
+ run('go','build','-trimpath','-ldflags',ldflags,'-o',ROOT/'bin'/('hydrare'+suffix),'./cmd/hydrare')
  if not args.package:return
  goos=subprocess.check_output(['go','env','GOOS'],cwd=ROOT,text=True).strip();arch=subprocess.check_output(['go','env','GOARCH'],cwd=ROOT,text=True).strip()
- folder=ROOT/args.output/f'baiz-{goos}-{arch}'
+ folder=ROOT/args.output/f'hydrare-{goos}-{arch}'
  if folder.exists():raise SystemExit('Release directory already exists; choose another --output')
  folder.mkdir(parents=True)
- shutil.copy2(ROOT/'bin'/('baiz'+suffix),folder/('baiz'+suffix));shutil.copytree(ROOT/'web/dist',folder/'web/dist')
+ shutil.copy2(ROOT/'bin'/('hydrare'+suffix),folder/('hydrare'+suffix));shutil.copytree(ROOT/'web/dist',folder/'web/dist')
  for document in ('README.md','README.en.md','LICENSE','NOTICE'):
   shutil.copy2(ROOT/document,folder/document)
  if (ROOT/'assets').is_dir(): shutil.copytree(ROOT/'assets',folder/'assets')
- shutil.copy2(ROOT/'launchers'/('start-baiz.bat' if system=='Windows' else 'start-baiz.command'),folder/('start-baiz.bat' if system=='Windows' else 'start-baiz.command'))
+ shutil.copy2(ROOT/'launchers'/('start-hydrare.bat' if system=='Windows' else 'start-hydrare.command'),folder/('start-hydrare.bat' if system=='Windows' else 'start-hydrare.command'))
  # README logo/attributions remain usable offline. No user data or private key is copied.
  shutil.copytree(ROOT/'web/public/brand',folder/'web/public/brand');shutil.copytree(ROOT/'web/public/fonts',folder/'web/public/fonts')
  (folder/'android-capture').mkdir();shutil.copy2(ROOT/'android-capture/LICENSE',folder/'android-capture/LICENSE');shutil.copy2(ROOT/'android-capture/THIRD_PARTY.md',folder/'android-capture/THIRD_PARTY.md')

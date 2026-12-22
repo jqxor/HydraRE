@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"baiz/internal/agent/contract"
-	"baiz/internal/agent/tool"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/agent/tool"
 )
 
 func fileToolFixture(t *testing.T) (*engine, func(string, any) (contract.ToolResult, error)) {
@@ -63,7 +63,7 @@ func TestFileToolsRejectAmbiguousEditsAndUnsafePaths(t *testing.T) {
 	}
 	outside := t.TempDir()
 	os.Symlink(outside, filepath.Join(e.spec.Workspace, "escape"))
-	for _, path := range []string{"../outside", "escape/new.txt", ".baiz-agent/internal", ".git/config"} {
+	for _, path := range []string{"../outside", "escape/new.txt", ".hydrare-agent/internal", ".git/config"} {
 		if _, err := call("write", map[string]any{"path": path, "content": "denied"}); err == nil {
 			t.Fatal("unsafe write", path)
 		}

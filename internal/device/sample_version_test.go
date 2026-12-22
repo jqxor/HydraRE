@@ -26,7 +26,7 @@ func (r *sampleVersionRunner) Run(_ context.Context, _ string, args ...string) (
 	r.calls = append(r.calls, append([]string(nil), args...))
 	command := strings.Join(args[2:], " ")
 	switch {
-	case command == "shell pm path com.baiz.test":
+	case command == "shell pm path com.hydrare.test":
 		if r.split && !r.installed {
 			return []byte("package:/data/app/test/base.apk\npackage:/data/app/test/split.apk\n"), nil
 		}
@@ -69,7 +69,7 @@ func TestInstalledAppUsesSelectedSampleWithoutUninstalling(t *testing.T) {
 			if (err != nil) != (scenario.fail || scenario.mismatch) {
 				t.Fatal(pkg, err)
 			}
-			if !scenario.fail && !scenario.mismatch && pkg != "com.baiz.test" {
+			if !scenario.fail && !scenario.mismatch && pkg != "com.hydrare.test" {
 				t.Fatal(pkg)
 			}
 			installed := false

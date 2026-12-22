@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 // deviceRegistry adapts the shared durable database without coupling device control to platform.

@@ -34,5 +34,5 @@ func PrivateComponent(part string) bool {
 	if runtime.GOOS == "windows" {
 		part = strings.ToLower(part)
 	}
-	return part == ".git" || part == ".baiz-agent" || part == ".baiz2-agent"
+	return part == ".git" || part == ".hydrare-agent"
 }

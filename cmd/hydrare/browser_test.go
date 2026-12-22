@@ -1,7 +1,7 @@
 package main
 
 import (
-	"baiz/internal/host"
+	"hydrare/internal/host"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -11,20 +11,20 @@ import (
 
 func TestExistingWorkbenchRequiresMatchingApplicationAndData(t *testing.T) {
 	root := t.TempDir()
-	application, id := "baiz", host.DataIdentity(root)
+	application, id := "hydrare", host.DataIdentity(root)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]string{"status": "ok", "application": application, "data_id": id})
 	}))
 	defer server.Close()
 	addr := strings.TrimPrefix(server.URL, "http://")
 	if !existingWorkbench(addr, root) {
-		t.Fatal("running Baiz instance not recognized")
+		t.Fatal("running HydraRe instance not recognized")
 	}
 	application = "other"
 	if existingWorkbench(addr, root) {
-		t.Fatal("unrelated service recognized as Baiz")
+		t.Fatal("unrelated service recognized as HydraRe")
 	}
-	application = "baiz"
+	application = "hydrare"
 	id = "other-data"
 	if existingWorkbench(addr, root) {
 		t.Fatal("different data directory reused")

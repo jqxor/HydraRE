@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"baiz/internal/agent/scheduler"
+	"hydrare/internal/agent/scheduler"
 	"sync"
 )
 

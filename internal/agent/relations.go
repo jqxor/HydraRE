@@ -11,10 +11,10 @@ import (
 	"slices"
 	"strings"
 
-	agentcontext "baiz/internal/agent/context"
-	"baiz/internal/agent/contract"
-	"baiz/internal/agent/tool"
-	"baiz/internal/execution"
+	agentcontext "hydrare/internal/agent/context"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/agent/tool"
+	"hydrare/internal/execution"
 )
 
 func (e *engine) relationContext(ctx context.Context) (string, error) {

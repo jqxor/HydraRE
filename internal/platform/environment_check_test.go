@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"baiz/internal/agent"
-	"baiz/internal/modelapi"
+	"hydrare/internal/agent"
+	"hydrare/internal/modelapi"
 	"context"
 	"errors"
 	"fmt"

@@ -15,7 +15,7 @@ func TestAutomaticAgentsResolveEachDirectionAndKeepCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, module := range []string{"backend", "reverse", "both"} {
-		task, err := s.CreateTaskWithOptions(p.ID, module, module, "https://api.baiz.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test"}})
+		task, err := s.CreateTaskWithOptions(p.ID, module, module, "https://api.hydrare.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test"}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -58,7 +58,7 @@ func TestCustomAgentOverrideKeepsOtherDirectionAutomaticAndSnapshotFrozen(t *tes
 		t.Fatal(err)
 	}
 	saveAgent(t, s, "custom", "specialist", nil, nil, nil, nil)
-	task, err := s.CreateTaskWithOptions(p.ID, "custom root", "both", "https://api.baiz.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test", AgentID: "custom"}})
+	task, err := s.CreateTaskWithOptions(p.ID, "custom root", "both", "https://api.hydrare.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test", AgentID: "custom"}})
 	if err != nil || task.Runtime.Agent.ID != "custom" || task.ClientRuntime == nil || task.ClientRuntime.Agent.ID != "client-lead" {
 		t.Fatal("custom/default direction resolution failed", err)
 	}
@@ -70,7 +70,7 @@ func TestCustomAgentOverrideKeepsOtherDirectionAutomaticAndSnapshotFrozen(t *tes
 	if err != nil || frozen.ClientRuntime.Agent.Content != oldContent {
 		t.Fatal("existing direction snapshot changed", err)
 	}
-	future, err := s.CreateTaskWithOptions(p.ID, "disabled root", "reverse", "https://api.baiz.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test"}})
+	future, err := s.CreateTaskWithOptions(p.ID, "disabled root", "reverse", "https://api.hydrare.test/x", "goal", TaskOptions{Mode: "native", Runtime: ExecutionSelection{ProviderID: "test"}})
 	if err != nil || future.Runtime.Agent.ID != "" || !strings.Contains(strings.Join(future.Runtime.Warnings, ""), "未安装或未启用") {
 		t.Fatal("disabled default was silently re-enabled", err)
 	}

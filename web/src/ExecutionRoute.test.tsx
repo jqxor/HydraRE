@@ -31,7 +31,7 @@ it('keeps the viewport stable during status polling and persists the per-task vi
  const {container,rerender,unmount}=render(<ExecutionRoute task={task} onEvidence={vi.fn()}/>),world=()=>container.querySelector('.route-world') as HTMLElement
  const before=world().style.transform;fireEvent.click(screen.getByRole('button',{name:'放大路由图'}));const zoomed=world().style.transform;expect(zoomed).not.toBe(before)
  rerender(<ExecutionRoute task={{...task,nodes:task.nodes.map(n=>({...n,status:'completed'}))}} onEvidence={vi.fn()}/>);expect(world().style.transform).toBe(zoomed)
- await act(()=>vi.advanceTimersByTimeAsync(300));const saved=JSON.parse(localStorage.getItem('baiz:route-view:route-fixture')!);expect(saved.view.zoom).toBeGreaterThan(0);unmount()
+ await act(()=>vi.advanceTimersByTimeAsync(300));const saved=JSON.parse(localStorage.getItem('hydrare:route-view:route-fixture')!);expect(saved.view.zoom).toBeGreaterThan(0);unmount()
  const next=render(<ExecutionRoute task={task} onEvidence={vi.fn()}/>);expect((next.container.querySelector('.route-world') as HTMLElement).style.transform).toBe(zoomed)
 })
 it('allows keyboard panning and moving a node without changing execution dependencies',()=>{

@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/guard"
+	"hydrare/internal/guard"
 	"context"
 	"database/sql"
 	"fmt"
@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"baiz/internal/localtime"
+	"hydrare/internal/localtime"
 )
 
 func sortEvents(events []Event) {
@@ -299,7 +299,7 @@ func (s *Store) CreateTaskWithOptions(projectID, name, module, entry, goal strin
 			if discovery {
 				event(&out, "discovery", "服务端入口未知；启动后仅观察选定 App 的流量，不启动主动测试。")
 			} else {
-				event(&out, "planner", "已创建 BaizAgent 任务；启动后由模型在模块目标内自主规划，动态验证须如实记录限制。")
+				event(&out, "planner", "已创建 HydraReAgent 任务；启动后由模型在模块目标内自主规划，动态验证须如实记录限制。")
 			}
 			for _, warning := range out.Runtime.Warnings {
 				event(&out, "warning", warning)
@@ -344,7 +344,7 @@ func (s *Store) SetTaskGuard(taskID string, enabled bool) (Task, error) {
 			return err
 		}
 		if out.Mode != "native" || out.Runtime == nil {
-			return bad("仅 BaizAgent 任务支持护栏设置")
+			return bad("仅 HydraReAgent 任务支持护栏设置")
 		}
 		if out.Status != "draft" {
 			return &Error{409, "护栏设置仅允许在任务首次入队前修改"}
@@ -552,7 +552,7 @@ func (s *Store) advanceTask(tx *sql.Tx, t *Task) error {
 		e.Title = "模拟动态验证记录"
 		title := "合成订单对象权限缺失"
 		description := "合成角色 B 访问角色 A 的测试订单，内置模拟返回允许；已保存角色、对象与基线/测试差异。"
-		e.Content = "执行方式：内置合成状态机（simulation），未向外部目标发送请求。\n基线：测试角色 A → order-demo-001 → 合成状态 allowed。\n测试：测试角色 B → order-demo-001 → 合成状态 allowed。\n差异：角色发生变化，合成模型未拒绝。\n环境：Baiz 内置演示场景，无真实网络、账号或设备。"
+		e.Content = "执行方式：内置合成状态机（simulation），未向外部目标发送请求。\n基线：测试角色 A → order-demo-001 → 合成状态 allowed。\n测试：测试角色 B → order-demo-001 → 合成状态 allowed。\n差异：角色发生变化，合成模型未拒绝。\n环境：HydraRe 内置演示场景，无真实网络、账号或设备。"
 		if module == "reverse" {
 			title = "合成运行资源完整性校验缺失"
 			description = "合成客户端加载未签名测试资源；内置模拟状态仍为加载成功，关联静态分析与运行时观察。"

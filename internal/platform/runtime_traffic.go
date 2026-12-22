@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"baiz/internal/appidentity"
-	"baiz/internal/guard"
+	"hydrare/internal/appidentity"
+	"hydrare/internal/guard"
 	"bytes"
 	"context"
 	"database/sql"
@@ -17,7 +17,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"baiz/internal/traffic"
+	"hydrare/internal/traffic"
 )
 
 type trafficSaveFailure struct {
@@ -100,7 +100,7 @@ func (rt *RuntimeIntegration) startTraffic(ctx context.Context, t Task, q QueueE
 	provider, _ := url.Parse(b.Provider.BaseURL)
 	control, _ := url.Parse(rt.intelURL)
 	var extraCA []byte
-	if path := appidentity.Env("BAIZ_TRAFFIC_UPSTREAM_CA"); path != "" {
+	if path := appidentity.Env("HYDRARE_TRAFFIC_UPSTREAM_CA"); path != "" {
 		var err error
 		extraCA, err = os.ReadFile(path)
 		if err != nil || len(extraCA) > 1<<20 {
@@ -251,7 +251,7 @@ func trafficSameEndpoint(a, b *url.URL) bool {
 func (c *taskTraffic) secretValues() []string {
 	u, _ := url.Parse(c.proxy.URL)
 	password, _ := u.User.Password()
-	return []string{c.proxy.URL, password, base64.StdEncoding.EncodeToString([]byte("baiz:" + password))}
+	return []string{c.proxy.URL, password, base64.StdEncoding.EncodeToString([]byte("hydrare:" + password))}
 }
 
 func (c *taskTraffic) environment(workspace string) map[string]string {

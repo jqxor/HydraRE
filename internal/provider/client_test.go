@@ -1,8 +1,8 @@
 package provider
 
 import (
-	"baiz/internal/agent/contract"
-	"baiz/internal/modelapi"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/modelapi"
 	"context"
 	"encoding/json"
 	"fmt"

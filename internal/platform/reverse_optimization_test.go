@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"baiz/internal/device"
-	"baiz/internal/research"
+	"hydrare/internal/device"
+	"hydrare/internal/research"
 )
 
 func makeDEXFixture(names ...string) []byte {
@@ -206,7 +206,7 @@ func TestSingleClassCanReuseAnotherTasksBatchCache(t *testing.T) {
 	for _, class := range []string{"A", "B"} {
 		os.WriteFile(filepath.Join(staging, "output", "sources", "example", class+".java"), []byte("class "+class+" {}"), 0600)
 	}
-	os.WriteFile(filepath.Join(staging, "tool.log"), []byte("BAIZ2_PROGRESS 2 2\n"), 0600)
+	os.WriteFile(filepath.Join(staging, "tool.log"), []byte("HYDRARE_PROGRESS 2 2\n"), 0600)
 	batch := first
 	batch.ID = strings.Repeat("b", 64)
 	batch.Class = ""
@@ -273,9 +273,9 @@ func TestReverseProducerOrderCannotDeadlockAcrossTasks(t *testing.T) {
 // Opt-in offline verification against an installed JADX and an existing APK.
 // No model/device/network calls; all generated files belong to t.TempDir().
 func TestInstalledJadxBatchAndClassIndexOffline(t *testing.T) {
-	source := os.Getenv("BAIZ2_TEST_JADX_APK")
+	source := os.Getenv("HYDRARE_TEST_JADX_APK")
 	if source == "" {
-		t.Skip("set BAIZ2_TEST_JADX_APK for offline measurement")
+		t.Skip("set HYDRARE_TEST_JADX_APK for offline measurement")
 	}
 	rt := NewRuntimeIntegration(testStore(t), "fake")
 	defer rt.Close()

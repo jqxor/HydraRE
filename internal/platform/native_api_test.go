@@ -1,8 +1,8 @@
 package platform
 
 import (
-	"baiz/internal/agent/contract"
-	"baiz/internal/storage"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/storage"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"

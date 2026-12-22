@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"testing"
 
-	"baiz/internal/device"
+	"hydrare/internal/device"
 )
 
 func TestProjectDefaultDeviceValidation(t *testing.T) {

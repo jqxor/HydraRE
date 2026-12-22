@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"baiz/internal/modelapi"
+	"hydrare/internal/modelapi"
 	"database/sql"
 	"fmt"
 )

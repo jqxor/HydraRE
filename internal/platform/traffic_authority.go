@@ -11,8 +11,8 @@ import (
 	"fmt"
 	"time"
 
-	"baiz/internal/localtime"
-	"baiz/internal/traffic"
+	"hydrare/internal/localtime"
+	"hydrare/internal/traffic"
 )
 
 type taskAuthorityRecord struct {
@@ -34,7 +34,7 @@ func (s *Store) taskAuthority(t Task) (*traffic.Authority, error) {
 		key := "traffic_ca:" + t.ID
 		record, e := get[taskAuthorityRecord](tx, "traffic_ca", key)
 		if e == errNotFound {
-			authority, e = s.issueAuthority(tx, "traffic_ca", taskAuthorityRecord{ID: key, ProjectID: t.ProjectID, TaskID: t.ID}, "Baiz task "+t.ID, t.ProjectID)
+			authority, e = s.issueAuthority(tx, "traffic_ca", taskAuthorityRecord{ID: key, ProjectID: t.ProjectID, TaskID: t.ID}, "HydraRe task "+t.ID, t.ProjectID)
 			return e
 		}
 		if e != nil {
@@ -72,7 +72,7 @@ func (s *Store) taskAuthority(t Task) (*traffic.Authority, error) {
 			return fmt.Errorf("任务 %s 的采集证书校验失败：%w", t.ID, err)
 		}
 		if authority.RenewalDue() {
-			authority, e = s.issueAuthority(tx, "traffic_ca", record, "Baiz task "+t.ID, t.ProjectID)
+			authority, e = s.issueAuthority(tx, "traffic_ca", record, "HydraRe task "+t.ID, t.ProjectID)
 			return e
 		}
 		return nil
@@ -91,7 +91,7 @@ func (s *Store) deviceAuthority(serial string) (*traffic.Authority, error) {
 	err := s.transaction(func(tx *sql.Tx) error {
 		record, e := get[taskAuthorityRecord](tx, "device_ca", key)
 		if e == errNotFound {
-			authority, e = s.issueAuthority(tx, "device_ca", taskAuthorityRecord{ID: key}, "Baiz device "+serial, serial)
+			authority, e = s.issueAuthority(tx, "device_ca", taskAuthorityRecord{ID: key}, "HydraRe device "+serial, serial)
 			return e
 		}
 		if e != nil {
@@ -126,7 +126,7 @@ func (s *Store) deviceAuthority(serial string) (*traffic.Authority, error) {
 			return fmt.Errorf("设备 %s 的采集证书校验失败：%w", serial, err)
 		}
 		if authority.RenewalDue() {
-			authority, e = s.issueAuthority(tx, "device_ca", record, "Baiz device "+serial, serial)
+			authority, e = s.issueAuthority(tx, "device_ca", record, "HydraRe device "+serial, serial)
 			return e
 		}
 		return nil
