@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"hydrare/internal/companion"
 	"hydrare/internal/device"
 )
 
@@ -182,6 +183,23 @@ func deviceRespond(w http.ResponseWriter, status int, value any, err error) {
 	}
 	respond(w, status, value, err)
 }
+
+// ensureAppCatalog installs or refreshes the companion APK so the app catalog
+// can resolve localized labels. A failure is non-fatal: the caller still gets
+// the package-name fallback and a warning.
+func (d *DeviceIntegration) ensureAppCatalog(ctx context.Context, serial string) error {
+	artifact, err := companion.Resolve(d.store.Root)
+	if err != nil {
+		return err
+	}
+	lab, err := d.manager.AcquireLab(ctx, serial)
+	if err != nil {
+		return err
+	}
+	defer lab.Close()
+	return lab.EnsureCompanion(ctx, artifact.Path, artifact.SHA256)
+}
+
 func (d *DeviceIntegration) RegisterRoutes(mux *http.ServeMux) {
 	d.registerCaptureRoutes(mux)
 	d.registerSDKRoutes(mux)
@@ -288,12 +306,21 @@ func (d *DeviceIntegration) RegisterRoutes(mux *http.ServeMux) {
 		deviceRespond(w, 200, value, err)
 	})
 	register("GET /api/devices/{serial}/packages", func(w http.ResponseWriter, r *http.Request) {
-		apps, warning, err := d.manager.ListApplications(r.Context(), r.PathValue("serial"))
+		serial := r.PathValue("serial")
+		apps, warning, err := d.manager.ListApplications(r.Context(), serial)
+		if err == nil && warning != "" {
+			// The helper is the only reliable source of localized labels. If it
+			// is missing or stale, install it once and retry instead of leaving
+			// the user with a package-name-only list.
+			if installErr := d.ensureAppCatalog(r.Context(), serial); installErr == nil {
+				apps, warning, err = d.manager.ListApplications(r.Context(), serial)
+			}
+		}
 		packages := make([]string, 0, len(apps))
 		for _, app := range apps {
 			packages = append(packages, app.Package)
 		}
-		deviceRespond(w, 200, map[string]any{"serial": r.PathValue("serial"), "packages": packages, "apps": apps, "warning": warning}, err)
+		deviceRespond(w, 200, map[string]any{"serial": serial, "packages": packages, "apps": apps, "warning": warning}, err)
 	})
 	register("GET /api/devices/local-emulators", func(w http.ResponseWriter, r *http.Request) {
 		if err := d.store.ValidateResourceContext(r.URL.Query().Get("project_id"), r.URL.Query().Get("task_id"), false); err != nil {
