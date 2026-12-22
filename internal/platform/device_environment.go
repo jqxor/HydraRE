@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,22 +21,24 @@ type DeviceEnvironmentConfig struct {
 	AutoRoot  bool   `json:"auto_root"`
 }
 type DeviceEnvironment struct {
-	RecoveryPending        bool                    `json:"recovery_pending,omitempty"`
-	CompanionAttemptSHA256 string                  `json:"companion_attempt_sha256,omitempty"`
-	CompanionSHA256        string                  `json:"companion_sha256,omitempty"`
-	Serial                 string                  `json:"serial"`
-	Config                 DeviceEnvironmentConfig `json:"config"`
-	Status                 string                  `json:"status"`
-	Certificate            string                  `json:"certificate"`
-	Fingerprint            string                  `json:"fingerprint,omitempty"`
-	ExpiresAt              string                  `json:"expires_at,omitempty"`
-	Capture                string                  `json:"capture"`
-	VPN                    string                  `json:"vpn"`
-	UI                     string                  `json:"ui"`
-	Proxy                  string                  `json:"proxy"`
-	Root                   string                  `json:"root"`
-	Error                  string                  `json:"error,omitempty"`
-	UpdatedAt              string                  `json:"updated_at"`
+	RecoveryPending        bool                     `json:"recovery_pending,omitempty"`
+	CompanionAttemptSHA256 string                   `json:"companion_attempt_sha256,omitempty"`
+	CompanionSHA256        string                   `json:"companion_sha256,omitempty"`
+	Probe                  *device.EnvironmentProbe `json:"probe,omitempty"`
+	ProbeCheckedAt         string                   `json:"probe_checked_at,omitempty"`
+	Serial                 string                   `json:"serial"`
+	Config                 DeviceEnvironmentConfig  `json:"config"`
+	Status                 string                   `json:"status"`
+	Certificate            string                   `json:"certificate"`
+	Fingerprint            string                   `json:"fingerprint,omitempty"`
+	ExpiresAt              string                   `json:"expires_at,omitempty"`
+	Capture                string                   `json:"capture"`
+	VPN                    string                   `json:"vpn"`
+	UI                     string                   `json:"ui"`
+	Proxy                  string                   `json:"proxy"`
+	Root                   string                   `json:"root"`
+	Error                  string                   `json:"error,omitempty"`
+	UpdatedAt              string                   `json:"updated_at"`
 }
 type deviceEnvironmentLease struct {
 	Serial       string
@@ -221,6 +224,45 @@ func (rt *RuntimeIntegration) requestDeviceEnvironment(serial string, restore bo
 	}(state)
 	return state, nil
 }
+
+// deviceEnvironmentStale compares the registered companion probe with the live
+// device. A changed toolchain/companion/device invalidates the baseline, but
+// callers must treat it as optional: static analysis never waits for a rescan.
+func (rt *RuntimeIntegration) deviceEnvironmentStale(env DeviceEnvironment, live device.Device) (bool, string) {
+	if env.Status == "not_prepared" {
+		return true, "尚未登记"
+	}
+	if env.Probe == nil {
+		return true, "缺少环境快照"
+	}
+	if env.Probe.Model != "" && live.Model != "" && env.Probe.Model != live.Model {
+		return true, "机型变化"
+	}
+	if env.Probe.ABI != "" && live.ABI != "" && env.Probe.ABI != live.ABI {
+		return true, "ABI 变化"
+	}
+	if sdk, _ := strconv.Atoi(strings.TrimSpace(live.SDKLevel)); sdk > 0 && env.Probe.SDK > 0 && env.Probe.SDK != sdk {
+		return true, "SDK 变化"
+	}
+	if env.CompanionSHA256 != "" {
+		if artifact, err := companion.Resolve(rt.store.Root); err == nil && artifact.SHA256 != "" && artifact.SHA256 != env.CompanionSHA256 {
+			return true, "设备助手版本变化"
+		}
+	}
+	return false, ""
+}
+
+func (s *Store) deviceHasActiveTask(serial string) bool {
+	active := false
+	_ = s.transaction(func(tx *sql.Tx) error {
+		var count int
+		err := tx.QueryRow(`SELECT count(*) FROM records WHERE kind='task' AND json_extract(body,'$.device_serial')=? AND json_extract(body,'$.status') IN ('running','queued')`, serial).Scan(&count)
+		active = err == nil && count > 0
+		return nil
+	})
+	return active
+}
+
 func (rt *RuntimeIntegration) ensureDeviceCompanion(ctx context.Context, lab *device.Lab) (companion.Artifact, error) {
 	artifact, err := companion.Resolve(rt.store.Root)
 	if err == nil {
@@ -267,6 +309,13 @@ func (rt *RuntimeIntegration) prepareDeviceEnvironment(ctx context.Context, lab 
 	}
 	state.Capture, state.UI = "installed", "installed"
 	state.CompanionSHA256 = artifact.SHA256
+	if probe, probeErr := lab.ProbeEnvironment(ctx); probeErr == nil {
+		state.Probe = &probe
+	} else if info, describeErr := lab.Describe(ctx); describeErr == nil {
+		fallback := device.ProbeFromDevice(info)
+		state.Probe = &fallback
+	}
+	state.ProbeCheckedAt = now()
 	if lab.Emulator {
 		if lease.VPN == nil {
 			permission, e := lab.PlanVPNPermission(ctx)

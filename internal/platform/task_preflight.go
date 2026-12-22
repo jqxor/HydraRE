@@ -1,8 +1,6 @@
 package platform
 
 import (
-	"hydrare/internal/device"
-	"hydrare/internal/host"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -12,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"hydrare/internal/device"
+	"hydrare/internal/host"
 	"hydrare/internal/localtime"
 )
 
@@ -199,10 +199,11 @@ func (d *runtimeDevice) releaseTrustProbe() {
 }
 
 type TaskPreflightItem struct {
-	ID     string `json:"id"`
-	Label  string `json:"label"`
-	Status string `json:"status"` // ready, warning, blocked
-	Detail string `json:"detail"`
+	ID       string `json:"id"`
+	Label    string `json:"label"`
+	Status   string `json:"status"` // ready, warning, blocked
+	Detail   string `json:"detail"`
+	Optional bool   `json:"optional,omitempty"`
 }
 
 type TaskPreflightReport struct {
@@ -235,6 +236,14 @@ func (rt *RuntimeIntegration) TaskPreflight(parent context.Context, taskID strin
 		if status == "blocked" {
 			report.Blocking = true
 		}
+		if status == "warning" {
+			report.HasWarnings = true
+		}
+	}
+	// Optional capabilities never block a task: the agent starts with the
+	// available static material and records the missing dynamic step as blocked.
+	addOptional := func(id, label, status, detail string) {
+		report.Items = append(report.Items, TaskPreflightItem{ID: id, Label: label, Status: status, Detail: detail, Optional: true})
 		if status == "warning" {
 			report.HasWarnings = true
 		}
@@ -306,6 +315,22 @@ func (rt *RuntimeIntegration) TaskPreflight(parent context.Context, taskID strin
 
 				// 3. Traffic capture, CA, residual global proxy & VPN readiness
 				env, _ := rt.store.deviceEnvironment(report.Serial)
+				if stale, reason := rt.deviceEnvironmentStale(env, *found); stale {
+					triggered := false
+					if !rt.store.deviceHasActiveTask(report.Serial) {
+						go func(serial string) { _, _ = rt.requestDeviceEnvironment(serial, false) }(report.Serial)
+						triggered = true
+					}
+					detail := "设备环境登记与当前设备不一致：" + reason + "；静态分析可先开始，动态能力会在任务中如实记录"
+					if triggered {
+						detail += "。已调用设备助手重新扫描并更新登记"
+					} else {
+						detail += "。当前有运行/排队任务，暂不重扫，任务结束后可在设备页重新扫描"
+					}
+					addOptional("device_environment", "设备环境登记（可选）", "warning", detail)
+				} else {
+					add("device_environment", "设备环境登记", "ready", "设备助手已登记当前机型、SDK、ABI 与版本")
+				}
 				sdkLevel, _ := strconv.Atoi(strings.TrimSpace(found.SDKLevel))
 				caLiveMissing := false
 				residualProxy := ""
@@ -339,15 +364,15 @@ func (rt *RuntimeIntegration) TaskPreflight(parent context.Context, taskID strin
 				if t.HTTPSMode == "opaque" || env.Config.HTTPSMode == "opaque" {
 					add("capture", "抓包与证书环境", "ready", "当前设为仅记录 TLS 密文模式，无需挂载系统 CA")
 				} else if env.Error != "" && (env.Status == "failed" || env.Status == "blocked") {
-					add("capture", "抓包与证书环境", "warning", "设备采集环境上次准备异常："+env.Error+"；建议先点击「一键准备设备环境」修复后再启动，避免 Agent 空跑排障")
+					addOptional("capture", "抓包与证书环境（可选）", "warning", "设备采集环境上次准备异常："+env.Error+"；静态分析可先开始，动态抓包会在任务中记录为阻塞")
 				} else if sdkLevel > 33 {
-					add("capture", "抓包与证书环境", "warning", fmt.Sprintf("当前设备为 Android API %d（>33），系统 APEX 证书分区不支持自动注入系统 CA；建议改用 API 33 模拟器，或在设备页手动配置 CA / 切换密文模式", sdkLevel))
+					addOptional("capture", "抓包与证书环境（可选）", "warning", fmt.Sprintf("当前设备为 Android API %d（>33），系统 APEX 证书分区不支持自动注入系统 CA；静态分析继续，动态抓包需改用 API 33 模拟器或手动配置 CA", sdkLevel))
 				} else if caLiveMissing {
-					add("capture", "抓包与证书环境", "warning", "检测到模拟器重启后系统 CA 挂载已失效；建议点击「一键准备设备环境」重新挂载（直接启动时宿主也会自动补挂并重验握手）")
+					addOptional("capture", "抓包与证书环境（可选）", "warning", "检测到模拟器重启后系统 CA 挂载已失效；静态分析继续，动态抓包启动时宿主会尝试自动补挂并重验握手")
 				} else if env.Status == "ready" {
 					add("capture", "抓包与证书环境", "ready", "设备助手、CA 证书与 VPN 采集授权均已就绪")
 				} else {
-					add("capture", "抓包与证书环境", "warning", "设备采集环境尚未预热；建议先点「一键准备设备环境」完成首次助手与 VPN 握手确认")
+					addOptional("capture", "抓包与证书环境（可选）", "warning", "设备采集环境尚未预热；静态分析可先开始，动态抓包会在任务中记录为阻塞")
 				}
 
 				// 4. Frida dynamic debugging readiness (for client/both tasks)
@@ -363,9 +388,9 @@ func (rt *RuntimeIntegration) TaskPreflight(parent context.Context, taskID strin
 					}
 					rootReady := found.RootStatus == "root" || (found.Emulator && env.Config.AutoRoot)
 					if !fridaAvailable {
-						add("frida", "Frida 动态调试", "warning", "宿主尚未安装 Frida CLI，动态 Hook 将自动降级停用（可在设置页一键安装 Frida）")
+						addOptional("frida", "Frida 动态调试（可选）", "warning", "宿主尚未安装 Frida CLI，动态 Hook 将自动降级停用；静态分析、样本解析与已有证据继续执行（可在设置页一键安装 Frida）")
 					} else if !rootReady {
-						add("frida", "Frida 动态调试", "warning", "当前设备未开启 Root（真机需允许 su 授权，模拟器需勾选自动 Root），Frida 动态调试将受限")
+						addOptional("frida", "Frida 动态调试（可选）", "warning", "当前设备未开启 Root（真机需允许 su 授权，模拟器需勾选自动 Root），Frida 动态调试将受限；静态分析继续")
 					} else {
 						fridaVersion := ""
 						if fridaPath != "" {
@@ -382,7 +407,7 @@ func (rt *RuntimeIntegration) TaskPreflight(parent context.Context, taskID strin
 							if rt.fridaServerCached(fridaVersion, fridaArch) {
 								add("frida", "Frida 动态调试", "ready", fmt.Sprintf("宿主 Frida CLI（%s）、本地 %s frida-server 缓存与设备 Root 均已就绪", fridaVersion, fridaArch))
 							} else {
-								add("frida", "Frida 动态调试", "warning", fmt.Sprintf("宿主 Frida CLI（%s）与设备 Root 已就绪，但本地尚未缓存 %s 架构 frida-server；启动时需联网下载，若访问 GitHub 超时会导致动态 Hook 不可用（可在设置页配置下载代理或镜像）", fridaVersion, fridaArch))
+								addOptional("frida", "Frida 动态调试（可选）", "warning", fmt.Sprintf("宿主 Frida CLI（%s）与设备 Root 已就绪，但本地尚未缓存 %s 架构 frida-server；启动时需联网下载，下载失败只会让动态 Hook 降级，不阻塞静态分析（可在设置页配置下载代理或镜像）", fridaVersion, fridaArch))
 							}
 						} else {
 							add("frida", "Frida 动态调试", "ready", "宿主 Frida CLI 与设备 Root 调试条件已就绪")
@@ -393,12 +418,12 @@ func (rt *RuntimeIntegration) TaskPreflight(parent context.Context, taskID strin
 		}
 	}
 
-	report.Ready = !report.Blocking && !report.HasWarnings
+	report.Ready = !report.Blocking
 	switch {
 	case report.Blocking:
 		report.Summary = "存在阻塞项，直接启动会导致设备采集或任务失败，建议先处理后再启动。"
 	case report.HasWarnings:
-		report.Summary = "基础连接可用，但部分动态抓包或调试条件未完全就绪；可先一键准备环境，或按降级模式启动。"
+		report.Summary = "可直接启动；部分可选能力（动态调试/抓包）未就绪，缺失步骤会在任务中记录为降级或阻塞，不影响静态分析。"
 	default:
 		report.Summary = "模型、设备连接与动态采集前置条件均已就绪，可直接启动任务。"
 	}

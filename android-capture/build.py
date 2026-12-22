@@ -217,12 +217,12 @@ def main():
     run(aapt, 'link', '-I', android, '--manifest', APP / 'AndroidManifest.xml', '--min-sdk-version', '26', '--target-sdk-version', '35', '-o', unsigned, compiled_resources)
     with zipfile.ZipFile(unsigned, 'a') as archive:
         archive.write(dex / 'classes.dex', 'classes.dex')
-        archive.writestr('assets/hydrare-companion.json', json.dumps({'protocol': 2, 'capabilities': ['capture', 'ui', 'apps']}))
+        archive.writestr('assets/hydrare-companion.json', json.dumps({'protocol': 2, 'capabilities': ['capture', 'ui', 'apps', 'environment']}))
     aligned = out / 'aligned.apk'
     run(tools / ('zipalign' + suffix), '-p', '4', unsigned, aligned)
     result = ROOT / 'internal/companion/hydrare-device.apk'
     sign_apk(java, keytool, tools / 'lib/apksigner.jar', aligned, result)
-    manifest = {'package': 'com.hydrare.capture', 'version': 8, 'sha256': hashlib.sha256(result.read_bytes()).hexdigest(), 'bytes': result.stat().st_size, 'license': 'AGPL-3.0', 'source': 'android-capture/', 'source_sha256': source_digest(), 'icon_source': BRAND_ICON.relative_to(ROOT).as_posix(), 'protocol': 2, 'capabilities': ['capture', 'ui', 'apps']}
+    manifest = {'package': 'com.hydrare.capture', 'version': 9, 'sha256': hashlib.sha256(result.read_bytes()).hexdigest(), 'bytes': result.stat().st_size, 'license': 'AGPL-3.0', 'source': 'android-capture/', 'source_sha256': source_digest(), 'icon_source': BRAND_ICON.relative_to(ROOT).as_posix(), 'protocol': 2, 'capabilities': ['capture', 'ui', 'apps', 'environment']}
     (ROOT / 'internal/companion/bundle.json').write_text(json.dumps(manifest, indent=2) + '\n')
     print(json.dumps(manifest), flush=True)
 

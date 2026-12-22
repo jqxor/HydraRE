@@ -39,6 +39,11 @@ func TestTaskPreflightAndBatchCorrectionEfficiency(t *testing.T) {
 	if !hasProvider {
 		t.Fatalf("expected ready provider preflight item, got %+v", report.Items)
 	}
+	// Optional Frida/capture gaps are warnings, not a start gate. A task may
+	// begin static analysis while those capabilities degrade.
+	if report.HasWarnings && !report.Blocking && !report.Ready {
+		t.Fatalf("optional warnings blocked readiness: %+v", report)
+	}
 
 	// Batch traffic_ids error reporting lists every invalid reference in one pass.
 	run := RuntimeRun{ID: "run-batch-refs", ProjectID: project.ID, TaskID: task.ID, Module: "backend", Output: `{"summary":"s","steps":[],"dynamic_validation":{"status":"blocked","detail":"d"},"findings":[],"traffic_ids":["missing_one","missing_two","missing_three"]}`}

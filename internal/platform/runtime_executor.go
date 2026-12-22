@@ -493,6 +493,9 @@ func (rt *RuntimeIntegration) execute(ctx context.Context, t Task, q QueueEntry,
 		if preparationProblem != nil {
 			spec.Prompt += "\n宿主设备准备反馈：" + truncateText(preparationProblem.Error(), 1800) + "。先device_status核对一次；宿主已完成确定性环境预检，禁止循环重试底层ADB连接、重启Root、重复安装CA或手工拉起frida-server浪费回合；仅使用实际已就绪能力分析现有材料，依赖缺失设备能力的动态步骤直接如实记录blocked并给出解除条件。"
 		}
+		if deviceRun != nil && deviceRun.environmentNote != "" {
+			spec.Prompt += "\n宿主设备环境提示：" + deviceRun.environmentNote + "。不要因此停住静态分析；动态能力按实际可用性记录。"
+		}
 		if captureNote != "" {
 			spec.Prompt += captureNote
 		}

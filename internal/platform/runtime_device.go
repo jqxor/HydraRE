@@ -1,7 +1,6 @@
 package platform
 
 import (
-	"hydrare/internal/host"
 	"bufio"
 	"context"
 	"crypto/rand"
@@ -10,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"hydrare/internal/host"
 	"net"
 	"net/http"
 	"net/url"
@@ -85,6 +85,7 @@ type runtimeDevice struct {
 	prepared          chan struct{}
 	fridaAddress      string
 	fridaArtifact     *runtimeFridaArtifact
+	environmentNote   string
 	preloadErr        error
 	rt                *RuntimeIntegration
 	t                 Task
@@ -416,6 +417,13 @@ func (d *runtimeDevice) setup() error {
 	d.preparationStage("companion")
 	if _, e = d.rt.ensureDeviceCompanion(d.ctx, lab); e != nil {
 		return e
+	}
+	if info, describeErr := lab.Describe(d.ctx); describeErr == nil {
+		if env, envErr := d.rt.store.deviceEnvironment(d.t.DeviceSerial); envErr == nil {
+			if stale, reason := d.rt.deviceEnvironmentStale(env, info); stale {
+				d.environmentNote = "设备环境登记与当前设备不一致（" + reason + "）；本轮按降级启动，任务结束后请在设备页重新扫描"
+			}
+		}
 	}
 	d.preparationStage("restore")
 	if e = d.rt.restoreWithLab(d.ctx, lab); e != nil {

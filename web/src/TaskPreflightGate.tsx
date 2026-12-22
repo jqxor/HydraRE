@@ -3,7 +3,7 @@ import {api} from './api'
 import {Icon} from './Icon'
 import type {Task} from './types'
 
-export type PreflightItem={id:string;label:string;status:'ready'|'warning'|'blocked';detail:string}
+export type PreflightItem={id:string;label:string;status:'ready'|'warning'|'blocked';detail:string;optional?:boolean}
 export type PreflightReport={task_id:string;serial?:string;device_online:boolean;device_required:boolean;ready:boolean;blocking:boolean;has_warnings:boolean;summary:string;items:PreflightItem[];checked_at:string}
 
 const statusLabels:Record<PreflightItem['status'],string>={ready:'已就绪',warning:'建议处理',blocked:'存在阻塞'}
@@ -61,7 +61,7 @@ export default function TaskPreflightGate({task,busy,confirmPending,onCancelConf
   {notice&&<p className="task-preflight-notice" role="status">{notice}</p>}
   {report&&<ul className="task-preflight-list">
    {report.items.map(item=><li key={item.id} className={`status-${item.status}`}>
-    <span className="preflight-item-label"><strong>{item.label}</strong><em>{statusLabels[item.status]}</em></span>
+    <span className="preflight-item-label"><strong>{item.label}</strong><em>{item.optional&&item.status!=='ready'?'可选 · ':''}{statusLabels[item.status]}</em></span>
     <span className="preflight-item-detail">{item.detail}</span>
    </li>)}
   </ul>}

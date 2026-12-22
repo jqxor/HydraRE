@@ -1,16 +1,17 @@
 {
   "package": "com.hydrare.capture",
-  "version": 8,
-  "sha256": "357515f4d90aafd5a8bfdc346ea8aa9d99579c95ef86fe82e2c849f3e5d0d909",
+  "version": 9,
+  "sha256": "f913e8134d051a1cd211f3d947c5965573d25e6319b469d2d545470ee5aa324c",
   "bytes": 115417,
   "license": "AGPL-3.0",
   "source": "android-capture/",
-  "source_sha256": "11ab2212328c17afd4afc83fdc552a9ce0267aff5a6495c6774542866fb122cb",
+  "source_sha256": "c37e83b632964648847f8d704d97312705653f93a884e9524e94e28816fce2b0",
   "icon_source": "web/public/brand/hydrare-mark.png",
   "protocol": 2,
   "capabilities": [
     "capture",
     "ui",
-    "apps"
+    "apps",
+    "environment"
   ]
 }
