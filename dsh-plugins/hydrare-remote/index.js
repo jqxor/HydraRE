@@ -3,10 +3,10 @@ import path from 'node:path'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { spawn } from 'node:child_process'
-import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 
 export const name = 'dsh-hydrare-remote'
-export const version = '0.1.0'
+export const version = '0.2.0'
 
 const MAX_BODY = 1 << 20
 const MAX_OUTPUT = 1 << 20
@@ -44,6 +44,9 @@ function loadConfig(config = {}) {
     audit: config.audit !== false,
     shell: config.shell || process.env.HYDRARE_REMOTE_SHELL || '',
     adb: config.adb || process.env.HYDRARE_ADB || '',
+    relay: String(config.relay || process.env.HYDRARE_RELAY_URL || saved.relay || '').trim(),
+    device: String(config.device || process.env.HYDRARE_REMOTE_DEVICE || saved.device || '').trim(),
+    secret: String(config.secret || process.env.HYDRARE_REMOTE_SECRET || saved.secret || '').trim(),
   }
 }
 
@@ -267,6 +270,122 @@ async function dispatch(t, method, params) {
   }
 }
 
+function relayMaterial(secretHex) {
+  const secret = Buffer.from(secretHex, 'hex')
+  if (secret.length !== 32) throw new Error('relay secret must be 64 hex characters')
+  const key = createHash('sha256').update(Buffer.concat([Buffer.from('hydrare-relay-aes-v1\0'), secret])).digest()
+  const token = createHash('sha256').update(Buffer.concat([Buffer.from('hydrare-relay-token-v1\0'), secret])).digest('hex')
+  return { key, token }
+}
+
+export function relayToken(secretHex) {
+  return relayMaterial(secretHex).token
+}
+
+export function relaySeal(secretHex, plain) {
+  const { key } = relayMaterial(secretHex)
+  const iv = randomBytes(12)
+  const cipher = createCipheriv('aes-256-gcm', key, iv)
+  const body = Buffer.concat([cipher.update(plain), cipher.final()])
+  return Buffer.concat([Buffer.from([1]), iv, body, cipher.getAuthTag()])
+}
+
+export function relayOpen(secretHex, frame) {
+  const { key } = relayMaterial(secretHex)
+  const raw = Buffer.from(frame)
+  if (raw.length < 30 || raw[0] !== 1) throw new Error('not an encrypted relay frame')
+  const iv = raw.subarray(1, 13)
+  const tag = raw.subarray(raw.length - 16)
+  const body = raw.subarray(13, raw.length - 16)
+  const decipher = createDecipheriv('aes-256-gcm', key, iv)
+  decipher.setAuthTag(tag)
+  return Buffer.concat([decipher.update(body), decipher.final()])
+}
+
+function relayURL(options) {
+  const u = new URL(options.relay)
+  if (u.protocol === 'https:') u.protocol = 'wss:'
+  else if (u.protocol === 'http:') u.protocol = 'ws:'
+  else if (u.protocol !== 'ws:' && u.protocol !== 'wss:') throw new Error('relay URL must be http(s) or ws(s)')
+  if (!u.pathname || u.pathname === '/') u.pathname = '/v1/connect'
+  else if (!u.pathname.endsWith('/v1/connect')) u.pathname = u.pathname.replace(/\/$/, '') + '/v1/connect'
+  u.searchParams.set('device', options.device)
+  u.searchParams.set('role', 'node')
+  u.searchParams.set('token', relayMaterial(options.secret).token)
+  return u.toString()
+}
+
+function binaryFrame(value) {
+  if (value instanceof ArrayBuffer) return Buffer.from(value)
+  if (ArrayBuffer.isView(value)) return Buffer.from(value.buffer, value.byteOffset, value.byteLength)
+  if (typeof value === 'string') return Buffer.from(value)
+  return Buffer.alloc(0)
+}
+
+function startRelayBridge(options) {
+  if (!options.relay || !options.device || !options.secret) return null
+  if (typeof globalThis.WebSocket !== 'function') {
+    console.error('[hydrare-remote] relay disabled: this Node runtime has no WebSocket')
+    return null
+  }
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(options.device)) {
+    console.error('[hydrare-remote] relay disabled: device id must be 8-64 safe characters')
+    return null
+  }
+  let ws = null
+  let stopped = false
+  let retry = 1000
+  let reconnectTimer = null
+  const connect = () => {
+    if (stopped) return
+    let target
+    try { target = relayURL(options) } catch (error) {
+      console.error('[hydrare-remote] relay disabled:', error.message)
+      return
+    }
+    ws = new WebSocket(target)
+    ws.binaryType = 'arraybuffer'
+    ws.addEventListener('open', () => { retry = 1000 })
+    ws.addEventListener('message', async (event) => {
+      try {
+        if (typeof event.data === 'string') {
+          const control = JSON.parse(event.data)
+          if (control.type === 'peer_closed' && ws) ws.close()
+          return
+        }
+        const frame = binaryFrame(event.data)
+        if (frame[0] !== 1) return
+        const request = JSON.parse(relayOpen(options.secret, frame).toString('utf8'))
+        let response
+        try {
+          const result = await dispatch(options, String(request.method || ''), request.params)
+          response = { jsonrpc: '2.0', id: request.id ?? null, result }
+        } catch (error) {
+          response = { jsonrpc: '2.0', id: request.id ?? null, error: { code: error.code || -32000, message: error.message } }
+        }
+        if (ws && ws.readyState === 1) ws.send(relaySeal(options.secret, Buffer.from(JSON.stringify(response))))
+      } catch (error) {
+        console.error('[hydrare-remote] relay frame failed:', error.message)
+      }
+    })
+    ws.addEventListener('close', () => {
+      if (stopped) return
+      const delay = retry
+      retry = Math.min(retry * 2, 30000)
+      reconnectTimer = setTimeout(connect, delay)
+    })
+    ws.addEventListener('error', () => { try { ws.close() } catch { /* already closed */ } })
+  }
+  connect()
+  return {
+    close() {
+      stopped = true
+      if (reconnectTimer) clearTimeout(reconnectTimer)
+      try { if (ws) ws.close() } catch { /* already closed */ }
+    },
+  }
+}
+
 export function startServer(config = {}) {
   const options = loadConfig(config)
   const startedAt = Date.now()
@@ -322,6 +441,7 @@ export function startServer(config = {}) {
   return {
     server,
     ready,
+    options,
     token: options.token,
     url: `http://${options.host}:${options.port}`,
     async close() {
@@ -334,12 +454,17 @@ export function apply(ctx, config = {}) {
   if (ctx && typeof ctx.effect === 'function') {
     ctx.effect(() => {
       const bridge = startServer(config)
+      const relay = startRelayBridge(bridge.options)
       bridge.ready.catch((error) => console.error('[hydrare-remote] listen failed:', error.message))
-      return () => { bridge.close().catch(() => {}) }
+      return () => {
+        if (relay) relay.close()
+        bridge.close().catch(() => {})
+      }
     })
     return
   }
   const bridge = startServer(config)
+  const relay = startRelayBridge(bridge.options)
   bridge.ready.catch((error) => console.error('[hydrare-remote] listen failed:', error.message))
-  if (ctx && typeof ctx.on === 'function') ctx.on('dispose', () => { bridge.close().catch(() => {}) })
+  if (ctx && typeof ctx.on === 'function') ctx.on('dispose', () => { if (relay) relay.close(); bridge.close().catch(() => {}) })
 }

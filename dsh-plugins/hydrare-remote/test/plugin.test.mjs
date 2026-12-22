@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { startServer, apply } from '../index.js'
+import { startServer, apply, relayToken, relayOpen } from '../index.js'
 
 const home = mkdtempSync(path.join(tmpdir(), 'hydrare-remote-test-'))
 process.env.DSH_HOME = home
@@ -75,4 +75,13 @@ test('apply owns the server lifecycle through ctx.effect', async () => {
   apply({ effect(fn) { dispose = fn() } }, { host: '127.0.0.1', port: 0, token: 'lifecycle-token', audit: false })
   assert.equal(typeof dispose, 'function')
   await dispose()
+})
+
+test('relay crypto matches the Go relay vectors', async () => {
+  const secret = '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f'
+  assert.equal(relayToken(secret), 'a1680963af444860327e24bfaa6b063f0303ba6c6386278669b3a6688705d0db')
+  const frame = Buffer.from('AaGu17IFVuWctlBctY0+4Ijo8XDgTyvwBh8AzSFV99/1HpijPQbcKB7EF40TQiuo4l3nm3ExvqTM+IXGE3TaQkCJpZ7300DqBBmR/XqQzZPIVRlfPWh6ng==', 'base64')
+  const request = JSON.parse(relayOpen(secret, frame).toString('utf8'))
+  assert.equal(request.method, 'node.info')
+  assert.equal(request.id, 'x')
 })

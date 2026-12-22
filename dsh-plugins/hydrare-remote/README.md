@@ -1,5 +1,7 @@
 # HydraRe Remote（DSH 远程端插件）
 
+支持两种连接方式：**直连**（USB `adb forward` / 可信局域网）和 **relay**（公网 WSS，出站连接，端到端加密）。
+
 把手机上的 DSH 变成一个受令牌保护的设备执行节点：PC 侧 HydraRe 可以通过本机 ADB 转发或局域网调用它，执行 `shell`、`adb`、UI 操作和环境扫描。插件不依赖 HydraRe 仓库运行，也不需要云端账号；默认只监听 `127.0.0.1`。
 
 ## 为什么是它
@@ -101,6 +103,49 @@ npm test
 ```
 
 测试覆盖：健康检查、未授权拒绝、`node.info`、危险 ADB 拒绝、环境扫描；不依赖真实手机。
+
+## Relay 模式（公网）
+
+relay 只做配对和转发，不解析内容；手机和 PC 用同一个 32 字节 secret 做 AES-256-GCM，relay 只看到 token 哈希。
+
+PC 上启动 relay：
+
+```sh
+go run ./cmd/hydrare-relay -addr :8787 -cert relay.crt -key relay.key
+```
+
+生成一组配对参数：
+
+```sh
+go run ./cmd/hydrare-remote -pair -relay https://relay.example.com
+```
+
+输出里的 `device` / `secret` 填进手机插件配置（`secret` 只放手机和 PC，不放 relay）：
+
+```yaml
+- insert:
+    - id: hydrare-remote
+      name: 'dsh-hydrare-remote'
+      config:
+        host: 127.0.0.1
+        port: 17890
+        relay: wss://relay.example.com
+        device: dev-...
+        secret: 64位十六进制
+```
+
+PC 调用：
+
+```sh
+go run ./cmd/hydrare-remote \
+  -relay https://relay.example.com \
+  -device dev-... -secret 64位十六进制 \
+  -method env
+```
+
+- relay 可以放在 Nginx/Caddy 后面只暴露 `443`，Go 进程监听明文 HTTP；
+- 也可以给 `hydrare-relay` 直接传 `-cert/-key`；
+- 当前 token 哈希是 relay 的路由凭证，**secret 才是内容密钥**；生产环境请用 WSS、限制 relay 访问日志、按任务轮换 secret。
 
 ## 与 HydraRe 的衔接
 

@@ -1,6 +1,6 @@
 {
   "name": "dsh-hydrare-remote",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "HydraRe remote device bridge for DSH: token-authenticated local RPC for shell, ADB and device environment",
   "type": "module",
   "main": "./index.js",
@@ -21,7 +21,8 @@
     }
   },
   "engines": {
-    "dsh": ">=0.2.0"
+    "dsh": ">=0.2.0",
+    "node": ">=22"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.0.4 || ~4.1.0"
