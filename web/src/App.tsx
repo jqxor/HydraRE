@@ -23,6 +23,7 @@ import Markdown from 'react-markdown'
 import { api } from './api'
 import { Icon } from './Icon'
 import DevicesPage from './DevicesPage'
+import MirrorPage from './MirrorPage'
 import ProjectManager from './ProjectManager'
 import QueuePage from './QueuePage'
 import TaskAudit from './TaskAudit'
@@ -130,6 +131,8 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [dark, setDark] = useState(() => { try { return window.localStorage.getItem('hydrare-theme') === 'dark' } catch { return false } })
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => { try { return window.localStorage.getItem('hydrare-sidebar-collapsed') === '1' } catch { return false } })
+  useEffect(() => { try { window.localStorage.setItem('hydrare-sidebar-collapsed', sidebarCollapsed ? '1' : '0') } catch { /* storage can be unavailable */ } }, [sidebarCollapsed])
   const [availableUpdate, setAvailableUpdate] = useState('')
   useEffect(() => {
     let alive = true
@@ -225,12 +228,13 @@ export default function App() {
   const taskAction = <Button className="primary" icon="plus" onClick={() => {const chosen=globalPage?snapshot.projects[0]?.id:projectId;setInitialProjectId(chosen||'');setModal(chosen ? 'task' : 'project')}}>创建任务</Button>
   const taskList = (tasks: Task[]) => tasks.length ? <div className="task-list">{tasks.map(task => <article className="task-list-item" key={task.id}><button className="task-row" onClick={() => {selectProject(task.project_id);navigate('tasks', task.id)}}><div className={`square-icon ${task.module === 'both' ? 'blue' : task.module === 'backend' ? 'teal' : 'violet'}`}><Icon name={task.module === 'both' ? 'route' : task.module === 'backend' ? 'shield' : 'code'}/></div><div className="task-row-body"><strong>{task.name}</strong><span>{projectName(task.project_id)}<span className="dot-separator">·</span>{moduleName(task.module)}</span></div><div className="task-row-end"><Badge value={taskDisplayStatus(task)}/><span className="muted tiny">{task.status === 'queued' ? `队列 ${queuePosition(task)}` : date(task.updated_at)}</span></div><Icon name="chevron" size={16}/></button><div className="task-list-action">{task.status === 'queued' && <Button icon="close" disabled={!!busy} aria-label={`取消排队任务：${task.name}`} onClick={() => void mutate(`cancel-${task.id}`, `/api/tasks/${task.id}/cancel`, {}, '排队任务已取消，队列将继续调度')}>取消排队</Button>}<TaskDeleteButton task={task} onDeleted={taskDeleted} disabled={!!busy}/></div></article>)}</div> : <Empty icon="route" title="暂无任务记录">创建任务后，可在此查看进度、证据和报告。{state.projects.length ? '' : '先创建项目并填写授权范围。'}</Empty>
 
-  return <WorkbenchProvider page={`${route.page}:${effectiveTaskId || ''}`}><div className="app-shell">
+  return <WorkbenchProvider page={`${route.page}:${effectiveTaskId || ''}`}><div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
     <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>跳到主要内容</a>
     <WorkbenchHeader page={route.page} workspaceLabel={globalPage ? '全局工作空间' : selectedProject?.name || '选择项目空间'}
       running={(snapshot.task_catalog || snapshot.tasks).filter(task => task.status === 'running').length}
       online={error ? 'offline' : loading ? 'loading' : 'online'}
       dark={dark} onTheme={() => setDark(!dark)} onSearch={() => setQuickOpen(true)}
+      collapsed={sidebarCollapsed} onCollapse={setSidebarCollapsed}
       availableUpdate={availableUpdate || undefined}
       drawerOpen={mobileOpen} onDrawer={setMobileOpen}/>
     <div className="main-shell">
@@ -263,6 +267,7 @@ export default function App() {
           </>}
           {route.page === 'knowledge' && <KnowledgePage items={state.knowledge} onChanged={refresh} hasSource={item=>!!snapshot.projects.some(p=>p.id===item.project_id)&&!!(snapshot.task_catalog||snapshot.tasks).some(t=>t.id===item.task_id&&t.project_id===item.project_id)} onOpenSource={item=>{selectProject(item.project_id);navigate('tasks',item.task_id)}}/>}
           {route.page === 'devices' && <DevicesPage tasks={snapshot.task_catalog||snapshot.tasks} projects={snapshot.projects}/>}
+          {route.page === 'mirror' && <MirrorPage/>}
           {route.page === 'store' && <StorePage  onCreateTask={createTaskFromSample} onSamplesChanged={() => void refresh()}/>}
           {route.page === 'settings' && <>
             <PageHeading eyebrow="SETTINGS" title="工作空间设置" description="管理本机工作目录、外观和运行环境。"/>

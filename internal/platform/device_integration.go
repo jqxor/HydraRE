@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"sync"
 	"time"
@@ -304,6 +305,34 @@ func (d *DeviceIntegration) RegisterRoutes(mux *http.ServeMux) {
 			return
 		}
 		deviceRespond(w, 200, value, err)
+	})
+	register("GET /api/devices/{serial}/screen", func(w http.ResponseWriter, r *http.Request) {
+		png, err := d.manager.Screenshot(r.Context(), r.PathValue("serial"))
+		if err != nil {
+			deviceRespond(w, 200, nil, err)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "no-store, max-age=0")
+		w.Header().Set("Content-Length", fmt.Sprint(len(png)))
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(png)
+	})
+	register("POST /api/devices/{serial}/input", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Action     string `json:"action"`
+			X          int    `json:"x"`
+			Y          int    `json:"y"`
+			X2         int    `json:"x2"`
+			Y2         int    `json:"y2"`
+			DurationMS int    `json:"duration_ms"`
+			Text       string `json:"text"`
+		}
+		if !jsonBody(w, r, &body) {
+			return
+		}
+		err := d.manager.Input(r.Context(), r.PathValue("serial"), body.Action, body.X, body.Y, body.X2, body.Y2, body.DurationMS, body.Text)
+		deviceRespond(w, 200, map[string]bool{"ok": err == nil}, err)
 	})
 	register("GET /api/devices/{serial}/packages", func(w http.ResponseWriter, r *http.Request) {
 		serial := r.PathValue("serial")

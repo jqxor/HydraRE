@@ -9,6 +9,7 @@ const sections = [
     {id: 'queue', title: '执行队列', icon: 'clock'},
   ]},
   {title: '审查记录', pages: [
+    {id: 'mirror', title: '设备投屏', icon: 'phone'},
     {id: 'traffic', title: '流量审计', icon: 'activity'},
     {id: 'assets', title: '端点资产', icon: 'globe'},
     {id: 'intelligence', title: '情报库', icon: 'radar'},
@@ -39,9 +40,11 @@ type HeaderProps = {
   onDrawer: (open: boolean) => void
   onSearch: () => void
   onTheme: () => void
+  collapsed: boolean
+  onCollapse: (collapsed: boolean) => void
 }
 
-export default function WorkbenchHeader({page, workspaceLabel, running, online, dark, drawerOpen, availableUpdate, onDrawer, onSearch, onTheme}: HeaderProps) {
+export default function WorkbenchHeader({page, workspaceLabel, running, online, dark, drawerOpen, availableUpdate, onDrawer, onSearch, onTheme, collapsed, onCollapse}: HeaderProps) {
   const active = sections.find(section => section.pages.some(item => item.id === page))!
   const currentTitle = navigation.find(item => item.id === page)!.title
   const connection = {offline: '连接中断', loading: '连接中', online: '系统在线'}[online]
@@ -51,6 +54,9 @@ export default function WorkbenchHeader({page, workspaceLabel, running, online, 
       <div className="desk-mast-inner">
         <button type="button" className="desk-menu" aria-label="打开导航" aria-expanded={drawerOpen}
           aria-controls="workspace-navigation" onClick={() => onDrawer(!drawerOpen)}><Icon name="menu"/></button>
+        <button type="button" className="desk-collapse" aria-label={collapsed ? '展开侧边栏' : '收起侧边栏'} aria-pressed={collapsed} onClick={() => onCollapse(!collapsed)}>
+          <Icon name={collapsed ? 'chevron' : 'menu'} size={16}/>
+        </button>
         <a className="desk-brand" href="#overview" aria-label="HydraRe 工作总览">
           <BrandMark size={42}/><span><strong>HydraRe</strong><small>移动应用安全平台</small></span>
         </a>

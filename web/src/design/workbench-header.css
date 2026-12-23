@@ -124,3 +124,22 @@
   .app-shell .workspace-context-bar select { width: 100%; appearance: auto; }
   .app-shell .workspace-context-bar .context-scope-label { justify-self: end; }
 }
+
+/* Collapsible navigation rail. The same variable drives the mast offset,
+   fixed brand, rail width and main-shell margin, so the layout stays aligned. */
+.app-shell.sidebar-collapsed { --sidebar-width: 68px; }
+.app-shell.sidebar-collapsed .desk-brand { padding-inline: 0; justify-content: center; }
+.app-shell.sidebar-collapsed .desk-brand > span,
+.app-shell.sidebar-collapsed .desk-group-label,
+.app-shell.sidebar-collapsed .desk-page-group a > span,
+.app-shell.sidebar-collapsed .desk-page-group a > small,
+.app-shell.sidebar-collapsed .desk-workspace > span,
+.app-shell.sidebar-collapsed .desk-workspace > svg:last-child { display: none; }
+.app-shell.sidebar-collapsed .desk-pages { padding-inline: 8px; }
+.app-shell.sidebar-collapsed .desk-page-group { padding-block: 6px 2px; }
+.app-shell.sidebar-collapsed .desk-page-group a { justify-content: center; gap: 0; padding-inline: 0; }
+.app-shell.sidebar-collapsed .desk-workspace { justify-content: center; gap: 0; margin-inline: 8px; padding-inline: 0; }
+.app-shell.sidebar-collapsed .desk-index { width: var(--sidebar-width); }
+.desk-collapse { min-width: 34px; min-height: 34px; margin-inline-start: 4px; border: 1px solid var(--border) !important; border-radius: 7px; color: var(--muted) !important; }
+.desk-collapse:hover { color: var(--primary) !important; border-color: var(--primary) !important; }
+@media (max-width: 1023px) { .desk-collapse { display: none; } }
