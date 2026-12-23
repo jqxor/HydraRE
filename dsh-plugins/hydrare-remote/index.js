@@ -4,16 +4,14 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { homedir } from 'node:os'
 import { spawn } from 'node:child_process'
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { P2PSession } from './p2p.mjs'
 
 export const name = 'dsh-hydrare-remote'
-export const version = '0.2.1'
+export const version = '0.2.0'
 
 const MAX_BODY = 1 << 20
 const MAX_OUTPUT = 1 << 20
 const DENIED_ADB = new Set(['root', 'remount', 'reboot', 'recovery', 'sideload'])
-const CAPABILITIES = ['env', 'shell', 'adb', 'ui', 'agent', 'p2p']
-let p2pSession = null
+const CAPABILITIES = ['env', 'shell', 'adb', 'ui']
 
 function dshHome() {
   return process.env.DSH_HOME || path.join(homedir(), '.dsh')
@@ -49,9 +47,6 @@ function loadConfig(config = {}) {
     relay: String(config.relay || process.env.HYDRARE_RELAY_URL || saved.relay || '').trim(),
     device: String(config.device || process.env.HYDRARE_REMOTE_DEVICE || saved.device || '').trim(),
     secret: String(config.secret || process.env.HYDRARE_REMOTE_SECRET || saved.secret || '').trim(),
-    agentCommand: String(config.agentCommand || process.env.HYDRARE_AGENT_COMMAND || saved.agentCommand || '').trim(),
-    p2pKey: String(config.p2pKey || config.p2p_key || process.env.HYDRARE_P2P_KEY || '').trim(),
-    stun: config.stun || process.env.HYDRARE_P2P_STUN || '',
   }
 }
 
@@ -235,26 +230,9 @@ async function adb(t, params) {
   return { ...result, command: 'adb ' + args.join(' ') }
 }
 
-async function acceptP2P(t, params) {
-  const sdp = String(params?.sdp || '')
-  if (!sdp) throw Object.assign(new Error('P2P offer 缺少 SDP'), { status: 400 })
-  p2pSession?.close()
-  p2pSession = new P2PSession({
-    initiator: false,
-    psk: t.p2pKey || t.secret || t.token,
-    stun: t.stun || undefined,
-    dispatch: (method, payload) => dispatch(t, method, payload),
-  })
-  const answer = await p2pSession.acceptOffer({ type: 'offer', sdp })
-  p2pSession.waitUntilReady(30_000).catch(() => {})
-  return answer
-}
-
 async function dispatch(t, method, params) {
   const p = params && typeof params === 'object' ? params : {}
   switch (method) {
-    case 'p2p.offer':
-      return acceptP2P(t, p)
     case 'node.info':
       return {
         name,
@@ -285,17 +263,6 @@ async function dispatch(t, method, params) {
       return adb(t, { args: ['shell', 'input', 'swipe', String(Number(p.x1) || 0), String(Number(p.y1) || 0), String(Number(p.x2) || 0), String(Number(p.y2) || 0), String(Math.min(Math.max(Number(p.duration_ms) || 300, 1), 5000))] })
     case 'device.ui.text':
       return adb(t, { args: ['shell', 'input', 'text', String(p.text || '')] })
-    case 'agent.prompt': {
-      const prompt = String(p.prompt || '')
-      if (!prompt || prompt.length > 32768) throw Object.assign(new Error('prompt 必填且不超过 32 KiB'), { status: 400 })
-      if (!t.agentCommand) throw Object.assign(new Error('手机端未配置 agentCommand'), { status: 501, code: -32601 })
-      const timeoutMs = Math.min(Math.max(Number(p.timeout_ms) || 300000, 1000), 300000)
-      const result = await run(shellPath(t), ['-c', t.agentCommand], {
-        timeoutMs,
-        env: { HYDRARE_AGENT_PROMPT: prompt, HYDRARE_AGENT_TIMEOUT_MS: String(timeoutMs) },
-      })
-      return { ...result, prompt_length: prompt.length, command: t.agentCommand }
-    }
     case 'device.logcat':
       return adb(t, { args: ['logcat', '-d', '-t', String(Math.min(Math.max(Number(p.lines) || 200, 1), 2000))] })
     default:

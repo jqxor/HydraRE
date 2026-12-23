@@ -1,6 +1,0 @@
-- insert:
-    - id: hydrare-remote-tools
-      name: 'dsh-hydrare-remote-tools'
-      config:
-        baseUrl: http://127.0.0.1:17890
-        token: ''
