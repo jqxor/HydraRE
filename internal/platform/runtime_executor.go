@@ -789,6 +789,7 @@ func (rt *RuntimeIntegration) RegisterRoutes(mux *http.ServeMux) {
 	rt.registerTaskSampleInfo(mux)
 	rt.registerSideQuestions(mux)
 	rt.registerFindingRetests(mux)
+	rt.registerFindingCategories(mux)
 	rt.registerModelCalls(mux)
 	rt.registerReportGeneration(mux)
 	rt.registerUnpackRoutes(mux)
