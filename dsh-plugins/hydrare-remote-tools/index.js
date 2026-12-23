@@ -177,7 +177,8 @@ export function apply(ctx, config = {}) {
       try {
         if (!p2pSession?.ready) p2pSession = await connectP2P(options, rpc)
         return await p2pSession.rpc(method, params, timeout)
-      } catch {
+      } catch (error) {
+        if (error?.remote) throw error
         p2pDisabled = true
         p2pSession?.close()
         p2pSession = null

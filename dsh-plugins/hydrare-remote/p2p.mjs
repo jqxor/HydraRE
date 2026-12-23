@@ -277,8 +277,11 @@ export class P2PSession {
     const wait = this.pending.get(String(payload.id))
     if (!wait) return
     this.pending.delete(String(payload.id))
-    if (payload.error) wait.reject(new Error(payload.error.message || 'P2P 调用失败'))
-    else wait.resolve(payload.result)
+    if (payload.error) {
+      const error = new Error(payload.error.message || 'P2P 调用失败')
+      error.remote = true
+      wait.reject(error)
+    } else wait.resolve(payload.result)
   }
 
   async serve(payload) {
