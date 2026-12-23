@@ -28,6 +28,14 @@ type ScreenStream struct {
 	Control net.Conn
 	close   func()
 	mu      sync.Mutex
+	diag    func() string
+}
+
+func (s *ScreenStream) Diagnostics() string {
+	if s == nil || s.diag == nil {
+		return ""
+	}
+	return s.diag()
 }
 
 func (s *ScreenStream) SendText(text string) error {
@@ -285,7 +293,7 @@ func (m *Manager) StreamScreen(parent context.Context, serial string) (*ScreenSt
 	}
 	stop = true
 	var once sync.Once
-	return &ScreenStream{Reader: conn, Control: control, close: func() {
+	return &ScreenStream{Reader: conn, Control: control, diag: func() string { return serverLog.String() }, close: func() {
 		once.Do(func() {
 			_ = conn.Close()
 			if control != nil {

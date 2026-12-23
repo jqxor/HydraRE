@@ -1,8 +1,10 @@
 package platform
 
 import (
+	"fmt"
 	"io"
 	"net/http"
+	"os"
 
 	"hydrare/internal/device"
 )
@@ -37,6 +39,7 @@ func (d *DeviceIntegration) screenVideo(w http.ResponseWriter, r *http.Request) 
 	d.streams[serial] = stream
 	d.streamMu.Unlock()
 	defer func() {
+		fmt.Fprintf(os.Stderr, "mirror[%s] stream ended diagnostics=%q\n", serial, stream.Diagnostics())
 		stream.Close()
 		d.streamMu.Lock()
 		if d.streams[serial] == stream {
