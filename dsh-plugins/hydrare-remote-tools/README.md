@@ -1,0 +1,84 @@
+# HydraRe Remote Tools（PC 侧 DSH 插件）
+
+把手机上的 `hydrare-remote` 插件暴露成 PC 侧 DSH 工具：状态、远程 ADB、手机 shell、UI 操作，以及可选的手机端 Agent。
+
+## 连接方式
+
+### 直连 / USB
+
+手机上 `hydrare-remote` 默认监听 `127.0.0.1:17890`。PC 建立 ADB 转发：
+
+```sh
+adb forward tcp:17890 tcp:17890
+```
+
+PC 插件配置：
+
+```yaml
+- insert:
+    - id: hydrare-remote-tools
+      name: dsh-hydrare-remote-tools
+      config:
+        baseUrl: http://127.0.0.1:17890
+        token: 手机 ~/.dsh/hydrare-remote.json 里的 token
+```
+
+### Relay / 公网
+
+手机和 PC 使用同一个 `device` / `secret`，token 由 secret 派生：
+
+```yaml
+- insert:
+    - id: hydrare-remote-tools
+      name: dsh-hydrare-remote-tools
+      config:
+        relay: wss://relay.example.com
+        device: dev-...
+        secret: 64位十六进制
+```
+
+PC 不需要 `adb forward`，也不需要知道手机地址。
+
+## 工具
+
+| 工具 | 作用 |
+|---|---|
+| `hydrare_phone_status` | 手机 DSH 插件版本、机型、SDK、ABI、shell/adb 路径 |
+| `hydrare_phone_adb` | 在手机侧执行 `adb` 参数，例如 `["shell","pm","list","packages"]` |
+| `hydrare_phone_shell` | 在手机 shell 中执行命令 |
+| `hydrare_phone_ui` | UI dump / tap / swipe / text |
+| `hydrare_phone_agent` | 把 prompt 转发给手机侧 Agent |
+
+## 手机端 Agent
+
+手机插件支持 `agentCommand`：
+
+```yaml
+config:
+  agentCommand: 'dsh exec --prompt "$HYDRARE_AGENT_PROMPT"'
+```
+
+`hydrare_phone_agent` 会设置：
+
+- `HYDRARE_AGENT_PROMPT`：任务提示
+- `HYDRARE_AGENT_TIMEOUT_MS`：超时毫秒
+
+命令由手机端配置决定；没有配置时该工具返回 501，其他远程 ADB/UI 工具不受影响。
+
+## 安全
+
+- 直连 token 是唯一认证边界；不要公开手机端口。
+- relay 只看到 token 哈希，内容用 AES-256-GCM；secret 只保存在手机和 PC。
+- `hydrare_phone_adb` 仍在手机插件侧拒绝 `root/remount/reboot/recovery/sideload`。
+- 所有输出有界，超时 1–300 秒。
+
+## 安装
+
+在 PC 的 DSH **Plugins → Add plugin** 选择本目录，或在 profile 中把本包加入依赖。安装后需要重启/重载 profile 让工具注册生效。
+
+## 测试
+
+```sh
+cd dsh-plugins/hydrare-remote-tools
+npm test
+```

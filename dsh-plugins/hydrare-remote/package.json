@@ -1,6 +1,6 @@
 {
   "name": "dsh-hydrare-remote",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "HydraRe remote device bridge for DSH: token-authenticated local RPC for shell, ADB and device environment",
   "type": "module",
   "main": "./index.js",

@@ -11,7 +11,7 @@ export const version = '0.2.0'
 const MAX_BODY = 1 << 20
 const MAX_OUTPUT = 1 << 20
 const DENIED_ADB = new Set(['root', 'remount', 'reboot', 'recovery', 'sideload'])
-const CAPABILITIES = ['env', 'shell', 'adb', 'ui']
+const CAPABILITIES = ['env', 'shell', 'adb', 'ui', 'agent']
 
 function dshHome() {
   return process.env.DSH_HOME || path.join(homedir(), '.dsh')
@@ -47,6 +47,7 @@ function loadConfig(config = {}) {
     relay: String(config.relay || process.env.HYDRARE_RELAY_URL || saved.relay || '').trim(),
     device: String(config.device || process.env.HYDRARE_REMOTE_DEVICE || saved.device || '').trim(),
     secret: String(config.secret || process.env.HYDRARE_REMOTE_SECRET || saved.secret || '').trim(),
+    agentCommand: String(config.agentCommand || process.env.HYDRARE_AGENT_COMMAND || saved.agentCommand || '').trim(),
   }
 }
 
@@ -263,6 +264,17 @@ async function dispatch(t, method, params) {
       return adb(t, { args: ['shell', 'input', 'swipe', String(Number(p.x1) || 0), String(Number(p.y1) || 0), String(Number(p.x2) || 0), String(Number(p.y2) || 0), String(Math.min(Math.max(Number(p.duration_ms) || 300, 1), 5000))] })
     case 'device.ui.text':
       return adb(t, { args: ['shell', 'input', 'text', String(p.text || '')] })
+    case 'agent.prompt': {
+      const prompt = String(p.prompt || '')
+      if (!prompt || prompt.length > 32768) throw Object.assign(new Error('prompt 必填且不超过 32 KiB'), { status: 400 })
+      if (!t.agentCommand) throw Object.assign(new Error('手机端未配置 agentCommand'), { status: 501, code: -32601 })
+      const timeoutMs = Math.min(Math.max(Number(p.timeout_ms) || 300000, 1000), 300000)
+      const result = await run(shellPath(t), ['-c', t.agentCommand], {
+        timeoutMs,
+        env: { HYDRARE_AGENT_PROMPT: prompt, HYDRARE_AGENT_TIMEOUT_MS: String(timeoutMs) },
+      })
+      return { ...result, prompt_length: prompt.length, command: t.agentCommand }
+    }
     case 'device.logcat':
       return adb(t, { args: ['logcat', '-d', '-t', String(Math.min(Math.max(Number(p.lines) || 200, 1), 2000))] })
     default:
