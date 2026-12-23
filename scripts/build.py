@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the current host's local-Web HydraRe; no device or business task is started."""
-import argparse,os,platform,shutil,subprocess,zipfile,tarfile
+import argparse,json,os,platform,shutil,subprocess,zipfile,tarfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def run(*args):subprocess.run([str(a) for a in args],cwd=ROOT,check=True)
@@ -14,7 +14,9 @@ def detect_version(explicit):
   desc=subprocess.check_output(['git','describe','--tags','--always','--dirty'],cwd=ROOT,stderr=subprocess.DEVNULL,text=True).strip()
   if desc:return desc
  except Exception:pass
- return 'dev'
+ try:
+  return str(json.loads((ROOT/'desktop'/'package.json').read_text(encoding='utf-8')).get('version') or 'dev')
+ except Exception:return 'dev'
 def main():
  p=argparse.ArgumentParser();p.add_argument('--package',action='store_true');p.add_argument('--skip-web',action='store_true');p.add_argument('--output',default='release');p.add_argument('--version',default='');p.add_argument('--update-repo',default='');args=p.parse_args()
  version=detect_version(args.version)

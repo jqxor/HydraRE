@@ -8,7 +8,7 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "start": "node scripts/start.js",
-    "build:sidecar": "go build -trimpath -o ../bin/hydrare.exe ../cmd/hydrare",
+    "build:sidecar": "node scripts/build-sidecar.js",
     "dist": "npm run build:sidecar && electron-builder --win nsis portable",
     "pack": "npm run build:sidecar && electron-builder --win --dir"
   },

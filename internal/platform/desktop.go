@@ -39,10 +39,11 @@ func DesktopTokenHandler(next http.Handler, token string) http.Handler {
 // updater is disabled in shell mode. The Electron shell owns app updates.
 func RegisterUpdateUnavailable(mux *http.ServeMux) {
 	status := func() UpdateStatus {
+		_, valid := parseSemverTag(AppVersion)
 		return UpdateStatus{
 			CurrentVersion:    AppVersion,
-			IsDev:             true,
-			InstallMode:       "unknown",
+			IsDev:             !valid,
+			InstallMode:       "desktop",
 			CanApply:          false,
 			CannotApplyReason: "桌面版由安装包更新；请在 HydraRe Desktop 的设置或安装包中检查新版本",
 			Job:               UpdateJob{Phase: "idle"},

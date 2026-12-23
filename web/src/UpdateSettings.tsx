@@ -148,7 +148,7 @@ export default function UpdateSettings({ onStatusChange }: { onStatusChange?: (s
   const downloadTotal = status?.job?.total_bytes || status?.asset_size || 0
   const downloadDone = status?.job?.downloaded_bytes || 0
   const percent = downloadTotal > 0 ? Math.min(100, Math.round((downloadDone / downloadTotal) * 100)) : 0
-  const modeLabel = status?.install_mode === 'source' ? '源码仓库' : status?.install_mode === 'release' ? '发布包' : '未知'
+  const modeLabel = status?.install_mode === 'source' ? '源码仓库' : status?.install_mode === 'release' ? '发布包' : status?.install_mode === 'desktop' ? '桌面安装版' : '未知'
 
   return (
     <IntegrationPanel
@@ -171,6 +171,10 @@ export default function UpdateSettings({ onStatusChange }: { onStatusChange?: (s
             <span className="live-tag">已是最新</span>
           )}
         </div>
+
+        {!status?.update_available && status?.cannot_apply_reason && (
+          <p className="field-hint">{status.cannot_apply_reason}</p>
+        )}
 
         {status?.update_available && (
           <div className="update-available-card" role="region" aria-label="发现新版本">
