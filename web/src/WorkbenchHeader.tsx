@@ -7,9 +7,9 @@ const sections = [
     {id: 'projects', title: '项目空间', icon: 'folder'},
     {id: 'tasks', title: '任务工作台', icon: 'route'},
     {id: 'queue', title: '执行队列', icon: 'clock'},
+    {id: 'mirror', title: '设备投屏', icon: 'phone', fresh: true},
   ]},
   {title: '审查记录', pages: [
-    {id: 'mirror', title: '设备投屏', icon: 'phone'},
     {id: 'traffic', title: '流量审计', icon: 'activity'},
     {id: 'assets', title: '端点资产', icon: 'globe'},
     {id: 'intelligence', title: '情报库', icon: 'radar'},
@@ -54,9 +54,6 @@ export default function WorkbenchHeader({page, workspaceLabel, running, online, 
       <div className="desk-mast-inner">
         <button type="button" className="desk-menu" aria-label="打开导航" aria-expanded={drawerOpen}
           aria-controls="workspace-navigation" onClick={() => onDrawer(!drawerOpen)}><Icon name="menu"/></button>
-        <button type="button" className="desk-collapse" aria-label={collapsed ? '展开侧边栏' : '收起侧边栏'} aria-pressed={collapsed} onClick={() => onCollapse(!collapsed)}>
-          <Icon name={collapsed ? 'chevron' : 'menu'} size={16}/>
-        </button>
         <a className="desk-brand" href="#overview" aria-label="HydraRe 工作总览">
           <BrandMark size={42}/><span><strong>HydraRe</strong><small>移动应用安全平台</small></span>
         </a>
@@ -77,6 +74,9 @@ export default function WorkbenchHeader({page, workspaceLabel, running, online, 
         </div>
       </div>
     </header>
+    <button type="button" className="desk-collapse" aria-label={collapsed ? '展开侧边栏' : '收起侧边栏'} aria-pressed={collapsed} title={collapsed ? '展开侧边栏' : '收起侧边栏'} onClick={() => onCollapse(!collapsed)}>
+      <Icon name="chevron" size={14}/>
+    </button>
     {drawerOpen && <button className="desk-backdrop" aria-label="关闭导航" tabIndex={-1} onClick={() => onDrawer(false)}/>}
     <aside id="workspace-navigation" className={'desk-index' + (drawerOpen ? ' is-open' : '')}
       role={drawerOpen ? 'dialog' : undefined} aria-modal={drawerOpen || undefined} aria-label={drawerOpen ? '工作台目录' : '工作区'}>
@@ -92,6 +92,7 @@ export default function WorkbenchHeader({page, workspaceLabel, running, online, 
           {section.pages.map(item => <a key={item.id} href={'#' + item.id} aria-current={page === item.id ? 'page' : undefined}
             onClick={() => onDrawer(false)}>
             <Icon name={item.icon} size={16}/><span>{item.title}</span>
+            {'fresh' in item && item.fresh && <small className="desk-fresh">新</small>}
             {item.id === 'tasks' && running > 0 && <small>{running}</small>}
           </a>)}
         </div>)}

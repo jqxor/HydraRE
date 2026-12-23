@@ -140,6 +140,19 @@
 .app-shell.sidebar-collapsed .desk-page-group a { justify-content: center; gap: 0; padding-inline: 0; }
 .app-shell.sidebar-collapsed .desk-workspace { justify-content: center; gap: 0; margin-inline: 8px; padding-inline: 0; }
 .app-shell.sidebar-collapsed .desk-index { width: var(--sidebar-width); }
-.desk-collapse { min-width: 34px; min-height: 34px; margin-inline-start: 4px; border: 1px solid var(--border) !important; border-radius: 7px; color: var(--muted) !important; }
+.desk-collapse {
+  position: fixed; z-index: 40; left: calc(var(--sidebar-width) - 14px); top: calc(var(--desk-bar) + 18px);
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
+  border: 1px solid var(--border-strong); border-radius: 50%; background: var(--surface); color: var(--muted);
+  box-shadow: 0 3px 10px rgba(20, 24, 18, .14); cursor: pointer; transition: left .18s ease, color .16s ease, border-color .16s ease;
+}
+.desk-collapse svg { transform: rotate(180deg); transition: transform .18s ease; }
+.app-shell.sidebar-collapsed .desk-collapse svg { transform: none; }
+.desk-collapse:hover { color: var(--primary) !important; border-color: var(--primary) !important; }
 .desk-collapse:hover { color: var(--primary) !important; border-color: var(--primary) !important; }
 @media (max-width: 1023px) { .desk-collapse { display: none; } }
+
+.desk-page-group a small.desk-fresh {
+  margin-inline-start: auto; padding: 1px 5px; border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  border-radius: 4px; color: var(--primary); background: var(--primary-subtle); font: 600 9px/1.4 var(--font-sans); letter-spacing: .06em;
+}
