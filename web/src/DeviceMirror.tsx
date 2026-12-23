@@ -29,7 +29,7 @@ export default function DeviceMirror(){
   const [lastAt,setLastAt]=useState('')
   const [marker,setMarker]=useState<(Point & {key:number})|null>(null)
   const [videoState,setVideoState]=useState<'trying'|'active'|'failed'>('trying')
-  const [videoReason,setVideoReason]=useState('')
+  const [videoAttempt,setVideoAttempt]=useState(0)
   const frameRef=useRef<HTMLDivElement>(null)
   const keyboardRef=useRef<HTMLTextAreaElement>(null)
   const textBuffer=useRef('')
@@ -74,7 +74,7 @@ export default function DeviceMirror(){
     }finally{fetching.current=false}
   },[serial])
 
-  useEffect(()=>{setVideoState('trying');setVideoReason('')},[serial])
+  useEffect(()=>{setVideoState('trying');setVideoAttempt(0)},[serial])
 
   useEffect(()=>{
     if(!live||!serial||videoState!=='failed')return
@@ -194,7 +194,7 @@ export default function DeviceMirror(){
     {error&&<IntegrationError retry={()=>void refresh()}>{error}</IntegrationError>}
     <div className="device-mirror-stage">
       <div className="device-mirror-frame" ref={frameRef}>
-        {videoState!=='failed'?<div className="device-mirror-image"><MirrorVideo serial={serial} onReady={()=>setVideoState('active')} onFallback={reason=>{setVideoReason(reason);setVideoState('failed')}} onSize={(width,height)=>setSize({width,height})} onPointerDown={pointerDown} onPointerUp={pointerUp}/>{videoState==='trying'&&<div className="device-mirror-placeholder"><Icon name="phone" size={28}/><p>正在启动 H.264 实时画面…</p></div>}{marker&&<span key={marker.key} className="device-mirror-tap" style={{left:`${size.width?marker.x/size.width*100:50}%`,top:`${size.height?marker.y/size.height*100:50}%`}}/>}</div>:image?<div className="device-mirror-image"><img src={image} alt={`${serial} 设备屏幕`} draggable={false} onLoad={event=>setSize({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight})} onPointerDown={pointerDown} onPointerUp={pointerUp}/>{marker&&<span key={marker.key} className="device-mirror-tap" style={{left:`${size.width?marker.x/size.width*100:50}%`,top:`${size.height?marker.y/size.height*100:50}%`}}/>}</div>:<div className="device-mirror-placeholder"><Icon name="phone" size={28}/><p>{live?'正在读取设备画面…':'已暂停画面'}</p></div>}
+        {videoState!=='failed'?<div className="device-mirror-image"><MirrorVideo key={`${serial}-${videoAttempt}`} serial={serial} onReady={()=>setVideoState('active')} onFallback={()=>{if(videoAttempt<1){setVideoAttempt(1);setVideoState('trying')}else{setVideoState('failed')}}} onSize={(width,height)=>setSize({width,height})} onPointerDown={pointerDown} onPointerUp={pointerUp}/>{videoState==='trying'&&<div className="device-mirror-placeholder"><Icon name="phone" size={28}/><p>正在启动 H.264 实时画面…</p></div>}{marker&&<span key={marker.key} className="device-mirror-tap" style={{left:`${size.width?marker.x/size.width*100:50}%`,top:`${size.height?marker.y/size.height*100:50}%`}}/>}</div>:image?<div className="device-mirror-image"><img src={image} alt={`${serial} 设备屏幕`} draggable={false} onLoad={event=>setSize({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight})} onPointerDown={pointerDown} onPointerUp={pointerUp}/>{marker&&<span key={marker.key} className="device-mirror-tap" style={{left:`${size.width?marker.x/size.width*100:50}%`,top:`${size.height?marker.y/size.height*100:50}%`}}/>}</div>:<div className="device-mirror-placeholder"><Icon name="phone" size={28}/><p>{live?'正在读取设备画面…':'已暂停画面'}</p></div>}
         {busy&&busy!=='refresh'&&<span className="device-mirror-busy">{busy==='swipe'?'滑动中…':'操作中…'}</span>}
       </div>
       <aside className="device-mirror-rail" aria-label="设备功能键">
@@ -205,7 +205,5 @@ export default function DeviceMirror(){
         <button type="button" className="device-mirror-key" aria-label="全屏" title="全屏" onClick={fullscreen}><Icon name="expand" size={18}/></button>
       </aside>
     </div>
-    {videoState==='failed'&&videoReason&&<p className="field-hint">实时画面不可用：{videoReason}。已自动回退到截图流，点击立即发送并刷新。</p>}
-    <p className="field-hint">点击画面后可直接键盘输入；Ctrl+V 粘贴到设备，中文/emoji 走系统剪贴板。右侧键提供电源、音量、旋转、返回、Home、任务、回车、键盘、截图和全屏。截图不写入任务证据。</p>
   </div>
 }

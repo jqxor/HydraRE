@@ -210,7 +210,7 @@ func (m *Manager) StreamScreen(parent context.Context, serial string) (*ScreenSt
 		"CLASSPATH=" + scrcpyRemotePath,
 		"app_process", "/", "com.genymobile.scrcpy.Server", scrcpyVersion,
 		"tunnel_forward=true", "audio=false", "control=true", "raw_stream=true",
-		"video_bit_rate=6000000", "max_fps=60", "max_size=1080", "power_on=false", "cleanup=false",
+		"video_bit_rate=6000000", "max_fps=60", "max_size=1080", "power_on=true", "stay_awake=true", "cleanup=false",
 		fmt.Sprintf("scid=%d", scid),
 	}
 	serverCtx, serverCancel := context.WithCancel(parent)
@@ -234,6 +234,9 @@ func (m *Manager) StreamScreen(parent context.Context, serial string) (*ScreenSt
 		_ = server.Wait()
 		_, _ = exec.Command(binary, "-s", serial, "forward", "--remove", fmt.Sprintf("tcp:%d", videoPort)).CombinedOutput()
 		_, _ = exec.Command(binary, "-s", serial, "forward", "--remove", fmt.Sprintf("tcp:%d", controlPort)).CombinedOutput()
+		// The adb shell wrapper may exit before the app_process server; kill the
+		// server by its unique scid so it cannot keep the MediaCodec encoder.
+		_, _ = exec.Command(binary, "-s", serial, "shell", "pkill", "-f", fmt.Sprintf("com.genymobile.scrcpy.Server %s .*scid=%d", scrcpyVersion, scid)).CombinedOutput()
 	}
 	stop := false
 	defer func() {
