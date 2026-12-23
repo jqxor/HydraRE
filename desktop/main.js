@@ -219,7 +219,22 @@ function createWindow() {
 
 const mirrorWindows = new Map()
 
-function createMirrorWindow(serial = '') {
+function mirrorWindowSize(screenWidth, screenHeight) {
+  const width = Number(screenWidth) || 0
+  const height = Number(screenHeight) || 0
+  if (width <= 0 || height <= 0) return { width: 480, height: 940 }
+  const maxScreenHeight = 900
+  const maxScreenWidth = 1000
+  let screenH = maxScreenHeight
+  let screenW = screenH * width / height
+  if (screenW > maxScreenWidth) {
+    screenW = maxScreenWidth
+    screenH = screenW * height / width
+  }
+  return { width: Math.round(Math.max(360, screenW + 58)), height: Math.round(Math.max(560, screenH + 40)) }
+}
+
+function createMirrorWindow(serial = '', screenWidth = 0, screenHeight = 0) {
   const key = String(serial || 'default')
   const existing = mirrorWindows.get(key)
   if (existing && !existing.isDestroyed()) {
@@ -228,9 +243,11 @@ function createMirrorWindow(serial = '') {
     existing.focus()
     return
   }
+  const size = mirrorWindowSize(screenWidth, screenHeight)
   const win = new BrowserWindow({
-    width: 480,
-    height: 940,
+    width: size.width,
+    height: size.height,
+    useContentSize: true,
     minWidth: 360,
     minHeight: 560,
     title: serial ? 'HydraRe · 设备投屏 · ' + serial : 'HydraRe · 设备投屏',
@@ -351,7 +368,7 @@ async function bootstrap() {
     }))
     ipcMain.handle('desktop:open-data', () => shell.openPath(dataDir))
     ipcMain.handle('desktop:open-logs', () => shell.openPath(logsDir))
-    ipcMain.handle('desktop:open-mirror', (_event, serial) => { createMirrorWindow(String(serial || '')) })
+    ipcMain.handle('desktop:open-mirror', (_event, serial, width, height) => { createMirrorWindow(String(serial || ''), Number(width) || 0, Number(height) || 0) })
   } catch (error) {
     dialog.showErrorBox('HydraRe 启动失败', error.message + '\n\n日志：' + path.join(logsDir, 'sidecar.log'))
     await stopSidecar()

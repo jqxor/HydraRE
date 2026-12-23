@@ -9,16 +9,24 @@ import './device-wall.css'
 type Inventory = {devices: Device[]}
 type WallImage = {url: string; at: string}
 
-function mirrorBridge(serial: string) {
-  const bridge = (window as typeof window & {hydrareDesktop?: {openMirrorWindow?: (serial?: string) => Promise<void>}}).hydrareDesktop
+function popupSize(width: number, height: number) {
+  const contentHeight = 900
+  const screenWidth = width > 0 && height > 0 ? contentHeight * width / height : 420
+  const contentWidth = Math.max(320, Math.min(1100, screenWidth))
+  return {width: Math.round(contentWidth + 58), height: contentHeight + 40}
+}
+
+function mirrorBridge(serial: string, width: number, height: number) {
+  const bridge = (window as typeof window & {hydrareDesktop?: {openMirrorWindow?: (serial?: string, width?: number, height?: number) => Promise<void>}}).hydrareDesktop
   if (bridge?.openMirrorWindow) {
-    void bridge.openMirrorWindow(serial)
+    void bridge.openMirrorWindow(serial, width, height)
     return
   }
   const params = new URLSearchParams(location.search)
   params.set('standalone', '1')
   params.set('serial', serial)
-  window.open(`/?${params}#mirror`, `hydrare-mirror-${serial}`, 'popup,width=480,height=920')
+  const size = popupSize(width, height)
+  window.open(`/?${params}#mirror`, `hydrare-mirror-${serial}`, `popup,width=${size.width},height=${size.height}`)
 }
 
 export default function DeviceWallPage() {
@@ -29,6 +37,7 @@ export default function DeviceWallPage() {
   const [query, setQuery] = useState('')
   const active = useRef(true)
   const imagesRef = useRef<Record<string, WallImage>>({})
+  const sizesRef = useRef<Record<string, {width: number; height: number}>>({})
   const fetching = useRef(false)
 
   const loadDevices = useCallback(async () => {
@@ -60,6 +69,7 @@ export default function DeviceWallPage() {
     const timer = window.setInterval(async () => {
       if (stopped || fetching.current) return
       fetching.current = true
+      if (!document.hasFocus()) { fetching.current = false; return }
       const online = devices.filter(device => device.registered && device.state === 'online')
       const next: Record<string, WallImage> = {}
       try {
@@ -94,6 +104,22 @@ export default function DeviceWallPage() {
     }
   }, [devices])
 
+  async function openDevice(device: Device) {
+    let size = sizesRef.current[device.serial]
+    if (!size) {
+      try {
+        const response = await fetch(`/api/devices/${encodeURIComponent(device.serial)}/screen`, {cache: 'no-store'})
+        if (response.ok) {
+          const bitmap = await createImageBitmap(await response.blob())
+          size = {width: bitmap.width, height: bitmap.height}
+          sizesRef.current[device.serial] = size
+          bitmap.close()
+        }
+      } catch { /* fall back to the default window ratio */ }
+    }
+    mirrorBridge(device.serial, size?.width || 0, size?.height || 0)
+  }
+
   const visible = devices.filter(device => {
     if (!device.registered) return false
     const needle = query.trim().toLowerCase()
@@ -114,9 +140,9 @@ export default function DeviceWallPage() {
       {loading ? <IntegrationLoading>正在读取设备画面…</IntegrationLoading> : visible.length ? <div className="device-wall-grid">
         {visible.map(device => {
           const image = images[device.serial]
-          return <button type="button" className={`device-wall-card state-${device.state}`} key={device.serial} onClick={() => mirrorBridge(device.serial)} aria-label={`打开 ${device.name || device.model || device.serial} 的独立投屏`}>
+          return <button type="button" className={`device-wall-card state-${device.state}`} key={device.serial} onClick={() => void openDevice(device)} aria-label={`打开 ${device.name || device.model || device.serial} 的独立投屏`}>
             <div className="device-wall-screen">
-              {image ? <img src={image.url} alt={`${device.name || device.model || device.serial} 的设备画面`} draggable={false}/> : <div className="device-wall-placeholder"><Icon name="phone" size={30}/><span>{device.state === 'online' ? '正在读取画面…' : '设备不在线'}</span></div>}
+              {image ? <img src={image.url} alt={`${device.name || device.model || device.serial} 的设备画面`} draggable={false} onLoad={event => { sizesRef.current[device.serial] = {width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight} }}/> : <div className="device-wall-placeholder"><Icon name="phone" size={30}/><span>{device.state === 'online' ? '正在读取画面…' : '设备不在线'}</span></div>}
               <span className="device-wall-state"><i/>{device.state === 'online' ? '在线' : device.state === 'unauthorized' ? '未授权' : '离线'}</span>
               <span className="device-wall-open"><Icon name="arrow" size={16}/>独立投屏</span>
             </div>

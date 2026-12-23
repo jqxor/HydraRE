@@ -39,6 +39,8 @@ export default function DeviceMirror({initialSerial=''}:{initialSerial?:string})
   const active=useRef(true)
   const fetching=useRef(false)
 
+  const focusKeyboard=useCallback(()=>{window.setTimeout(()=>keyboardRef.current?.focus({preventScroll:true}),0)},[])
+
   useEffect(()=>{
     active.current=true
     void api<{devices:Device[]}>('/api/devices').then(value=>{
@@ -50,6 +52,15 @@ export default function DeviceMirror({initialSerial=''}:{initialSerial?:string})
     return ()=>{active.current=false}
   },[initialSerial])
 
+  useEffect(()=>{
+    const onWindowFocus=()=>{
+      const active=document.activeElement
+      if(active && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName)) return
+      focusKeyboard()
+    }
+    window.addEventListener('focus',onWindowFocus)
+    return ()=>window.removeEventListener('focus',onWindowFocus)
+  },[focusKeyboard])
   const refresh=useCallback(async()=>{
     if(!serial||fetching.current)return
     fetching.current=true
@@ -155,7 +166,7 @@ export default function DeviceMirror({initialSerial=''}:{initialSerial?:string})
     const rect=event.currentTarget.getBoundingClientRect()
     return {x:(event.clientX-rect.left)/rect.width*size.width,y:(event.clientY-rect.top)/rect.height*size.height}
   }
-  function pointerDown(event:ReactPointerEvent<HTMLImageElement|HTMLCanvasElement>){keyboardRef.current?.focus();down.current=mapPoint(event);event.currentTarget.setPointerCapture(event.pointerId)}
+  function pointerDown(event:ReactPointerEvent<HTMLImageElement|HTMLCanvasElement>){focusKeyboard();down.current=mapPoint(event);event.currentTarget.setPointerCapture(event.pointerId)}
   function pointerUp(event:ReactPointerEvent<HTMLImageElement|HTMLCanvasElement>){
     const start=down.current
     down.current=null
@@ -189,7 +200,7 @@ export default function DeviceMirror({initialSerial=''}:{initialSerial?:string})
       <label>投屏设备<select aria-label="投屏设备" value={serial} onChange={event=>setSerial(event.target.value)}>{devices.map(device=><option key={device.serial} value={device.serial}>{device.name||device.model||device.serial} · {device.serial}</option>)}</select></label>
       <ActionButton icon="refresh" disabled={!serial||busy==='refresh'} onClick={()=>void refresh()}>{lastAt?`刷新 · ${lastAt}`:'刷新画面'}</ActionButton>
       <button type="button" className="button" aria-pressed={live} onClick={()=>setLive(value=>!value)}><Icon name={live?'pause':'play'} size={15}/>{live?'暂停画面':'恢复画面'}</button>
-      <button type="button" className="button" onClick={fullscreen}><Icon name="expand" size={15}/>全屏</button>
+      <button type="button" className="button" onClick={()=>{fullscreen();focusKeyboard()}}><Icon name="expand" size={15}/>全屏</button>
     </div>
     {error&&<IntegrationError retry={()=>void refresh()}>{error}</IntegrationError>}
     <div className="device-mirror-stage">
@@ -198,11 +209,11 @@ export default function DeviceMirror({initialSerial=''}:{initialSerial?:string})
         {busy&&busy!=='refresh'&&<span className="device-mirror-busy">{busy==='swipe'?'滑动中…':'操作中…'}</span>}
       </div>
       <aside className="device-mirror-rail" aria-label="设备功能键">
-        {railKeys.map(action=><button type="button" key={action.id} className="device-mirror-key" aria-label={action.label} title={action.label} disabled={!!busy} onClick={()=>void send(action.id)}><Icon name={action.icon} size={18}/></button>)}
+        {railKeys.map(action=><button type="button" key={action.id} className="device-mirror-key" aria-label={action.label} title={action.label} disabled={!!busy} onClick={()=>{void send(action.id);focusKeyboard()}}><Icon name={action.icon} size={18}/></button>)}
         <span className="device-mirror-rail-divider"/>
-        <button type="button" className="device-mirror-key" aria-label="键盘" title="键盘" onClick={()=>keyboardRef.current?.focus()}><Icon name="keyboard" size={18}/></button>
-        <button type="button" className="device-mirror-key" aria-label="保存截图" title="保存截图" disabled={videoState==='trying'||(!image&&videoState!=='active')} onClick={saveScreenshot}><Icon name="screenshot" size={18}/></button>
-        <button type="button" className="device-mirror-key" aria-label="全屏" title="全屏" onClick={fullscreen}><Icon name="expand" size={18}/></button>
+        <button type="button" className="device-mirror-key" aria-label="键盘" title="键盘" onClick={()=>focusKeyboard()}><Icon name="keyboard" size={18}/></button>
+        <button type="button" className="device-mirror-key" aria-label="保存截图" title="保存截图" disabled={videoState==='trying'||(!image&&videoState!=='active')} onClick={()=>{saveScreenshot();focusKeyboard()}}><Icon name="screenshot" size={18}/></button>
+        <button type="button" className="device-mirror-key" aria-label="全屏" title="全屏" onClick={()=>{fullscreen();focusKeyboard()}}><Icon name="expand" size={18}/></button>
       </aside>
     </div>
   </div>

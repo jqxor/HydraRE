@@ -77,6 +77,7 @@ function MarkdownText({ children }: { children: string }) { return <div classNam
 
 function readRoute(): { page: Page; taskId: string } {
   const [raw, taskId = ''] = window.location.hash.slice(1).split('/')
+  if (raw === 'mirror' && new URLSearchParams(location.search).get('standalone') === '1') return { page: 'mirror', taskId }
   return { page: navigation.some(item => item.id === raw) ? raw as Page : 'overview', taskId }
 }
 

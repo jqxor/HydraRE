@@ -8,7 +8,6 @@ const sections = [
     {id: 'tasks', title: '任务工作台', icon: 'route'},
     {id: 'queue', title: '执行队列', icon: 'clock'},
     {id: 'wall', title: '设备屏幕墙', icon: 'grid', fresh: true},
-    {id: 'mirror', title: '设备投屏', icon: 'phone'},
   ]},
   {title: '审查记录', pages: [
     {id: 'traffic', title: '流量审计', icon: 'activity'},
@@ -27,7 +26,7 @@ const sections = [
 ] as const
 
 type Destination = typeof sections[number]['pages'][number]
-export type Page = Destination['id']
+export type Page = Destination['id'] | 'mirror'
 export const navigation = sections.flatMap<Destination>(section => section.pages)
 
 type HeaderProps = {
