@@ -7,7 +7,8 @@ const sections = [
     {id: 'projects', title: '项目空间', icon: 'folder'},
     {id: 'tasks', title: '任务工作台', icon: 'route'},
     {id: 'queue', title: '执行队列', icon: 'clock'},
-    {id: 'mirror', title: '设备投屏', icon: 'phone', fresh: true},
+    {id: 'wall', title: '设备屏幕墙', icon: 'grid', fresh: true},
+    {id: 'mirror', title: '设备投屏', icon: 'phone'},
   ]},
   {title: '审查记录', pages: [
     {id: 'traffic', title: '流量审计', icon: 'activity'},

@@ -18,9 +18,9 @@ const railKeys = [
   {id:'enter', label:'回车', icon:'check'},
 ] as const
 
-export default function DeviceMirror(){
+export default function DeviceMirror({initialSerial=''}:{initialSerial?:string}){
   const [devices,setDevices]=useState<Device[]>([])
-  const [serial,setSerial]=useState('')
+  const [serial,setSerial]=useState(initialSerial)
   const [image,setImage]=useState('')
   const [size,setSize]=useState({width:0,height:0})
   const [error,setError]=useState('')
@@ -45,10 +45,10 @@ export default function DeviceMirror(){
       if(!active.current)return
       const online=(value.devices||[]).filter(device=>device.registered&&device.state==='online')
       setDevices(online)
-      setSerial(current=>current&&online.some(device=>device.serial===current)?current:online[0]?.serial||'')
+      setSerial(current=>current&&online.some(device=>device.serial===current)?current:(initialSerial&&online.some(device=>device.serial===initialSerial)?initialSerial:online[0]?.serial||''))
     }).catch(reason=>{if(active.current)setError(reason instanceof Error?reason.message:'读取设备列表失败')})
     return ()=>{active.current=false}
-  },[])
+  },[initialSerial])
 
   const refresh=useCallback(async()=>{
     if(!serial||fetching.current)return

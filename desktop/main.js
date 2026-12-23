@@ -217,21 +217,23 @@ function createWindow() {
   void mainWindow.loadURL(baseURL + '/')
 }
 
-let mirrorWindow = null
+const mirrorWindows = new Map()
 
-function createMirrorWindow() {
-  if (mirrorWindow && !mirrorWindow.isDestroyed()) {
-    if (mirrorWindow.isMinimized()) mirrorWindow.restore()
-    mirrorWindow.show()
-    mirrorWindow.focus()
+function createMirrorWindow(serial = '') {
+  const key = String(serial || 'default')
+  const existing = mirrorWindows.get(key)
+  if (existing && !existing.isDestroyed()) {
+    if (existing.isMinimized()) existing.restore()
+    existing.show()
+    existing.focus()
     return
   }
-  mirrorWindow = new BrowserWindow({
+  const win = new BrowserWindow({
     width: 480,
     height: 940,
     minWidth: 360,
     minHeight: 560,
-    title: 'HydraRe · 设备投屏',
+    title: serial ? 'HydraRe · 设备投屏 · ' + serial : 'HydraRe · 设备投屏',
     icon: fs.existsSync(iconPath()) ? iconPath() : undefined,
     backgroundColor: '#0f1110',
     autoHideMenuBar: true,
@@ -245,23 +247,25 @@ function createMirrorWindow() {
       webSecurity: true,
     },
   })
-  mirrorWindow.setMenu(Menu.buildFromTemplate([{
+  mirrorWindows.set(key, win)
+  win.setMenu(Menu.buildFromTemplate([{
     label: '视图',
     submenu: [
-      { label: '置顶', type: 'checkbox', checked: false, click: (item) => mirrorWindow?.setAlwaysOnTop(item.checked, 'floating') },
+      { label: '置顶', type: 'checkbox', checked: false, click: (item) => win.setAlwaysOnTop(item.checked, 'floating') },
       { role: 'reload', label: '重新加载' },
       { type: 'separator' },
       { role: 'close', label: '关闭投屏窗口' },
     ],
   }]))
-  mirrorWindow.on('closed', () => { mirrorWindow = null })
-  mirrorWindow.webContents.setWindowOpenHandler(({ url }) => {
+  win.on('closed', () => { mirrorWindows.delete(key) })
+  win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
-  writeLog('mirror window opened')
-  void mirrorWindow.loadURL(baseURL + '/?standalone=1#mirror')
-  mirrorWindow.webContents.once('did-finish-load', () => writeLog('mirror window loaded: ' + mirrorWindow.webContents.getURL() + ' · windows=' + BrowserWindow.getAllWindows().length))
+  const query = '/?standalone=1' + (serial ? '&serial=' + encodeURIComponent(serial) : '') + '#mirror'
+  writeLog('mirror window opened: ' + (serial || 'default'))
+  void win.loadURL(baseURL + query)
+  win.webContents.once('did-finish-load', () => writeLog('mirror window loaded: ' + win.webContents.getURL() + ' · windows=' + BrowserWindow.getAllWindows().length))
 }
 
 function buildMenu() {
@@ -347,7 +351,7 @@ async function bootstrap() {
     }))
     ipcMain.handle('desktop:open-data', () => shell.openPath(dataDir))
     ipcMain.handle('desktop:open-logs', () => shell.openPath(logsDir))
-    ipcMain.handle('desktop:open-mirror', () => { createMirrorWindow() })
+    ipcMain.handle('desktop:open-mirror', (_event, serial) => { createMirrorWindow(String(serial || '')) })
   } catch (error) {
     dialog.showErrorBox('HydraRe 启动失败', error.message + '\n\n日志：' + path.join(logsDir, 'sidecar.log'))
     await stopSidecar()

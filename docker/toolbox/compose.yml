@@ -1,0 +1,42 @@
+name: hydrare-toolbox
+services:
+  toolbox:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        REKILLER_IMAGE: ${REKILLER_IMAGE:-mianhuatang11/rekiller:latest}
+    image: hydrare-toolbox:local
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+      - /run:size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    mem_limit: ${TOOLBOX_MEMORY:-8g}
+    network_mode: bridge
+    working_dir: /work
+    environment:
+      HOME: /tool-cache/home
+      XDG_CACHE_HOME: /tool-cache
+      PIP_CACHE_DIR: /tool-cache/pip
+      NPM_CONFIG_CACHE: /tool-cache/npm
+      CARGO_HOME: /tool-cache/cargo
+      TOOL_CACHE: /tool-cache
+      ADB_SERVER_SOCKET: ${ADB_SERVER_SOCKET:-}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - ${HYDRARE_WORKSPACE:-.}:/work
+      - hydrare-tool-cache:/tool-cache
+      - hydrare-toolbox-data:/data
+    stdin_open: true
+    tty: true
+
+volumes:
+  hydrare-tool-cache:
+  hydrare-toolbox-data:

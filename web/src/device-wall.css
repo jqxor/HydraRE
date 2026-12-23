@@ -1,0 +1,23 @@
+.device-wall-page{display:grid;gap:20px}
+.device-wall-section{overflow:visible}
+.device-wall-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:16px 20px 0}
+.device-wall-search{display:flex;align-items:center;gap:8px;flex:1;min-width:220px;border:1px solid var(--border);border-radius:9px;background:var(--surface);padding:0 11px;min-height:39px;color:var(--muted)}
+.device-wall-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:13px var(--font-sans)}
+.device-wall-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;padding:16px 20px 22px}
+.device-wall-card{display:flex;flex-direction:column;gap:11px;padding:10px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:inherit;text-align:left;cursor:pointer;transition:border-color .16s ease,transform .16s ease,box-shadow .16s ease}
+.device-wall-card:hover{transform:translateY(-2px);border-color:var(--primary);box-shadow:0 12px 28px rgba(25,25,20,.1)}
+.device-wall-card:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.device-wall-screen{position:relative;display:grid;place-items:center;aspect-ratio:9/18;overflow:hidden;border-radius:9px;background:radial-gradient(circle at 50% 35%,#26302b,#0b0e0c);border:1px solid #202722}
+.device-wall-screen img{width:100%;height:100%;object-fit:contain;display:block}
+.device-wall-placeholder{display:grid;place-items:center;gap:8px;color:#aab7b0;font-size:12px}
+.device-wall-state{position:absolute;top:9px;left:9px;display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:999px;background:rgba(9,12,10,.72);color:#dbe6de;font-size:11px;backdrop-filter:blur(4px)}
+.device-wall-state i{width:6px;height:6px;border-radius:50%;background:#6bd39a}
+.device-wall-card.state-offline .device-wall-state i,.device-wall-card.state-unknown .device-wall-state i{background:#8c9690}
+.device-wall-card.state-unauthorized .device-wall-state i{background:#e1b45e}
+.device-wall-open{position:absolute;inset:auto 9px 9px auto;display:inline-flex;align-items:center;gap:4px;padding:5px 8px;border-radius:7px;background:rgba(18,160,136,.92);color:#fff;font-size:11px;opacity:0;transform:translateY(3px);transition:opacity .16s ease,transform .16s ease}
+.device-wall-card:hover .device-wall-open,.device-wall-card:focus-visible .device-wall-open{opacity:1;transform:none}
+.device-wall-meta{display:grid;gap:3px;min-width:0}
+.device-wall-meta strong{font:600 14px var(--font-sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.device-wall-meta span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.device-wall-meta code{font:11px var(--font-mono);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){.device-wall-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:11px;padding:13px}.device-wall-toolbar{padding:13px 13px 0}.device-wall-card{padding:8px}.device-wall-screen{aspect-ratio:9/17}}

@@ -26,6 +26,7 @@ import { api } from './api'
 import { Icon } from './Icon'
 import DevicesPage from './DevicesPage'
 import MirrorPage from './MirrorPage'
+import DeviceWallPage from './DeviceWallPage'
 import ProjectManager from './ProjectManager'
 import QueuePage from './QueuePage'
 import TaskAudit from './TaskAudit'
@@ -270,7 +271,8 @@ export default function App() {
           </>}
           {route.page === 'knowledge' && <KnowledgePage items={state.knowledge} onChanged={refresh} hasSource={item=>!!snapshot.projects.some(p=>p.id===item.project_id)&&!!(snapshot.task_catalog||snapshot.tasks).some(t=>t.id===item.task_id&&t.project_id===item.project_id)} onOpenSource={item=>{selectProject(item.project_id);navigate('tasks',item.task_id)}}/>}
           {route.page === 'devices' && <DevicesPage tasks={snapshot.task_catalog||snapshot.tasks} projects={snapshot.projects}/>}
-          {route.page === 'mirror' && <MirrorPage/>}
+          {route.page === 'wall' && <DeviceWallPage/>}
+  {route.page === 'mirror' && <MirrorPage/>}
           {route.page === 'store' && <StorePage  onCreateTask={createTaskFromSample} onSamplesChanged={() => void refresh()}/>}
           {route.page === 'settings' && <>
             <PageHeading eyebrow="SETTINGS" title="工作空间设置" description="管理本机工作目录、外观和运行环境。"/>
