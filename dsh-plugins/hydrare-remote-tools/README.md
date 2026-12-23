@@ -72,10 +72,29 @@ config:
   p2p: false
 ```
 
+## 本机 ADB / Frida
+
+PC 侧还提供两个直接在本机执行、不依赖手机插件的工具，用于验证 USB 设备和 Frida：
+
+| 工具 | 作用 |
+|---|---|
+| `hydrare_local_adb` | 在本机执行 ADB（例如 `devices`、`shell getprop`），危险动词拒绝 |
+| `hydrare_local_frida_ps` | 列出 USB 设备的 Frida 进程；优先 `frida-ps`，回退 `python -m frida_tools.ps` |
+
+配置可指定路径：
+
+```yaml
+config:
+  adbPath: adb
+  fridaCommand: frida-ps
+```
+
 ## 工具
 
 | 工具 | 作用 |
 |---|---|
+| `hydrare_local_adb` | 本机 ADB 读取 USB/TCP 设备 |
+| `hydrare_local_frida_ps` | 本机 Frida 进程列表 |
 | `hydrare_phone_p2p` | 建立 WebRTC P2P 加密通道 |
 | `hydrare_phone_status` | 手机 DSH 插件版本、机型、SDK、ABI、shell/adb 路径 |
 | `hydrare_phone_adb` | 在手机侧执行 `adb` 参数，例如 `["shell","pm","list","packages"]` |

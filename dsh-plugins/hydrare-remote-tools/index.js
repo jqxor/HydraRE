@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 import { P2PSession } from './p2p.mjs'
+import { spawn } from 'node:child_process'
 
 export const inject = ['tools']
 
@@ -17,6 +18,8 @@ function normalizeOptions(config = {}) {
     p2pKey: String(config.p2pKey || config.p2p_key || process.env.HYDRARE_P2P_KEY || '').trim(),
     stun: config.stun || process.env.HYDRARE_P2P_STUN || '',
     p2p: config.p2p !== false,
+    adbPath: String(config.adbPath || process.env.HYDRARE_ADB_BIN || 'adb'),
+    fridaCommand: String(config.fridaCommand || process.env.HYDRARE_FRIDA_BIN || 'frida-ps'),
   }
 }
 
@@ -133,6 +136,44 @@ function rpc(options, method, params, timeoutMs = DEFAULT_TIMEOUT) {
   return directRPC(options, method, params, timeoutMs)
 }
 
+function runLocal(command, args, timeoutMs = 120000) {
+  return new Promise(resolve => {
+    let stdout = ''
+    let stderr = ''
+    let settled = false
+    let child
+    const finish = (code, message = '') => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve({ stdout: stdout.slice(0, 1 << 20), stderr: (stderr + message).slice(0, 1 << 20), exit_code: code, timed_out: message.includes('超时') })
+    }
+    try {
+      child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+    } catch (error) {
+      resolve({ stdout: '', stderr: error.message, exit_code: 127, timed_out: false })
+      return
+    }
+    const timer = setTimeout(() => {
+      try { child.kill('SIGKILL') } catch { /* ignore */ }
+      finish(124, '本地命令超时')
+    }, timeoutMs)
+    child.stdout.on('data', chunk => { if (stdout.length < 1 << 20) stdout += chunk.toString('utf8') })
+    child.stderr.on('data', chunk => { if (stderr.length < 1 << 20) stderr += chunk.toString('utf8') })
+    child.on('error', error => finish(127, error.message))
+    child.on('close', code => finish(code ?? 0))
+  })
+}
+
+function localAdbArgs(args) {
+  if (!Array.isArray(args) || args.length < 1 || args.length > 32) throw new Error('args 必须为 1-32 项数组')
+  const normalized = args.map(String)
+  const verbIndex = normalized[0] === 'shell' ? 1 : 0
+  const verb = String(normalized[verbIndex] || '').toLowerCase()
+  if (['root', 'remount', 'reboot', 'recovery', 'sideload'].includes(verb)) throw new Error('该 ADB 动作默认禁止：' + verb)
+  return normalized
+}
+
 async function connectP2P(options, rpcCall) {
   const session = new P2PSession({
     initiator: true,
@@ -190,6 +231,37 @@ export function apply(ctx, config = {}) {
     if (!ctx?.tools || typeof ctx.tools.register !== 'function') return
     disposers.push(ctx.tools.register(tool(definition, options)))
   }
+
+  register({
+    name: 'hydrare_local_adb',
+    description: '在本机执行 ADB 命令（USB/TCP 设备），用于直接读取手机 ADB；危险动词拒绝。',
+    parameters: {
+      type: 'object',
+      properties: {
+        args: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 32, description: '例如 ["devices"] 或 ["-s","b527edbe","shell","getprop"]' },
+        timeout_ms: { type: 'number' },
+      },
+      required: ['args'],
+      additionalProperties: false,
+    },
+    timeoutMs: 300_000,
+    async execute(args) {
+      const command = [options.adbPath, ...localAdbArgs(args.args)]
+      return runLocal(command[0], command.slice(1), boundedTimeout(args.timeout_ms))
+    },
+  })
+
+  register({
+    name: 'hydrare_local_frida_ps',
+    description: '在本机列出 USB 设备上的 Frida 进程；需要本机已安装 frida-ps 或 Python frida_tools。',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    timeoutMs: 60_000,
+    async execute() {
+      const first = await runLocal(options.fridaCommand, ['-U'], 60_000)
+      if (first.exit_code !== 127) return first
+      return runLocal(process.env.PYTHON || 'python', ['-m', 'frida_tools.ps', '-U'], 60_000)
+    },
+  })
 
   register({
     name: 'hydrare_phone_p2p',

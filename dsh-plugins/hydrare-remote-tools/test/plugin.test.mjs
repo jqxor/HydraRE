@@ -37,6 +37,8 @@ function install(config = {}) {
 test('registers remote phone tools', () => {
   const tools = install()
   assert.deepEqual(tools.map(tool => tool.name), [
+    'hydrare_local_adb',
+    'hydrare_local_frida_ps',
     'hydrare_phone_p2p',
     'hydrare_phone_status',
     'hydrare_phone_adb',
