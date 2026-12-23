@@ -310,6 +310,7 @@ func (d *DeviceIntegration) RegisterRoutes(mux *http.ServeMux) {
 	})
 	register("GET /api/devices/{serial}/video", d.screenVideo)
 	register("POST /api/devices/{serial}/text", d.deviceText)
+	register("POST /api/devices/{serial}/touch", d.deviceTouch)
 	register("GET /api/devices/{serial}/screen", func(w http.ResponseWriter, r *http.Request) {
 		png, err := d.manager.Screenshot(r.Context(), r.PathValue("serial"))
 		if err != nil {

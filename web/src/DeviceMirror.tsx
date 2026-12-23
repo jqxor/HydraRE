@@ -99,6 +99,20 @@ export default function DeviceMirror(){
       if (text) void sendText(text)
     }, 60)
   }
+  async function sendTouch(action:'tap'|'swipe', start:Point, end:Point, duration=0){
+    if (!serial || !size.width || !size.height) return
+    setMarker({...end,key:Date.now()})
+    try {
+      await api(`/api/devices/${encodeURIComponent(serial)}/touch`, {
+        action, x:Math.round(start.x), y:Math.round(start.y),
+        x2:Math.round(end.x), y2:Math.round(end.y),
+        width:size.width, height:size.height, duration_ms:duration,
+      })
+      setError('')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '触控失败')
+    }
+  }
   async function sendText(text:string, paste=false){
     if (!serial || !text) return
     try {
@@ -132,7 +146,6 @@ export default function DeviceMirror(){
       if(point){body.x=Math.round(point.x);body.y=Math.round(point.y)}
       await api(`/api/devices/${encodeURIComponent(serial)}/input`,body)
       setError('')
-      if(point)setMarker({...point,key:Date.now()})
       if(videoState==='failed')void refresh()
     }catch(reason){setError(reason instanceof Error?reason.message:'投屏操作失败')}
     finally{setBusy('')}
@@ -149,12 +162,9 @@ export default function DeviceMirror(){
     const end=mapPoint(event)
     if(!start)return
     const distance=Math.hypot(end.x-start.x,end.y-start.y)
-    if(distance<18){void send('tap',end);return}
+    if(distance<18){void sendTouch('tap',end,end);return}
     setBusy('swipe')
-    void api(`/api/devices/${encodeURIComponent(serial)}/input`,{action:'swipe',x:Math.round(start.x),y:Math.round(start.y),x2:Math.round(end.x),y2:Math.round(end.y),duration_ms:220})
-      .then(()=>{void refresh()})
-      .catch(reason=>setError(reason instanceof Error?reason.message:'滑动失败'))
-      .finally(()=>setBusy(''))
+    void sendTouch('swipe',start,end,220).finally(()=>setBusy(''))
   }
 
   function fullscreen(){

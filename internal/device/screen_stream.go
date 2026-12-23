@@ -70,6 +70,79 @@ func (s *ScreenStream) SetClipboard(text string, paste bool) error {
 	return s.writeControl(packet)
 }
 
+// Touch injects a tap/swipe/long-press directly through scrcpy's control
+// channel. This avoids spawning `adb shell input` for every gesture, which is
+// the main source of perceived input lag on a wired connection.
+func (s *ScreenStream) Touch(action string, x, y, x2, y2, width, height, durationMS int) error {
+	if s == nil || s.Control == nil {
+		return failure(409, "实时画面的触控通道尚未就绪")
+	}
+	if width <= 0 || height <= 0 || width > 10000 || height > 10000 {
+		return failure(400, "投屏尺寸无效")
+	}
+	send := func(event byte, px, py int) error {
+		packet := make([]byte, 32)
+		packet[0] = 2 // TYPE_INJECT_TOUCH_EVENT
+		packet[1] = event
+		// pointerId, actionButton and buttons stay zero
+		putInt32 := func(offset, value int) {
+			packet[offset] = byte(value >> 24)
+			packet[offset+1] = byte(value >> 16)
+			packet[offset+2] = byte(value >> 8)
+			packet[offset+3] = byte(value)
+		}
+		putInt32(10, px)
+		putInt32(14, py)
+		packet[18] = byte(width >> 8)
+		packet[19] = byte(width)
+		packet[20] = byte(height >> 8)
+		packet[21] = byte(height)
+		packet[22] = 0xff
+		packet[23] = 0xff
+		return s.writeControl(packet)
+	}
+	switch action {
+	case "tap":
+		if err := send(0, x, y); err != nil {
+			return err
+		}
+		return send(1, x, y)
+	case "long_press":
+		if err := send(0, x, y); err != nil {
+			return err
+		}
+		time.Sleep(700 * time.Millisecond)
+		return send(1, x, y)
+	case "swipe":
+		if durationMS <= 0 {
+			durationMS = 220
+		}
+		if durationMS > 3000 {
+			durationMS = 3000
+		}
+		if err := send(0, x, y); err != nil {
+			return err
+		}
+		steps := 8
+		stepDelay := time.Duration(durationMS/steps) * time.Millisecond
+		for i := 1; i <= steps; i++ {
+			time.Sleep(stepDelay)
+			px := x + (x2-x)*i/steps
+			py := y + (y2-y)*i/steps
+			event := byte(2)
+			if i == steps {
+				event = 1
+			}
+			if err := send(event, px, py); err != nil {
+				return err
+			}
+		}
+		return nil
+	default:
+		return failure(400, "不支持的触控操作")
+	}
+}
+
 func (s *ScreenStream) writeControl(packet []byte) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

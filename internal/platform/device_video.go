@@ -12,6 +12,19 @@ import (
 // API and its desktop token instead of opening a second unauthenticated port.
 func (d *DeviceIntegration) screenVideo(w http.ResponseWriter, r *http.Request) {
 	serial := r.PathValue("serial")
+	// Only one MediaCodec capture may own the device encoder. Tear down a
+	// previous mirror before starting the new one, otherwise the second stream
+	// races the encoder and silently falls back to slow screenshots.
+	d.streamMu.Lock()
+	var previous *device.ScreenStream
+	if d.streams != nil {
+		previous = d.streams[serial]
+		delete(d.streams, serial)
+	}
+	d.streamMu.Unlock()
+	if previous != nil {
+		previous.Close()
+	}
 	stream, err := d.manager.StreamScreen(r.Context(), serial)
 	if err != nil {
 		deviceRespond(w, 502, nil, err)
@@ -21,12 +34,8 @@ func (d *DeviceIntegration) screenVideo(w http.ResponseWriter, r *http.Request) 
 	if d.streams == nil {
 		d.streams = map[string]*device.ScreenStream{}
 	}
-	previous := d.streams[serial]
 	d.streams[serial] = stream
 	d.streamMu.Unlock()
-	if previous != nil {
-		previous.Close()
-	}
 	defer func() {
 		stream.Close()
 		d.streamMu.Lock()
