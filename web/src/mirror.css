@@ -34,3 +34,21 @@
 .standalone-shell .device-mirror-actions{gap:6px}
 .standalone-shell .device-mirror-text{flex-basis:100%;margin-left:0}
 .standalone-shell .field-hint{font-size:11px}
+
+/* The dedicated window is just the phone screen: no toolbar above it. */
+.standalone-shell .main-shell main{padding:0!important}
+.standalone-shell .mirror-panel{margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.standalone-shell .device-mirror{padding:0;gap:0}
+.standalone-shell .device-mirror-toolbar{display:none!important}
+.standalone-shell .device-mirror-frame{
+  height:calc(100dvh - 64px);min-height:0;padding:0;border:0;border-radius:0;
+  background:#050605;
+}
+.standalone-shell .device-mirror-frame img{max-height:100%;max-width:100%;border-radius:0;box-shadow:none}
+.standalone-shell .device-mirror-actions{
+  min-height:64px;padding:8px 10px;gap:6px;background:var(--surface);
+  border-top:1px solid var(--border);flex-wrap:nowrap;overflow-x:auto;
+}
+.standalone-shell .device-mirror-text{min-width:180px;flex:1}
+.standalone-shell .field-hint{display:none}
+.standalone-shell .device-mirror-frame:fullscreen{height:100dvh}
