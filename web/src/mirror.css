@@ -74,3 +74,7 @@
 .standalone-shell .device-mirror-key:hover:not(:disabled){background:#24332d;color:#fff}
 .standalone-shell .device-mirror-frame:fullscreen .device-mirror-image img{max-height:100vh}
 @media(max-width:760px){.device-mirror-stage{grid-template-columns:minmax(0,1fr) 46px;gap:6px}.device-mirror-key{width:36px;height:36px}.device-mirror-image img{max-height:56vh}}
+
+/* Keyboard capture surface: invisible, focused by clicking the phone screen. */
+.device-mirror-keyboard{position:fixed;left:-120px;top:0;width:2px;height:2px;padding:0;border:0;opacity:0;resize:none;pointer-events:none}
+.standalone-shell .device-mirror-stage{height:100dvh}

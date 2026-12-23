@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent} from 'react'
+import {useCallback, useEffect, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent} from 'react'
 import {api} from './api'
 import {Icon} from './Icon'
 import {ActionButton, IntegrationEmpty, IntegrationError} from './IntegrationUI'
@@ -25,14 +25,15 @@ export default function DeviceMirror(){
   const [size,setSize]=useState({width:0,height:0})
   const [error,setError]=useState('')
   const [busy,setBusy]=useState('')
-  const [text,setText]=useState('')
   const [live,setLive]=useState(true)
   const [lastAt,setLastAt]=useState('')
   const [marker,setMarker]=useState<(Point & {key:number})|null>(null)
   const [videoState,setVideoState]=useState<'trying'|'active'|'failed'>('trying')
   const [videoReason,setVideoReason]=useState('')
   const frameRef=useRef<HTMLDivElement>(null)
-  const keyboardRef=useRef<HTMLInputElement>(null)
+  const keyboardRef=useRef<HTMLTextAreaElement>(null)
+  const textBuffer=useRef('')
+  const textTimer=useRef(0)
   const down=useRef<Point|null>(null)
   const urlRef=useRef('')
   const active=useRef(true)
@@ -89,15 +90,47 @@ export default function DeviceMirror(){
   },[live,serial,videoState,refresh])
   useEffect(()=>()=>{if(urlRef.current)URL.revokeObjectURL(urlRef.current)},[])
 
+  function queueText(value:string){
+    textBuffer.current += value
+    window.clearTimeout(textTimer.current)
+    textTimer.current = window.setTimeout(() => {
+      const text = textBuffer.current
+      textBuffer.current = ''
+      if (text) void sendText(text)
+    }, 60)
+  }
+  async function sendText(text:string, paste=false){
+    if (!serial || !text) return
+    try {
+      await api(`/api/devices/${encodeURIComponent(serial)}/text`, { text, paste })
+      setError('')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '键盘输入失败')
+    }
+  }
+  function onKeyboardDown(event:ReactKeyboardEvent<HTMLTextAreaElement>){
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'Backspace') { event.preventDefault(); void send('backspace'); return }
+    if (event.key === 'Enter') { event.preventDefault(); void send('enter'); return }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'v') return
+    if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.length === 1) {
+      event.preventDefault()
+      queueText(event.key)
+    }
+  }
+  function onKeyboardPaste(event:ReactClipboardEvent<HTMLTextAreaElement>){
+    const text = event.clipboardData.getData('text')
+    event.preventDefault()
+    event.currentTarget.value = ''
+    if (text) void sendText(text, true)
+  }
   async function send(action:string, point?:Point){
     if(!serial)return
     setBusy(action)
     try{
       const body:Record<string,unknown>={action}
       if(point){body.x=Math.round(point.x);body.y=Math.round(point.y)}
-      if(action==='text')body.text=text
       await api(`/api/devices/${encodeURIComponent(serial)}/input`,body)
-      if(action==='text')setText('')
       setError('')
       if(point)setMarker({...point,key:Date.now()})
       if(videoState==='failed')void refresh()
@@ -109,7 +142,7 @@ export default function DeviceMirror(){
     const rect=event.currentTarget.getBoundingClientRect()
     return {x:(event.clientX-rect.left)/rect.width*size.width,y:(event.clientY-rect.top)/rect.height*size.height}
   }
-  function pointerDown(event:ReactPointerEvent<HTMLImageElement|HTMLCanvasElement>){down.current=mapPoint(event);event.currentTarget.setPointerCapture(event.pointerId)}
+  function pointerDown(event:ReactPointerEvent<HTMLImageElement|HTMLCanvasElement>){keyboardRef.current?.focus();down.current=mapPoint(event);event.currentTarget.setPointerCapture(event.pointerId)}
   function pointerUp(event:ReactPointerEvent<HTMLImageElement|HTMLCanvasElement>){
     const start=down.current
     down.current=null
@@ -141,6 +174,7 @@ export default function DeviceMirror(){
   if(!devices.length)return <IntegrationEmpty icon="phone" title="没有可投屏的在线设备">先连接并注册 Android 真机或模拟器，再回来操作。</IntegrationEmpty>
 
   return <div className="device-mirror">
+    <textarea ref={keyboardRef} className="device-mirror-keyboard" aria-label="设备键盘输入" tabIndex={-1} onKeyDown={onKeyboardDown} onPaste={onKeyboardPaste} onCompositionEnd={event=>{event.currentTarget.value='';if(event.data)queueText(event.data)}}/>
     <div className="device-mirror-toolbar">
       <label>投屏设备<select aria-label="投屏设备" value={serial} onChange={event=>setSerial(event.target.value)}>{devices.map(device=><option key={device.serial} value={device.serial}>{device.name||device.model||device.serial} · {device.serial}</option>)}</select></label>
       <ActionButton icon="refresh" disabled={!serial||busy==='refresh'} onClick={()=>void refresh()}>{lastAt?`刷新 · ${lastAt}`:'刷新画面'}</ActionButton>
@@ -161,10 +195,7 @@ export default function DeviceMirror(){
         <button type="button" className="device-mirror-key" aria-label="全屏" title="全屏" onClick={fullscreen}><Icon name="expand" size={18}/></button>
       </aside>
     </div>
-    <div className="device-mirror-actions">
-      <form className="device-mirror-text" onSubmit={event=>{event.preventDefault();if(text.trim())void send('text')}}><input ref={keyboardRef} aria-label="向设备输入文本" value={text} maxLength={2000} onChange={event=>setText(event.target.value)} placeholder="输入文本后回车发送"/><ActionButton type="submit" icon="send" disabled={!text.trim()||!!busy}>发送</ActionButton></form>
-    </div>
     {videoState==='failed'&&videoReason&&<p className="field-hint">实时画面不可用：{videoReason}。已自动回退到截图流，点击立即发送并刷新。</p>}
-    <p className="field-hint">{videoState==='active'?'H.264 实时画面 · WebCodecs 解码，点击/滑动直接注入设备。':'正在使用设备 screenrecord H.264 流；不可用时自动回退截图。'}截图不写入任务证据，需要留证请使用任务内的界面观察。</p>
+    <p className="field-hint">点击画面后可直接键盘输入；Ctrl+V 粘贴到设备，中文/emoji 走系统剪贴板。右侧键提供电源、音量、旋转、返回、Home、任务、回车、键盘、截图和全屏。截图不写入任务证据。</p>
   </div>
 }

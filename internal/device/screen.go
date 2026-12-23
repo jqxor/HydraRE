@@ -54,7 +54,7 @@ func (m *Manager) Input(parent context.Context, serial, action string, x, y, x2,
 	}
 	action = strings.ToLower(strings.TrimSpace(action))
 	switch action {
-	case "tap", "long_press", "swipe", "back", "home", "app_switch", "enter", "text", "power", "volume_up", "volume_down", "rotate":
+	case "tap", "long_press", "swipe", "back", "home", "app_switch", "enter", "text", "backspace", "power", "volume_up", "volume_down", "rotate":
 	default:
 		return failure(400, "不支持的投屏操作")
 	}
@@ -115,6 +115,8 @@ func (m *Manager) Input(parent context.Context, serial, action string, x, y, x2,
 		args = []string{"shell", "input", "keyevent", "KEYCODE_APP_SWITCH"}
 	case "enter":
 		args = []string{"shell", "input", "keyevent", "KEYCODE_ENTER"}
+	case "backspace":
+		args = []string{"shell", "input", "keyevent", "KEYCODE_DEL"}
 	case "power":
 		args = []string{"shell", "input", "keyevent", "KEYCODE_POWER"}
 	case "volume_up":

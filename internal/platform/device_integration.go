@@ -76,6 +76,8 @@ type DeviceIntegration struct {
 	sdkMu           sync.Mutex
 	sdkJobID        string
 	sdkCancel       context.CancelFunc
+	streamMu        sync.Mutex
+	streams         map[string]*device.ScreenStream
 }
 
 // Construction is side-effect free with respect to tools and devices. Binary resolution is lazy.
@@ -307,6 +309,7 @@ func (d *DeviceIntegration) RegisterRoutes(mux *http.ServeMux) {
 		deviceRespond(w, 200, value, err)
 	})
 	register("GET /api/devices/{serial}/video", d.screenVideo)
+	register("POST /api/devices/{serial}/text", d.deviceText)
 	register("GET /api/devices/{serial}/screen", func(w http.ResponseWriter, r *http.Request) {
 		png, err := d.manager.Screenshot(r.Context(), r.PathValue("serial"))
 		if err != nil {

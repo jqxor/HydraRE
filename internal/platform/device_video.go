@@ -3,18 +3,38 @@ package platform
 import (
 	"io"
 	"net/http"
+
+	"hydrare/internal/device"
 )
 
 // screenVideo exposes Android screenrecord's H.264 Annex-B stream. The browser
 // decodes it with WebCodecs; this keeps the transport on the existing loopback
 // API and its desktop token instead of opening a second unauthenticated port.
 func (d *DeviceIntegration) screenVideo(w http.ResponseWriter, r *http.Request) {
-	stream, err := d.manager.StreamScreen(r.Context(), r.PathValue("serial"))
+	serial := r.PathValue("serial")
+	stream, err := d.manager.StreamScreen(r.Context(), serial)
 	if err != nil {
 		deviceRespond(w, 502, nil, err)
 		return
 	}
-	defer stream.Close()
+	d.streamMu.Lock()
+	if d.streams == nil {
+		d.streams = map[string]*device.ScreenStream{}
+	}
+	previous := d.streams[serial]
+	d.streams[serial] = stream
+	d.streamMu.Unlock()
+	if previous != nil {
+		previous.Close()
+	}
+	defer func() {
+		stream.Close()
+		d.streamMu.Lock()
+		if d.streams[serial] == stream {
+			delete(d.streams, serial)
+		}
+		d.streamMu.Unlock()
+	}()
 	go func() {
 		<-r.Context().Done()
 		stream.Close()

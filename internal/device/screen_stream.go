@@ -24,8 +24,72 @@ const (
 var scrcpyPushed sync.Map
 
 type ScreenStream struct {
-	Reader io.ReadCloser
-	close  func()
+	Reader  io.ReadCloser
+	Control net.Conn
+	close   func()
+	mu      sync.Mutex
+}
+
+func (s *ScreenStream) SendText(text string) error {
+	if s == nil || s.Control == nil {
+		return failure(409, "实时画面的键盘控制通道尚未就绪")
+	}
+	data := []byte(text)
+	if len(data) <= 300 && isASCIIText(data) {
+		packet := make([]byte, 5+len(data))
+		packet[0] = 1 // TYPE_INJECT_TEXT
+		packet[1] = byte(len(data) >> 24)
+		packet[2] = byte(len(data) >> 16)
+		packet[3] = byte(len(data) >> 8)
+		packet[4] = byte(len(data))
+		copy(packet[5:], data)
+		return s.writeControl(packet)
+	}
+	return s.SetClipboard(text, true)
+}
+
+func (s *ScreenStream) SetClipboard(text string, paste bool) error {
+	if s == nil || s.Control == nil {
+		return failure(409, "实时画面的剪贴板通道尚未就绪")
+	}
+	data := []byte(text)
+	packet := make([]byte, 14+len(data))
+	packet[0] = 9 // TYPE_SET_CLIPBOARD
+	sequence := uint64(time.Now().UnixNano())
+	for i := 0; i < 8; i++ {
+		packet[1+i] = byte(sequence >> (56 - 8*i))
+	}
+	if paste {
+		packet[9] = 1
+	}
+	packet[10] = byte(len(data) >> 24)
+	packet[11] = byte(len(data) >> 16)
+	packet[12] = byte(len(data) >> 8)
+	packet[13] = byte(len(data))
+	copy(packet[14:], data)
+	return s.writeControl(packet)
+}
+
+func (s *ScreenStream) writeControl(packet []byte) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.Control == nil {
+		return failure(409, "键盘控制通道已关闭")
+	}
+	_, err := s.Control.Write(packet)
+	if err != nil {
+		return failure(502, "键盘输入通道写入失败")
+	}
+	return nil
+}
+
+func isASCIIText(data []byte) bool {
+	for _, value := range data {
+		if value < 0x20 || value > 0x7e {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *ScreenStream) Close() {
@@ -59,16 +123,20 @@ func (m *Manager) StreamScreen(parent context.Context, serial string) (*ScreenSt
 		return nil, err
 	}
 	pushCancel()
-	port, err := freePort()
+	videoPort, err := freePort()
 	if err != nil {
 		return nil, commandFailure("准备实时画面端口", nil, err)
+	}
+	controlPort, err := freePort()
+	if err != nil {
+		return nil, commandFailure("准备键盘通道端口", nil, err)
 	}
 	scid := int(time.Now().UnixNano()%90000000) + 10000000
 	localSocket := fmt.Sprintf("scrcpy_%08d", scid)
 	serverArgs := []string{
 		"CLASSPATH=" + scrcpyRemotePath,
 		"app_process", "/", "com.genymobile.scrcpy.Server", scrcpyVersion,
-		"tunnel_forward=true", "audio=false", "control=false", "raw_stream=true",
+		"tunnel_forward=true", "audio=false", "control=true", "raw_stream=true",
 		"video_bit_rate=8000000", "max_fps=60", "power_on=false", "cleanup=false",
 		fmt.Sprintf("scid=%d", scid),
 	}
@@ -91,7 +159,8 @@ func (m *Manager) StreamScreen(parent context.Context, serial string) (*ScreenSt
 			_ = server.Process.Kill()
 		}
 		_ = server.Wait()
-		_, _ = exec.Command(binary, "-s", serial, "forward", "--remove", fmt.Sprintf("tcp:%d", port)).CombinedOutput()
+		_, _ = exec.Command(binary, "-s", serial, "forward", "--remove", fmt.Sprintf("tcp:%d", videoPort)).CombinedOutput()
+		_, _ = exec.Command(binary, "-s", serial, "forward", "--remove", fmt.Sprintf("tcp:%d", controlPort)).CombinedOutput()
 	}
 	stop := false
 	defer func() {
@@ -101,17 +170,23 @@ func (m *Manager) StreamScreen(parent context.Context, serial string) (*ScreenSt
 		cleanup()
 	}()
 	forwardCtx, forwardCancel := context.WithTimeout(parent, 8*time.Second)
-	forward := exec.CommandContext(forwardCtx, binary, "-s", serial, "forward", fmt.Sprintf("tcp:%d", port), "localabstract:"+localSocket)
-	forwardOutput, forwardErr := forward.CombinedOutput()
-	if forwardErr != nil {
+	videoForward := exec.CommandContext(forwardCtx, binary, "-s", serial, "forward", fmt.Sprintf("tcp:%d", videoPort), "localabstract:"+localSocket)
+	videoOutput, videoErr := videoForward.CombinedOutput()
+	if videoErr != nil {
 		forwardCancel()
-		return nil, commandFailure("准备实时画面通道", forwardOutput, forwardErr)
+		return nil, commandFailure("准备实时画面通道", videoOutput, videoErr)
+	}
+	controlForward := exec.CommandContext(forwardCtx, binary, "-s", serial, "forward", fmt.Sprintf("tcp:%d", controlPort), "localabstract:"+localSocket)
+	controlOutput, controlErr := controlForward.CombinedOutput()
+	if controlErr != nil {
+		forwardCancel()
+		return nil, commandFailure("准备键盘通道", controlOutput, controlErr)
 	}
 	forwardCancel()
 	deadline := time.Now().Add(5 * time.Second)
 	var conn net.Conn
 	for time.Now().Before(deadline) {
-		conn, err = net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 500*time.Millisecond)
+		conn, err = net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", videoPort), 500*time.Millisecond)
 		if err == nil {
 			break
 		}
@@ -120,11 +195,26 @@ func (m *Manager) StreamScreen(parent context.Context, serial string) (*ScreenSt
 	if err != nil {
 		return nil, commandFailure("连接实时画面", []byte(serverLog.String()), err)
 	}
+	controlDeadline := time.Now().Add(3 * time.Second)
+	var control net.Conn
+	for time.Now().Before(controlDeadline) {
+		control, err = net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", controlPort), 500*time.Millisecond)
+		if err == nil {
+			break
+		}
+		time.Sleep(60 * time.Millisecond)
+	}
+	if err != nil {
+		control = nil
+	}
 	stop = true
 	var once sync.Once
-	return &ScreenStream{Reader: conn, close: func() {
+	return &ScreenStream{Reader: conn, Control: control, close: func() {
 		once.Do(func() {
 			_ = conn.Close()
+			if control != nil {
+				_ = control.Close()
+			}
 			cleanup()
 		})
 	}}, nil
