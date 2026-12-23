@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ButtonHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { Icon } from './Icon'
+import { WorkbenchSection } from './WorkbenchSection'
 
 export function navigateTabs(event:ReactKeyboardEvent<HTMLButtonElement>){
  const tabs=Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)')||[])
@@ -16,7 +17,7 @@ export function IntegrationHeading({ eyebrow, title, description, action }: { ey
   return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{action&&<div className="page-actions">{action}</div>}</div>
 }
 export function IntegrationPanel({ title, subtitle, action, children }: { title: string; subtitle?: string; action?: ReactNode; children: ReactNode }) {
-  return <section className="panel"><div className="panel-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{action&&<div className="panel-actions" role="group" aria-label={`${title}操作`}>{action}</div>}</div>{children}</section>
+  return <WorkbenchSection title={title} description={subtitle} action={action}>{children}</WorkbenchSection>
 }
 export function IntegrationEmpty({ icon, title, children }: { icon: string; title: string; children: ReactNode }) {
   return <div className="empty"><div className="empty-icon"><Icon name={icon} size={27}/></div><h3>{title}</h3><p>{children}</p></div>

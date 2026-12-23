@@ -2,6 +2,7 @@ import {beijingTime} from './time'
 import { useMemo, useState, type FormEvent } from 'react'
 import { api } from './api'
 import { Icon } from './Icon'
+import { WorkbenchSection } from './WorkbenchSection'
 import { ActionButton as Button, ConfirmDeviceDialog, IntegrationEmpty, IntegrationError, IntegrationHeading } from './IntegrationUI'
 import FormDialog from './FormDialog'
 import { IntelDetailsFields, IntelDetailsView, compactDetails } from './IntelDetails'
@@ -32,7 +33,7 @@ export default function IntelligencePage({items,project,taskId,tasks,onChanged}:
  return <div className="intelligence-page">
  <IntegrationHeading eyebrow="TECHNICAL INTELLIGENCE" title="情报库" description="技术资产、原始观察与可复用线索，按重要性安排研究。" action={<Button icon="plus" className="primary" onClick={()=>setEditor(null)}>添加情报</Button>}/>
  <div className="intel-workspace-context"><span><Icon name="folder" size={14}/>{project.name}</span><span>{taskId?tasks.find(t=>t.id===taskId)?.name||'当前任务':'项目全部任务与线索'}</span></div>
- <section className="intel-filter-panel" aria-label="情报筛选">
+ <WorkbenchSection className="intel-filter-panel" title="情报筛选" description="搜索、重要性、类型与用途" ariaLabel="情报筛选">
   <div className="workbench-search-row"><div className="search-input"><Icon name="search" size={18}/><input aria-label="搜索情报" placeholder="搜索名称、原文、资产、版本或来源" value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}}/></div>
    <label><span>重要性</span><select aria-label="情报重要性筛选" value={importance} onChange={e=>{setImportance(e.target.value);setPage(1)}}><option value="all">全部重要性</option>{importanceOrder.map(level=><option key={level} value={level}>{importanceLabels[level]}</option>)}</select></label>
    <label><span>类型</span><select aria-label="情报类型筛选" value={type} onChange={e=>{setType(e.target.value);setPage(1)}}><option value="all">全部类型</option>{knownTypes.map(t=><option key={t} value={t}>{intelTypes[t]||t}</option>)}</select></label>
@@ -41,7 +42,7 @@ export default function IntelligencePage({items,project,taskId,tasks,onChanged}:
   <div className="intel-filter-groups"><div className="workbench-filters" role="group" aria-label="情报分类筛选">{[{id:'all',label:'全部分类'},...groups].map(g=><button type="button" key={g.id} aria-pressed={group===g.id} onClick={()=>{setGroup(g.id);setType('all');setPage(1)}}>{g.label}<span>{g.id==='all'?items.length:items.filter(item=>category(item.type)===g.id).length}</span></button>)}</div>
    <div className="workbench-filters" role="group" aria-label="记录用途筛选">{[{id:'all',label:'全部情报',count:items.length},{id:'weak_signal',label:'弱信号资产',count:items.filter(i=>i.research?.kind==='weak_signal').length},{id:'capability',label:'能力转换',count:items.filter(i=>i.research?.kind==='capability').length}].map(option=><button type="button" key={option.id} aria-label={`${option.label} ${option.count}`} aria-pressed={purpose===option.id} onClick={()=>{setPurpose(option.id);setPage(1)}}>{option.label}<span>{option.count}</span></button>)}</div>
   </div>
- </section>
+ </WorkbenchSection>
  {error&&<IntegrationError>{error}</IntegrationError>}{notice&&<div role="status" className="runtime-notice"><Icon name="check" size={17}/>{notice}</div>}
  <section className="intel-results" aria-label="情报记录">
   <header className="workbench-section-heading"><div><h2>情报记录 <span className="intel-results-count">{visible.length} / {items.length}</span></h2><p>重要性沿用利用研究价值；未评级显示“待评估”，与漏洞严重度独立。</p></div>{filtered&&<Button onClick={reset}>清除筛选</Button>}</header>

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { api } from './api'
 import { Icon } from './Icon'
+import { WorkbenchSection } from './WorkbenchSection'
 import FormDialog from './FormDialog'
 import { ActionButton, IntegrationHeading, IntegrationEmpty, IntegrationError } from './IntegrationUI'
 import type { Knowledge } from './types'
@@ -61,10 +62,10 @@ export default function KnowledgePage({items,onChanged,onOpenSource,hasSource}:{
   <IntegrationHeading eyebrow="KNOWLEDGE BASE" title="知识库" description="收录项目审查经验、验证方法和导入的知识条目。" action={<><a className="button" href="/api/knowledge/guide" target="_blank" rel="noopener noreferrer"><Icon name="book" size={17}/>AI 导览</a><ActionButton icon="file" disabled={!!busy} onClick={()=>saveBlob(new Blob(['\ufefftitle,category,topic,content\n知识标题,移动安全,验证方法,"填写方法、适用条件与限制"\n'],{type:'text/csv;charset=utf-8'}),'hydrare-knowledge-template.csv')}>CSV 模板</ActionButton><ActionButton className="primary" icon="upload" disabled={!!busy} onClick={()=>fileInput.current?.click()}>{busy==='preview'?'正在解析…':'导入知识'}</ActionButton></>}/>
   <input className="knowledge-file-input" ref={fileInput} type="file" multiple accept=".csv,.json,.zip" aria-label="导入知识文件" onChange={event=>void inspectFiles(event.target.files)}/>
   {error&&<IntegrationError>{error}</IntegrationError>}{notice&&<div className="integration-notice" role="status"><Icon name="check" size={17}/>{notice}</div>}
-  <section className="knowledge-tools panel" aria-label="知识筛选与批量操作">
+  <WorkbenchSection className="knowledge-tools" title="知识筛选与批量操作" description="搜索、分类、批量导出或删除" ariaLabel="知识筛选与批量操作">
    <div className="knowledge-filters"><div className="search-input"><Icon name="search" size={17}/><input aria-label="搜索知识" placeholder="搜索标题、分类、主题或正文" value={query} onChange={event=>setQuery(event.target.value)}/></div><select aria-label="知识分类" value={category} onChange={event=>setCategory(event.target.value)}><option value="">全部分类</option>{categories.map(value=><option key={value}>{value}</option>)}</select><span className="muted tiny">{shown.length} / {items.length} 条知识</span></div>
    <div className="knowledge-bulk"><AllCheckbox checked={shown.length>0&&visibleSelected===shown.length} partial={visibleSelected>0&&visibleSelected<shown.length} disabled={!!busy||!shown.length} label="全选当前结果" onChange={toggleAll}/><span className="tiny muted">已选 {selected.size} 条</span>{selected.size>0&&<button className="inline-link" disabled={!!busy} onClick={()=>setSelected(new Set())}>清空选择</button>}<div className="knowledge-bulk-actions"><select aria-label="知识导出格式" value={format} onChange={event=>setFormat(event.target.value)}><option value="json">JSON</option><option value="csv">CSV</option><option value="zip">ZIP</option></select><ActionButton icon="download" disabled={!!busy||!selected.size} onClick={()=>void exportSelected()}>{busy==='export'?'导出中…':'导出所选'}</ActionButton><ActionButton className="danger" icon="trash" disabled={!!busy||!selected.size} onClick={()=>{setDeleting([...selected]);setDeleteError('')}}>删除所选</ActionButton></div></div>
-  </section>
+  </WorkbenchSection>
   {shown.length ? <div className="knowledge-entries" aria-label="知识条目">
    {shown.map(item => <article className={`knowledge-entry${selected.has(item.id) ? ' is-selected' : ''}`} key={item.id} aria-label={item.title}>
     <div className="entry-taxonomy">

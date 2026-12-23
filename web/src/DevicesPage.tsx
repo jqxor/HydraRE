@@ -7,6 +7,7 @@ import EmulatorManager from './EmulatorManager'
 import FormDialog from './FormDialog'
 import type {TaskSummary,Project} from './types'
 import { Icon } from './Icon'
+import { WorkbenchSection } from './WorkbenchSection'
 import { ActionButton, ConfirmDeviceDialog, IntegrationEmpty, IntegrationError, IntegrationHeading, IntegrationLoading } from './IntegrationUI'
 
 export type Device = { name?:string; avd_name?:string; device_name?:string; serial: string; platform: 'android'; state: 'online' | 'offline' | 'unauthorized' | 'unknown'; model: string; android_version: string; emulator: boolean; root_status: 'root' | 'shell' | 'unknown'; registered: boolean }
@@ -100,20 +101,20 @@ export default function DevicesPage({projectId,taskId,readOnly=false,tasks=[],pr
     <IntegrationHeading eyebrow="DEVICES & EMULATORS" title="设备与模拟器" description="连接真机、安装 Android 模拟器，统一管理本机测试设备。" action={<ActionButton icon="refresh" disabled={refreshing || !!busy} onClick={() => void refresh()}>{refreshing ? '刷新中…' : '刷新设备'}</ActionButton>}/>
     {actionError && <IntegrationError>{actionError}</IntegrationError>}
     {notice && <div className="integration-notice" role="status"><Icon name="check" size={17}/>{notice}</div>}
-    <EmulatorManager emulators={emulators} loading={loading} error={emulatorError} readOnly={readOnly} busy={!!busy} onLaunch={emulator=>void launch(emulator)} onRefresh={()=>void refresh()} registeredDevices={<section className="sdk-device-section" aria-label="已注册设备">
-     <div className="sdk-list-heading"><h3>已注册设备</h3><span>{registered.length} 台设备</span></div>
+    <EmulatorManager emulators={emulators} loading={loading} error={emulatorError} readOnly={readOnly} busy={!!busy} onLaunch={emulator=>void launch(emulator)} onRefresh={()=>void refresh()} registeredDevices={<WorkbenchSection className="sdk-device-section" title="已注册设备" description="连接、注册与环境准备" ariaLabel="已注册设备">
+     <div className="sdk-list-heading"><span>已注册设备</span><span>{registered.length} 台设备</span></div>
      {deviceError&&<IntegrationError retry={()=>void refresh()}>{deviceError}</IntegrationError>}
      {inventory&&!inventory.adb_available&&<IntegrationError retry={()=>void refresh()}>{inventory.adb_error||'ADB 不可用，请安装 Android platform-tools，或配置 HYDRARE_ADB_BIN。'}</IntegrationError>}
      {loading?<IntegrationLoading>正在读取已注册设备…</IntegrationLoading>:registered.length?<div className="device-grid">{registered.map(card)}</div>:<IntegrationEmpty icon="phone" title="还没有已注册设备">在下方发现列表注册真机或模拟器后，即可用于项目与任务。</IntegrationEmpty>}
-    </section>} discoveredDevices={<section className="sdk-device-section" aria-label="发现的设备">
-     <div className="sdk-list-heading"><h3>发现的设备</h3><span>{discovered.length} 台待注册</span></div>
+    </WorkbenchSection>} discoveredDevices={<WorkbenchSection className="sdk-device-section" title="发现的设备" description="本机 ADB 发现的待注册设备" ariaLabel="发现的设备">
+     <div className="sdk-list-heading"><span>发现的设备</span><span>{discovered.length} 台待注册</span></div>
      {deviceError&&<IntegrationError retry={()=>void refresh()}>{deviceError}</IntegrationError>}
      {loading?<IntegrationLoading>正在发现本机 ADB 设备…</IntegrationLoading>:discovered.length?<div className="avd-list">{discovered.map(device=><article className="avd-row" key={device.serial}>
       <div className={`square-icon ${device.emulator?'blue':'violet'}`}><Icon name={device.emulator?'code':'phone'}/></div>
       <div className="avd-info"><h3>{deviceDisplayName(device)}</h3><p>{device.serial}{device.android_version?` · Android ${device.android_version}`:''} · {device.root_status==='root'?'adbd Root':device.root_status==='shell'?'adbd Shell':'adbd 身份未知'}</p>{device.state!=='online'&&<p>{device.state==='unauthorized'?'请在设备上确认 USB 调试授权':'等待设备上线'}</p>}</div>
       <div className="sdk-avd-actions"><span className={device.state==='online'?'live-tag':'type-tag'}>{stateNames[device.state]}</span><ActionButton icon="plus" disabled={readOnly||!!busy||device.state!=='online'} onClick={()=>void register(device)}>{busy===`register-${device.serial}`?'注册中…':'注册设备'}</ActionButton></div>
      </article>)}</div>:<IntegrationEmpty icon="radar" title="暂无待注册设备">连接已开启 USB 调试的真机，或在上方启动本地模拟器。</IntegrationEmpty>}
-    </section>} registeredSerials={registered.map(device=>device.serial)} onRegister={item=>{if(item.serial)void register(devices.find(device=>device.serial===item.serial)||{serial:item.serial,model:item.name})}}/>
+    </WorkbenchSection>} registeredSerials={registered.map(device=>device.serial)} onRegister={item=>{if(item.serial)void register(devices.find(device=>device.serial===item.serial)||{serial:item.serial,model:item.name})}}/>
     <div className="integration-capability"><Icon name="phone" size={20}/><div><strong>全局设备池</strong><p>连接真机或 Android 模拟器，为项目分配执行环境。注册设备后自动准备 CA、采集组件和授权；基础环境按设备管理，任务自动借用。</p></div><span className="live-tag">设备资源</span></div>
     <ResourcePanel projectId={projectId} taskId={taskId} tasks={tasks} projects={projects} devices={inventory?.devices||[]} readOnly={readOnly}/>
     <div className="integration-boundary"><Icon name="info" size={17}/><p>模拟器启动后需要注册才可用于项目任务。创建和删除 AVD 不会自动修改项目的执行设备；更换设备可在任务暂停、退出当前回合后重新选择，已有证据继续保留。</p></div>

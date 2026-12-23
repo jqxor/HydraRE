@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState,type DragEvent,type PointerEvent} from 'react'
 import {api} from './api'
 import {Icon} from './Icon'
+import {WorkbenchSection} from './WorkbenchSection'
 import {ActionButton,IntegrationEmpty,IntegrationError,IntegrationHeading} from './IntegrationUI'
 import {ExpandableText} from './UIDisclosure'
 import {beijingTime} from './time'
@@ -125,7 +126,7 @@ export default function QueuePage({onOpenTask}:{onOpenTask:(entry:QueueEntry)=>v
   {(error||loadError)&&<IntegrationError retry={()=>{setError('');void load()}}>{error||loadError}</IntegrationError>}
   {!loading&&!supported&&<IntegrationError>当前宿主尚不支持拖动编排，请更新后端。</IntegrationError>}
   <div className="queue-workbench">
-   <section className="queue-board panel" aria-label="拖动任务队列">
+   <WorkbenchSection className="queue-board" title="执行顺序" description="拖动调整顺序，拖到卡片上组成并行组" ariaLabel="拖动任务队列">
     <header className="queue-board-heading"><div><h2>执行顺序 <span>{queue.waiting.length} 项等待</span></h2><p>{busy?'正在保存…':queue.dispatch_paused?'编排已保存 · 等待开始执行':'队列按顺序派发'}<span aria-live="polite">{notice&&' · 已同步'}</span></p></div><div>{queue.dispatch_paused||!queue.waiting.length?<ActionButton className="primary" icon="play" disabled={busy||!supported||!queue.waiting.length} onClick={()=>void perform('/api/queue/tasks/start',{revision:queue.revision},'POST','队列已开始派发。')}>开始执行</ActionButton>:<ActionButton icon="pause" disabled={busy||!supported} onClick={()=>void perform('/api/queue/tasks/hold',{revision:queue.revision},'POST','已暂停后续派发，当前回合继续运行。')}>暂停派发</ActionButton>}</div></header>
     <div className="queue-board-content">
      {runningStages.length>0&&<div className="queue-running-groups">{runningStages.map((ids,index)=>stageGroup(ids,index,true))}<p className="queue-board-note">运行中的回合保持原状态；可在右侧暂停任务后调整。</p></div>}
@@ -140,7 +141,7 @@ export default function QueuePage({onOpenTask}:{onOpenTask:(entry:QueueEntry)=>v
       onDrop={event=>{if(hasQueuedSource()){event.preventDefault();event.stopPropagation();drop({kind:'shelf'})}}}>
       <header><h3>未排队任务</h3><span>{queuedDrag?'松开后移回未排队 · 保留进度和材料':`${queue.available.length} 项 · 可将排队任务拖回此区域`}</span></header>{queue.available.length?<div className="queue-shelf-cards">{queue.available.map(entry=>card(entry))}</div>:<p className="queue-shelf-empty">没有未排队的任务。</p>}</section>
     </div>
-   </section>
+   </WorkbenchSection>
    <aside ref={detail} className="queue-detail panel" aria-label="任务情况">
     <header className="queue-detail-heading"><h2>任务情况</h2><span>{selected?'点击卡片切换':'选择一个任务'}</span></header>
     {selected?<>

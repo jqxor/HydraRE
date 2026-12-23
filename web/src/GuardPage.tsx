@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from './api'
 import { Icon } from './Icon'
+import { WorkbenchSection } from './WorkbenchSection'
 import type { Project } from './types'
 
 export type GuardAuditEntry = {
@@ -59,7 +60,7 @@ function Heading({ action }: { action: ReactNode }) {
   return <div className="page-heading"><div><div className="eyebrow">GUARD AUDIT</div><h1>护栏审计</h1><p>查看 HydraReAgent 执行过程中被拦截、AI 复核或放行的命令与审批请求。</p></div><div className="page-actions">{action}</div></div>
 }
 function Section({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
-  return <section className="panel"><div className="panel-heading"><div><h2>{title}</h2><p>{subtitle}</p></div></div>{children}</section>
+  return <WorkbenchSection title={title} description={subtitle}>{children}</WorkbenchSection>
 }
 
 export default function GuardPage({ projects, onOpenTask }: { projects: Project[]; onOpenTask: (projectId: string, taskId: string) => void }) {

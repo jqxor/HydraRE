@@ -2,6 +2,7 @@ import { beijingTime } from './time'
 import { useEffect, useState } from 'react'
 import { api } from './api'
 import { Icon } from './Icon'
+import { WorkbenchSection } from './WorkbenchSection'
 import {ActionButton,IntegrationHeading} from './IntegrationUI'
 import type { EndpointCatalog, EndpointRecord } from './types'
 import './assets.css'
@@ -52,7 +53,7 @@ export default function AssetsPage({ projectId,taskId }: { projectId: string;tas
       <span className="assets-untested"><Icon name="clock" size={18} />待检查<strong>{summary.untested}</strong></span>
       <span className="assets-empty-note">{taskId?'本任务检查单独核对，不继承其他任务的已测状态；已执行检查不代表安全或漏洞成立。':'已执行检查不代表安全或漏洞成立；项目保留历史记录，本任务覆盖须独立核对。'}</span>
     </div>
-    <section className="panel traffic-workbench assets-workbench" aria-busy={loading}>
+    <WorkbenchSection className="traffic-workbench assets-workbench" title="端点资产列表" description="按主机、路径、来源与检查状态筛选" ariaLabel="端点资产列表">
       <div className="traffic-toolbar">
         <div className="search-input"><Icon name="search" size={18} /><input aria-label="搜索端点" placeholder="搜索 host、路径或标题" value={query} onChange={event => {setQuery(event.target.value);setOffset(0)}} /></div>
         <select aria-label="检查状态筛选" value={tested} onChange={event => {setTested(event.target.value);setOffset(0)}}>
@@ -76,7 +77,7 @@ export default function AssetsPage({ projectId,taskId }: { projectId: string;tas
         <span role="status">{loading?'正在读取…':`符合条件 ${data.matched??items.length} 项${items.length?` · 当前 ${offset+1}–${offset+items.length}`:''}`}</span>
         <div><ActionButton disabled={loading||offset===0} onClick={()=>setOffset(Math.max(0,offset-200))}>上一页</ActionButton><ActionButton disabled={loading||data.next_offset==null} onClick={()=>setOffset(data.next_offset!)}>下一页</ActionButton></div>
       </div>
-    </section>
+    </WorkbenchSection>
   </>
 }
 

@@ -1,5 +1,6 @@
 import {beijingTime} from './time'
 import {UIDisclosure} from './UIDisclosure'
+import {WorkbenchProvider,WorkbenchSearch,WorkbenchSection} from './WorkbenchSection'
 import TaskSideQuestions from './TaskSideQuestions'
 import TaskPreflightGate, {type PreflightReport} from './TaskPreflightGate'
 import TaskModelCalls from './TaskModelCalls'
@@ -65,7 +66,7 @@ const statusClass = (status: string) => ['completed', 'published', 'verified_sim
 export function Badge({ value, label }: { value: string; label?: string }) { return <span className={`badge ${statusClass(value)}`}><span className="badge-dot"/>{label || statusNames[value] || value}</span> }
 function Button({ children, icon, className = '', ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { icon?: string }) { return <button className={`button ${className}`} {...props}>{icon && <Icon name={icon} size={17}/>} {children}</button> }
 function Empty({ icon = 'box', title, children, action }: { icon?: string; title: string; children: ReactNode; action?: ReactNode }) { return <div className="empty"><div className="empty-icon"><Icon name={icon} size={27}/></div><h3>{title}</h3><p>{children}</p>{action}</div> }
-function Panel({ title, subtitle, action, children, className = '' }: { title: string; subtitle?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) { return <section className={`panel ${className}`}><div className="panel-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>{action&&<div className="panel-actions" role="group" aria-label={`${title}操作`}>{action}</div>}</div>{children}</section> }
+function Panel({ title, subtitle, action, children, className = '' }: { title: string; subtitle?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) { return <WorkbenchSection title={title} description={subtitle} action={action} className={className}>{children}</WorkbenchSection> }
 function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) { return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{action&&<div className="page-actions">{action}</div>}</div> }
 function Search({ value, onChange, placeholder = '搜索名称、内容或来源' }: { value: string; onChange: (value: string) => void; placeholder?: string }) { return <div className="search-input"><Icon name="search" size={18}/><input aria-label={placeholder} placeholder={placeholder} value={value} onChange={event => onChange(event.target.value)}/></div> }
 function MarkdownText({ children }: { children: string }) { return <div className="markdown"><Markdown>{children}</Markdown></div> }
@@ -224,7 +225,7 @@ export default function App() {
   const taskAction = <Button className="primary" icon="plus" onClick={() => {const chosen=globalPage?snapshot.projects[0]?.id:projectId;setInitialProjectId(chosen||'');setModal(chosen ? 'task' : 'project')}}>创建任务</Button>
   const taskList = (tasks: Task[]) => tasks.length ? <div className="task-list">{tasks.map(task => <article className="task-list-item" key={task.id}><button className="task-row" onClick={() => {selectProject(task.project_id);navigate('tasks', task.id)}}><div className={`square-icon ${task.module === 'both' ? 'blue' : task.module === 'backend' ? 'teal' : 'violet'}`}><Icon name={task.module === 'both' ? 'route' : task.module === 'backend' ? 'shield' : 'code'}/></div><div className="task-row-body"><strong>{task.name}</strong><span>{projectName(task.project_id)}<span className="dot-separator">·</span>{moduleName(task.module)}</span></div><div className="task-row-end"><Badge value={taskDisplayStatus(task)}/><span className="muted tiny">{task.status === 'queued' ? `队列 ${queuePosition(task)}` : date(task.updated_at)}</span></div><Icon name="chevron" size={16}/></button><div className="task-list-action">{task.status === 'queued' && <Button icon="close" disabled={!!busy} aria-label={`取消排队任务：${task.name}`} onClick={() => void mutate(`cancel-${task.id}`, `/api/tasks/${task.id}/cancel`, {}, '排队任务已取消，队列将继续调度')}>取消排队</Button>}<TaskDeleteButton task={task} onDeleted={taskDeleted} disabled={!!busy}/></div></article>)}</div> : <Empty icon="route" title="暂无任务记录">创建任务后，可在此查看进度、证据和报告。{state.projects.length ? '' : '先创建项目并填写授权范围。'}</Empty>
 
-  return <div className="app-shell">
+  return <WorkbenchProvider page={`${route.page}:${effectiveTaskId || ''}`}><div className="app-shell">
     <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>跳到主要内容</a>
     <WorkbenchHeader page={route.page} workspaceLabel={globalPage ? '全局工作空间' : selectedProject?.name || '选择项目空间'}
       running={(snapshot.task_catalog || snapshot.tasks).filter(task => task.status === 'running').length}
@@ -234,6 +235,7 @@ export default function App() {
       drawerOpen={mobileOpen} onDrawer={setMobileOpen}/>
     <div className="main-shell">
       <main id="main-content" data-page={route.page} tabIndex={-1}>
+        <WorkbenchSearch/>
         {!globalPage && !projectId && <h1 className="desk-context-heading">{navigation.find(item => item.id === route.page)?.title}</h1>}
         {!globalPage&&<div className="workspace-context-bar"><label>当前项目<select aria-label="当前项目" value={projectId} onChange={event=>selectProject(event.target.value)}><option value="">选择项目工作空间</option>{snapshot.projects.map(project=><option key={project.id} value={project.id}>{project.name}</option>)}</select></label><label>材料范围<select aria-label="当前任务" value={effectiveTaskId} disabled={!projectId || route.page==='queue'} onChange={event=>selectTask(event.target.value)}><option value="">项目全部任务与材料</option>{catalog.map(task=><option key={task.id} value={task.id}>{task.name}</option>)}</select></label>{selectedProject&&<span className="context-scope-label">{selectedProject.scope.length?`${selectedProject.scope.length} 项目标范围`:'全部授权 · 项目内不额外限制目标'}</span>}</div>}
         {!projectId && !globalPage && <Empty icon="folder" title="先选择项目工作空间" action={<Button onClick={()=>setModal('project')}>创建项目</Button>}>任务与情报按项目组织；样本、知识及设备在全局共享。可以在上方选择项目。</Empty>}
@@ -277,7 +279,7 @@ export default function App() {
     {quickOpen&&<QuickNavigation pages={navigation} projects={snapshot.projects} tasks={snapshot.task_catalog||snapshot.tasks} onPage={id=>navigate(id as Page)} onProject={id=>{selectProject(id);navigate('tasks')}} onTask={(pid,id)=>{selectProject(pid);navigate('tasks',id)}} onClose={()=>setQuickOpen(false)}/>}
     {modal && <CreateModal key={`${modal}-${taskPrefill?.entry || ''}`} kind={modal} state={state} contextTaskId={effectiveTaskId} initialProjectId={initialProjectId} initialTask={modal === 'task' ? taskPrefill || undefined : undefined} onClose={() => { setModal(null); setInitialProjectId(''); setTaskPrefill(null) }} onSubmit={submitCreate}/>}
 
-  </div>
+  </div></WorkbenchProvider>
 }
 
 function DirectionAgent({ label, icon, runtime }: { label: string; icon: string; runtime?: TaskRuntime }) { const agent = runtime?.agent; const count = runtime?.subagents?.filter(sub=>runtime.selection.guard_enabled!==false||sub.id!=='guard-auditor').length ?? agent?.subagent_ids?.length ?? 0; const orchestrator = agent?.role === 'orchestrator'; return <span><Icon name={icon} size={15}/>{label}<strong>{agent?.name || '默认审计角色'}</strong><span className="type-tag">{runtime?.capability_mode === 'auto' ? `AI 自主 · ${count} 可选角色` : orchestrator ? `总览 · ${count} 子 Agent` : '专家'}</span></span> }
@@ -419,12 +421,12 @@ function TaskDetail({ task, project, busy, back, mutate, knowledgeCreated, sampl
       {tab === 'chat' && (task.mode!=='native'||agentFeatures!==null&&!agentFeatures.side_questions) && <Panel title="围绕任务继续追问" subtitle="任务事实摘要 · 此入口不发起新的模型调用"><div className="chat-area">{task.messages?.length ? task.messages.map((item, index) => <div className={`chat-message ${item.role === 'user' ? 'user' : 'assistant'}`} key={`${item.created_at}-${index}`}><span className="chat-label">{item.role === 'user' ? '你' : '任务摘要'}<span>{date(item.created_at)}</span></span><MarkdownText>{item.content}</MarkdownText></div>) : <div className="chat-starter"><Icon name="chat" size={29}/><h3>让结论更清楚一些</h3><p>可以询问任务进度、证据依据或验证限制。</p><div>{['当前任务有什么发现？', '动态验证是如何完成的？', '有哪些覆盖限制？'].map(prompt => <button className="prompt-chip" key={prompt} onClick={() => setMessage(prompt)}>{prompt}</button>)}</div></div>}</div><form className="chat-form" onSubmit={async event => { event.preventDefault(); const result = await mutate<Task>(`chat-${task.id}`, `/api/tasks/${task.id}/follow-ups`, { message }, '任务摘要已更新'); if (result) setMessage('') }}><label className="sr-only" htmlFor="follow-up">追问内容</label><textarea id="follow-up" rows={2} placeholder="输入关于这个任务的问题…" value={message} maxLength={4000} onChange={event => setMessage(event.target.value)} required/><Button className="primary" icon="send" disabled={!!busy || !message.trim()} type="submit">{busy.startsWith('chat-') ? '回复中…' : '发送'}</Button></form></Panel>}
       </div>
     </div>
-    {!task.api_discovery&&task.mode==='native'&&<section className="task-support-tools" aria-label="准备与辅助工具"><header><h2>准备与辅助工具</h2><p>环境体检、安装登录与离线作业集中在此，执行内容在上方切换。</p></header>
+    {!task.api_discovery&&task.mode==='native'&&<WorkbenchSection className="task-support-tools" title="准备与辅助工具" description="环境体检、安装登录与离线作业集中在此，执行内容在上方切换" ariaLabel="准备与辅助工具">
     <div className="task-support-sections">{agentFeatures?.task_preflight && ['draft','paused','blocked','needs_evidence'].includes(task.status) && <TaskPreflightGate task={task} busy={!!busy} confirmPending={preflightConfirm} onCancelConfirm={()=>setPreflightConfirm(false)} onProceedStart={()=>{setPreflightConfirm(false);act('start','任务已提交调度，执行状态将自动同步')}} onReportChange={setPreflightReport}/>}
     <TaskLoginPreparation task={task} busy={!!busy} onMutate={(path,body,message)=>mutate(`login-${task.id}`,path,body,message)}/>
     {task.module!=='backend'&&<TaskReverseJobs taskId={task.id} running={task.status==='running'}/>}</div>
-    </section>}
-    <section className="task-secondary-context"><h2>任务设置与验收目标</h2>
+    </WorkbenchSection>}
+    <WorkbenchSection className="task-secondary-context" title="任务设置与验收目标" description="Agent 方向、护栏、验收条件与任务约定" ariaLabel="任务设置与验收目标">
     {!task.api_discovery&&task.mode==='native'&&<div className="runtime-agent-strip">{task.module!=='reverse'&&<DirectionAgent label="服务端 Agent" icon="shield" runtime={task.runtime}/>}{task.module!=='backend'&&<DirectionAgent label="客户端 Agent" icon="phone" runtime={task.client_runtime||task.runtime}/>}</div>}
     {!task.api_discovery&&task.mode==='native'&&<div className="task-traffic-link"><span><Icon name="activity" size={16}/>任务阶段均可使用 Hook、HTTP / HTTPS 明文流量</span><a className="button" href={`?project=${encodeURIComponent(task.project_id)}&task=${encodeURIComponent(task.id)}#traffic`}>查看本任务流量<Icon name="arrow" size={15}/></a></div>}
     {!task.api_discovery&&task.mode==='native'&&<TaskGuardControl policy={task.guard_policy} enabled={guardChoice ?? (task.runtime?.selection.guard_enabled !== false)} disabled={!!busy} onChange={task.status==='draft'?enabled=>{void changeGuard(enabled)}:undefined}/>}
@@ -432,7 +434,7 @@ function TaskDetail({ task, project, busy, back, mutate, knowledgeCreated, sampl
     <TaskAudit task={task}/>
     {task.status === 'queued' && <div className="queue-notice" role="status"><Icon name="clock" size={20}/><div><strong>排队中 · 队列 {queuePosition(task)}</strong><p>在统一执行队列中等待，可拖动当前任务的各模块调整顺序。 排队期间不执行节点、不产生新证据。</p></div></div>}
     <UIDisclosure title="任务约定" description="入口、原始目标与路径进度"><div className="task-contract"><div className="contract-entries"><span className="contract-label"><Icon name="globe" size={15}/>{task.module === 'both' ? '服务端入口' : task.module === 'backend' ? '服务端入口' : '客户端入口'}</span><code>{task.entry}</code>{task.module === 'both' && <><span className="contract-label secondary-entry-label"><Icon name="phone" size={15}/>客户端入口</span><code>{task.client_entry || task.entry}</code></>}</div><div><span className="contract-label"><Icon name="radar" size={15}/>终点 / 验收目标</span><p>{task.goal}</p></div><div><span className="contract-label"><Icon name="route" size={15}/>路径进度</span><strong>{done}<span> / {nodes.length} 节点</span></strong><div className="progress-track"><span style={{ width: `${nodes.length ? done / nodes.length * 100 : 0}%` }}/></div></div></div></UIDisclosure>
-    </section>
+    </WorkbenchSection>
   </>
 }
 
