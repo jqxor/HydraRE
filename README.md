@@ -112,14 +112,14 @@ start.bat
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
 ```
 
-脚本会检查 Go / Node.js / C 编译器，按需执行 `npm ci`、`npm run build` 和 `go build`，然后在 `http://127.0.0.1:39190` 启动工作台。关闭终端窗口即停止服务。
+脚本会检查 Go / Node.js / C 编译器，按需执行 `npm ci`、`npm run build` 和 `go build`，然后在 `http://127.0.0.1:39190` 启动后端。桌面界面请运行 `HydraRe.exe`（Electron）；关闭终端窗口即停止服务。
 
 常用参数：
 
 | 用途 | macOS / Linux | Windows |
 | --- | --- | --- |
 | 强制重新构建 | `--rebuild` | `-Rebuild` |
-| 不自动打开浏览器 | `--no-open` | `-NoOpen` |
+| 不额外打开浏览器（兼容参数） | `--no-open` | `-NoOpen` |
 | 换监听地址 | `--addr 127.0.0.1:39195` | `-Addr 127.0.0.1:39195` |
 | 换数据目录 | `--data-dir ./work2` | `-DataDir .\work2` |
 
@@ -130,7 +130,8 @@ macOS / Linux：
 ```sh
 npm --prefix web ci
 python3 scripts/build.py
-./bin/hydrare -open
+./bin/hydrare
+# 另一个终端：安装版 HydraRe.exe，或 desktop 目录 npm start
 ```
 
 Windows PowerShell（先准备好 MinGW-w64 GCC）：
@@ -138,7 +139,8 @@ Windows PowerShell（先准备好 MinGW-w64 GCC）：
 ```powershell
 npm --prefix web ci
 python scripts/build.py
-.\bin\hydrare.exe -open
+.\bin\hydrare.exe
+# 另一个终端：.\desktop\dist\win-unpacked\HydraRe.exe
 ```
 
 `scripts/build.py` 会额外校验仓库自带的 Android 设备助手，需要 Python 3。只跑宿主时，一键脚本已经足够。
@@ -245,7 +247,7 @@ HydraRe 适用于自有系统的内部安全审查、受明确授权的委托测
 右键 → 打开，或在终端执行 `xattr -d com.apple.quarantine start.command`。也可以直接运行 `./scripts/start.sh`。
 
 **端口 39190 被占用**
-换一个地址：`./start.command --addr 127.0.0.1:39195`；Windows 用 `start.bat -Addr 127.0.0.1:39195`。如果占用者就是已启动的 HydraRe，带 `-open` 启动会直接打开现有工作台。
+换一个地址：`./start.command --addr 127.0.0.1:39195`；Windows 用 `start.bat -Addr 127.0.0.1:39195`。桌面界面只通过 Electron 的 `HydraRe.exe` 打开；外部浏览器启动模式已移除。
 
 **`npm ci` 失败**
 先确认 Node.js 版本 ≥ 22.13，再删除 `web/node_modules` 重试。网络受限时可以先配置 npm 镜像。

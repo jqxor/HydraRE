@@ -27,7 +27,7 @@ npm start
 - 日志在 `%APPDATA%\HydraRe\logs\sidecar.log`；
 - 关闭窗口/退出时结束整个 sidecar 进程树。
 
-开发者工具默认只在开发模式打开；打包后可用 `HYDRARE_DESKTOP_DEV=1` 或 `--dev` 临时打开。
+桌面壳不开放浏览器控制台或 DevTools；只保留 Electron 窗口与后端 loopback API。
 
 ## 打包
 

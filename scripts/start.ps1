@@ -196,9 +196,8 @@ if (-not (Test-Path $binary)) {
 $hydrareArgs = @()
 if ($Addr) { $hydrareArgs += @('-addr', $Addr) }
 if ($DataDir) { $hydrareArgs += @('-data-dir', $DataDir) }
-if (-not $NoOpen) { $hydrareArgs += '-open' }
 
-Write-Step '启动 HydraRe...'
-Write-Host '保持此窗口打开；关闭窗口会停止 HydraRe。' -ForegroundColor Yellow
+Write-Step '启动 HydraRe 后端...'
+Write-Host '保持此窗口打开；桌面界面请运行 HydraRe.exe（Electron）。' -ForegroundColor Yellow
 & $binary @hydrareArgs
 exit $LASTEXITCODE

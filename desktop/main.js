@@ -10,7 +10,6 @@ const path = require('node:path')
 const APP_ID = 'com.hydrare.desktop'
 app.setName('HydraRe')
 const isDev = !app.isPackaged
-const devTools = process.argv.includes('--dev') || process.env.HYDRARE_DESKTOP_DEV === '1'
 
 let mainWindow = null
 let tray = null
@@ -190,6 +189,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      devTools: false,
       spellcheck: false,
       webSecurity: true,
     },
@@ -214,7 +214,6 @@ function createWindow() {
       if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
     }
   })
-  if (devTools) mainWindow.webContents.openDevTools({ mode: 'detach' })
   void mainWindow.loadURL(baseURL + '/')
 }
 
@@ -241,6 +240,7 @@ function createMirrorWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      devTools: false,
       spellcheck: false,
       webSecurity: true,
     },
@@ -250,7 +250,6 @@ function createMirrorWindow() {
     submenu: [
       { label: '置顶', type: 'checkbox', checked: false, click: (item) => mirrorWindow?.setAlwaysOnTop(item.checked, 'floating') },
       { role: 'reload', label: '重新加载' },
-      { role: 'toggleDevTools', label: '开发者工具', visible: devTools },
       { type: 'separator' },
       { role: 'close', label: '关闭投屏窗口' },
     ],
@@ -281,7 +280,6 @@ function buildMenu() {
       submenu: [
         { role: 'reload', label: '重新加载' },
         { role: 'forceReload', label: '强制重新加载' },
-        ...(devTools ? [{ role: 'toggleDevTools', label: '开发者工具' }] : []),
         { type: 'separator' },
         { role: 'resetZoom', label: '实际大小' },
         { role: 'zoomIn', label: '放大' },

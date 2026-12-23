@@ -37,7 +37,7 @@ HydraRe 一键启动（macOS / Linux）
 
 选项:
   --rebuild          强制重新构建前端和 Go 程序
-  --no-open          启动后不自动打开浏览器
+  --no-open          兼容参数；脚本不再打开浏览器
   --addr HOST:PORT   监听地址，默认 127.0.0.1:39190
   --data-dir DIR     数据目录，默认仓库下的 work/
   -h, --help         显示帮助
@@ -175,10 +175,7 @@ fi
 if [ -n "$DATA_DIR" ]; then
   set -- "$@" -data-dir "$DATA_DIR"
 fi
-if [ "$OPEN" = 1 ]; then
-  set -- "$@" -open
-fi
 
-say '启动 HydraRe…'
-warn '保持此终端窗口打开；关闭窗口会停止 HydraRe。'
+say '启动 HydraRe 后端…'
+warn '保持此终端窗口打开；桌面界面请运行 HydraRe.exe（Electron）。'
 exec ./bin/hydrare "$@"

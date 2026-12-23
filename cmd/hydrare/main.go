@@ -61,7 +61,6 @@ func run() error {
 	webDir := flag.String("web-dir", env("HYDRARE_WEB_DIR", ""), "SPA directory; default: application web/dist")
 	adbBinary := flag.String("adb-bin", env("HYDRARE_ADB_BIN", ""), "ADB executable, discovered from PATH/SDK by default")
 	emulatorBinary := flag.String("emulator-bin", env("HYDRARE_EMULATOR_BIN", ""), "Android emulator executable, discovered from PATH/SDK by default")
-	openBrowser := flag.Bool("open", false, "open the local workbench in the default browser")
 	desktopToken := flag.String("desktop-token", env("HYDRARE_DESKTOP_TOKEN", ""), "desktop shell API token; protects /api when embedded in Electron")
 	desktopMode := flag.Bool("desktop", false, "desktop shell mode; disables the browser updater")
 	sdkRoot := flag.String("android-sdk-root", env("HYDRARE_ANDROID_SDK_ROOT", ""), "Android SDK root for emulator installation and management")
@@ -82,9 +81,6 @@ func run() error {
 	*dataDir, *webDir = paths.Data, paths.Web
 	listener, e := net.Listen("tcp", *addr)
 	if e != nil {
-		if *openBrowser && existingWorkbench(*addr, *dataDir) {
-			return openWorkbench(*addr)
-		}
 		return fmt.Errorf("无法监听本地地址 %s（端口可能已占用）：%w", *addr, e)
 	}
 	defer listener.Close()
@@ -140,11 +136,6 @@ func run() error {
 	serverDone := make(chan error, 1)
 	go func() { serverDone <- server.Serve(listener) }()
 	log.Printf("HydraRe listening on http://%s · task_mode=simulation|native · 按任务选择执行方式", *addr)
-	if *openBrowser {
-		if e = openWorkbench(*addr); e != nil {
-			log.Printf("无法自动打开浏览器，请手工访问 http://%s：%v", *addr, e)
-		}
-	}
 	select {
 	case <-ctx.Done():
 	case e = <-serverDone:
@@ -166,9 +157,6 @@ func run() error {
 func relaunchArgs(args []string) []string {
 	out := make([]string, 0, len(args))
 	for _, arg := range args {
-		if arg == "-open" || arg == "--open" || arg == "-open=true" || arg == "--open=true" {
-			continue
-		}
 		out = append(out, arg)
 	}
 	return out
