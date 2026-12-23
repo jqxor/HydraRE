@@ -38,6 +38,13 @@ test('health is public but RPC requires the token', async (t) => {
   assert.deepEqual(info.body.result.capabilities, ['env', 'shell', 'adb', 'ui', 'agent'])
 })
 
+test('agent.prompt is explicit when no phone command is configured', async (t) => {
+  const { base } = await bridge(t)
+  const result = await rpc(base, 'agent.prompt', { prompt: 'test task' })
+  assert.equal(result.body.error.code, -32601)
+  assert.match(result.body.error.message, /agentCommand/)
+})
+
 test('environment scan reports bounded device facts', async (t) => {
   const { base } = await bridge(t)
   const result = await rpc(base, 'env', {})
