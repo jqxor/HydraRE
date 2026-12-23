@@ -5,8 +5,11 @@ FROM ${REKILLER_IMAGE}
 
 USER root
 RUN apt-get update -o Acquire::Retries=5 \
- && apt-get install -y -o Acquire::Retries=5 --no-install-recommends adb tcpdump \
+ && apt-get install -y -o Acquire::Retries=5 --no-install-recommends \
+      adb tcpdump file binutils yara \
  && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir -i https://mirrors.aliyun.com/pypi/simple/ \
+      lief yara-python pefile capstone
 RUN mkdir -p /work /tool-cache/home /tool-cache/pip /tool-cache/npm /tool-cache/cargo
 ENV HOME=/tool-cache/home \
     XDG_CACHE_HOME=/tool-cache \

@@ -13,6 +13,31 @@
 
 一个任务可以包含一个“材料包”（Bundle），材料包内允许多个文件、目录和嵌套归档。分析结果按文件组织，同时保留跨文件关系。
 
+## 1.1 项目自动分类与设备解耦
+
+当前项目/任务链路默认认为输入是 Android APK，`Project` 和原生任务都要求设备。多文件分析需要改成：
+
+```text
+Project.kind: android | binary | mixed | auto
+Task.analysis_kind: static | dynamic | android
+```
+
+规则：
+
+- 项目不再强制绑定设备；设备只在 `dynamic` / `android` 任务中必填
+- 首次上传文件后自动识别类型：
+  - 全部 APK/AAB → `android`
+  - PE/ELF/Mach-O/文档/压缩包 → `binary`
+  - 混合 → `mixed`
+- 创建项目时可选择「自动识别」，也可以先上传文件再回填类型
+- 任务创建页按 `analysis_kind` 显示/隐藏设备选择：
+  - `static`：不显示设备，只选分析 profile
+  - `dynamic`：显示设备
+  - `android`：显示设备与安装/登录选项
+- 旧项目/旧任务保持 `android + dynamic` 语义，不迁移设备绑定
+
+这意味着不能只改前端校验；`POST /api/projects`、`CreateTaskWithOptions`、`Task` 状态机和 runtime 都需要允许“无设备静态任务”。
+
 ## 2. 核心模型
 
 ```text
@@ -162,7 +187,7 @@ pids/memory/CPU 限制
 工具来源：
 
 - 复用 rekiller 镜像中的 jadx、Frida、nmap、nuclei、ffuf
-- 新增 PE/ELF 分析工具：`file`、`readelf`、`objdump`、`capa`、`yara`、`floss`、`lief`、`radare2`
+- 新增 PE/ELF 分析工具：`file`、`readelf`、`objdump`、`binutils`、`yara`、`capa`、`floss`、`lief`、`pefile`、`capstone`；当前可用的已加入 toolbox，radare2 在 Debian bookworm 源中不可用，后续从源码构建
 - 新增反编译：Ghidra headless、IDA headless（按授权）
 - 动态：qemu-user、qemu-system、wine（仅显式启用）
 
