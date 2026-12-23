@@ -26,6 +26,7 @@ const paths: Record<string, string> = {
   lock: 'M5 10h14v11H5z M8 10V6a4 4 0 0 1 8 0v4 M12 14v3',
   chat: 'M4 3h16v14H9l-5 4z M8 8h8 M8 12h5', send: 'M22 2L9 15 M22 2l-6 20-7-7-7-7z',
   activity: 'M2 12h5l3-9 4 18 3-9h5', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M3 12h18 M12 3a18 18 0 0 1 0 18 18 18 0 0 1 0-18',
+  power: 'M12 3v9 M6.3 6.3a8 8 0 1 0 11.4 0', volume: 'M4 9v6h4l5 4V5L8 9z M16 9a4 4 0 0 1 0 6', rotate: 'M20 11a8 8 0 0 0-14-5L4 8 M4 3v5h5 M4 13a8 8 0 0 0 14 5l2-2 M20 21v-5h-5', keyboard: 'M3 6h18v12H3z M7 10h.01 M11 10h.01 M15 10h.01 M19 10h.01 M7 14h10', screenshot: 'M4 7h4l2-2h4l2 2h4v12H4z M12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6', home: 'M3 11l9-8 9 8 M5 10v10h14V10 M9 20v-6h6v6', layers: 'M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5',
 }
 export function Icon({ name, size = 20, className = '', style }: { name: string; size?: number; className?: string; style?: CSSProperties }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className} style={style}><path d={paths[name] || paths.box}/></svg>

@@ -3,6 +3,7 @@ package device
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -53,7 +54,7 @@ func (m *Manager) Input(parent context.Context, serial, action string, x, y, x2,
 	}
 	action = strings.ToLower(strings.TrimSpace(action))
 	switch action {
-	case "tap", "long_press", "swipe", "back", "home", "app_switch", "enter", "text":
+	case "tap", "long_press", "swipe", "back", "home", "app_switch", "enter", "text", "power", "volume_up", "volume_down", "rotate":
 	default:
 		return failure(400, "不支持的投屏操作")
 	}
@@ -83,6 +84,22 @@ func (m *Manager) Input(parent context.Context, serial, action string, x, y, x2,
 		return err
 	}
 	var args []string
+	if action == "rotate" {
+		current := 0
+		if value, err := m.adb(ctx, binary, serial, "shell", "settings", "get", "system", "user_rotation"); err == nil {
+			if parsed, parseErr := strconv.Atoi(strings.TrimSpace(string(value))); parseErr == nil && parsed >= 0 && parsed <= 3 {
+				current = parsed
+			}
+		}
+		next := (current + 1) % 4
+		if _, err = m.adb(ctx, binary, serial, "shell", "settings", "put", "system", "accelerometer_rotation", "0"); err != nil {
+			return commandFailure("关闭自动旋转", nil, err)
+		}
+		if _, err = m.adb(ctx, binary, serial, "shell", "settings", "put", "system", "user_rotation", fmt.Sprint(next)); err != nil {
+			return commandFailure("旋转设备屏幕", nil, err)
+		}
+		return nil
+	}
 	switch action {
 	case "tap":
 		args = []string{"shell", "input", "tap", fmt.Sprint(x), fmt.Sprint(y)}
@@ -98,6 +115,12 @@ func (m *Manager) Input(parent context.Context, serial, action string, x, y, x2,
 		args = []string{"shell", "input", "keyevent", "KEYCODE_APP_SWITCH"}
 	case "enter":
 		args = []string{"shell", "input", "keyevent", "KEYCODE_ENTER"}
+	case "power":
+		args = []string{"shell", "input", "keyevent", "KEYCODE_POWER"}
+	case "volume_up":
+		args = []string{"shell", "input", "keyevent", "KEYCODE_VOLUME_UP"}
+	case "volume_down":
+		args = []string{"shell", "input", "keyevent", "KEYCODE_VOLUME_DOWN"}
 	case "text":
 		args = []string{"shell", "input", "text", strings.ReplaceAll(text, " ", "%s")}
 	}
