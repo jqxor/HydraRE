@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { api } from './api'
 import './tool-directory.css'
 import { Icon } from './Icon'
@@ -9,9 +9,6 @@ import { beijingTime } from './time'
 
 const groups = [['agents', 'Agent 角色', 'route'], ['skills', 'Skill 技能', 'book'], ['mcp', 'MCP 工具', 'link']] as const
 function stateLabel(item: DefaultsStatus['items'][number]) { return !item.installed ? '未安装' : !item.enabled ? '已停用' : item.customized ? '已自定义' : '已安装' }
-
-type AddPathResponse = { target: string; added?: string[]; already_present?: string[]; message?: string }
-type ToolPathsResponse = { settings: { directories: string[] }; status?: DefaultsStatus }
 
 export default function RuntimeDefaults({
   status,
@@ -29,130 +26,36 @@ export default function RuntimeDefaults({
   progress?: DefaultsProgress[]
 }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ agents: false, skills: false, mcp: false })
-  const [directoryBusy, setDirectoryBusy] = useState(false)
-  const [pathWriteBusy, setPathWriteBusy] = useState(false)
-  const [directoryError, setDirectoryError] = useState('')
-  const [directoryNotice, setDirectoryNotice] = useState('')
-  const [newPath, setNewPath] = useState('')
-  const [pathsBusy, setPathsBusy] = useState(false)
-  const [pathsError, setPathsError] = useState('')
-  const [pathsNotice, setPathsNotice] = useState('')
+  const [toolboxNotice, setToolboxNotice] = useState('')
 
-  const customPaths = status?.custom_tool_paths || []
-  const showCustomPaths = status?.tools_directory !== undefined || status?.custom_tool_paths !== undefined
-
-  async function openTools() {
-    setDirectoryBusy(true); setDirectoryError(''); setDirectoryNotice('')
+  async function copyToolboxCommand() {
     try {
-      await api('/api/runtime/tools-directory/open', {})
-      setDirectoryNotice('已打开工具目录')
-    } catch (e) {
-      setDirectoryError((e as Error).message)
-    } finally {
-      setDirectoryBusy(false)
-    }
-  }
-
-  async function copyTools() {
-    if (!status?.tools_directory) return
-    setDirectoryError('')
-    try {
-      await navigator.clipboard.writeText(status.tools_directory)
-      setDirectoryNotice('路径已复制')
+      await navigator.clipboard.writeText('docker compose -f docker/toolbox/compose.yml run --rm toolbox "jadx --version"')
+      setToolboxNotice('Docker 启动命令已复制')
     } catch {
-      setDirectoryError('未能复制，请选择目录路径后复制。')
+      setToolboxNotice('未能复制，请手动选择命令。')
     }
-  }
-
-  async function addToSystemPath() {
-    setPathWriteBusy(true); setDirectoryError(''); setDirectoryNotice('')
-    try {
-      const res = await api<AddPathResponse>('/api/runtime/tools-directory/add-to-path', {})
-      setDirectoryNotice(res.message || `已写入 ${res.target}`)
-    } catch (e) {
-      setDirectoryError((e as Error).message)
-    } finally {
-      setPathWriteBusy(false)
-    }
-  }
-
-  async function saveCustomPaths(nextDirs: string[], successMessage: string) {
-    setPathsBusy(true); setPathsError(''); setPathsNotice('')
-    try {
-      const res = await api<ToolPathsResponse>('/api/runtime/tool-paths', { directories: nextDirs }, 'PUT')
-      if (res.status) onStatusChange?.(res.status)
-      setPathsNotice(successMessage)
-      return true
-    } catch (e) {
-      setPathsError((e as Error).message)
-      return false
-    } finally {
-      setPathsBusy(false)
-    }
-  }
-
-  async function addCustomPath(event: FormEvent) {
-    event.preventDefault()
-    const trimmed = newPath.trim()
-    if (!trimmed) return
-    const ok = await saveCustomPaths([...customPaths, trimmed], '已保存目录并自动重新检测工具链。')
-    if (ok) setNewPath('')
-  }
-
-  async function removeCustomPath(dir: string) {
-    await saveCustomPaths(customPaths.filter(item => item !== dir), '已移除目录并刷新工具链状态。')
   }
 
   const items = status?.items || [], installed = items.filter(i => i.installed).length
   const current = progress.at(-1), checked = [...progress].reverse().find(item => item.missing !== undefined)
   const missing = checked?.missing || items.filter(item => !item.installed)
-  const missingTools = current?.missing_tools || checked?.missing_tools || status?.toolchain?.tools?.filter(tool => !tool.available) || []
-  const toolStates: Record<string, string> = {}
-  for (const row of progress) if (row.tool_id && row.tool_state) toolStates[row.tool_id] = row.tool_state
 
-  return <IntegrationPanel title="内置默认项" subtitle={status?.items ? `版本 v${status.version} · ${installed}/${items.length} 已安装` : '启动时自动安装，不覆盖已有修改'} action={<Button icon="refresh" disabled={busy} onClick={onDetect}>{busy ? '检测安装中…' : '一键检测并安装'}</Button>}>
-    {status?.tools_directory && <section className="runtime-tools-directory" aria-label="工具安装目录">
+  return <IntegrationPanel title="内置默认项" subtitle={status?.items ? `版本 v${status.version} · ${installed}/${items.length} 已安装` : '启动时自动安装，不覆盖已有修改'} action={<Button icon="refresh" disabled={busy} onClick={onDetect}>{busy ? '检测中…' : '检测内置项'}</Button>}>
+    <section className="runtime-tools-directory runtime-toolbox" aria-label="Docker 工具环境">
       <div className="runtime-tools-directory-info">
-        <span><Icon name="folder" size={16} /><strong>工具安装目录</strong></span>
-        <code>{status.tools_directory}</code>
-        <p>由当前 HydraRe 数据目录决定；一键安装的工具会自动加入 HydraRe 运行 PATH。如需在外部终端直接使用，可点击右侧「加入系统 PATH」。</p>
-        {!status.tools_directory_available && <p>{status.tools_directory_error || '首次安装工具后自动创建。'}</p>}
+        <span><Icon name="box" size={16} /><strong>Docker 工具环境</strong></span>
+        <code>hydrare-toolbox:local</code>
+        <p>安全工具统一在 Docker 容器中运行，不安装到 HydraRe 数据目录，也不写入系统 PATH。工具缓存保存在 <code>hydrare-tool-cache</code> volume。</p>
+        <p>启动示例 <code>docker/toolbox/run.ps1 "jadx --version"</code>；容器内包含 jadx、Frida、nmap、nuclei、ffuf、ADB 与 tcpdump。</p>
       </div>
       <div className="runtime-tools-directory-actions">
-        <Button icon="copy" onClick={() => void copyTools()}>复制路径</Button>
-        <Button icon="folder" disabled={directoryBusy || !status.tools_directory_available} onClick={() => void openTools()}>{directoryBusy ? '打开中…' : '打开目录'}</Button>
-        <Button icon="plus" disabled={pathWriteBusy || busy} onClick={() => void addToSystemPath()}>{pathWriteBusy ? '写入中…' : '加入系统 PATH'}</Button>
+        <Button icon="copy" onClick={() => void copyToolboxCommand()}>复制启动命令</Button>
       </div>
-      {directoryError && <p className="field-error" role="alert">{directoryError}</p>}
-      {directoryNotice && <p className="runtime-tools-directory-notice" role="status">{directoryNotice}</p>}
-    </section>}
-    {showCustomPaths && <section className="runtime-custom-paths" aria-label="自定义工具搜索目录">
-      <div className="runtime-custom-paths-head">
-        <span><Icon name="search" size={15} /><strong>本机已有工具目录（自动扫描并加入运行 PATH）</strong></span>
-        <p>填写已有工具的根目录（如 <code>/opt/tools</code> 或 <code>D:\Tools</code>），HydraRe 会自动向下扫描子目录中的 jadx、apktool、Android SDK、JDK 等并自动加入运行 PATH，无需手动改系统环境变量。</p>
-      </div>
-      <form className="runtime-custom-paths-form" onSubmit={e => void addCustomPath(e)}>
-        <input
-          type="text"
-          aria-label="新增工具搜索目录"
-          placeholder="输入本地工具目录绝对路径，例如 /opt/tools 或 D:\Tools"
-          value={newPath}
-          disabled={pathsBusy || busy}
-          onChange={e => setNewPath(e.target.value)}
-        />
-        <Button type="submit" icon="plus" disabled={pathsBusy || busy || !newPath.trim()}>{pathsBusy ? '检测中…' : '添加并重新检测'}</Button>
-      </form>
-      {customPaths.length > 0 && <ul className="runtime-custom-paths-list" aria-label="已添加的工具目录">
-        {customPaths.map(dir => <li key={dir} className="runtime-custom-path-chip">
-          <code>{dir}</code>
-          <button type="button" className="runtime-custom-path-remove" aria-label={`移除目录 ${dir}`} disabled={pathsBusy || busy} onClick={() => void removeCustomPath(dir)}>移除</button>
-        </li>)}
-      </ul>}
-      {pathsError && <p className="field-error" role="alert">{pathsError}</p>}
-      {pathsNotice && <p className="runtime-tools-directory-notice" role="status">{pathsNotice}</p>}
-    </section>}
+      {toolboxNotice && <p className="runtime-tools-directory-notice" role="status">{toolboxNotice}</p>}
+    </section>
     {current && <section className="defaults-progress" aria-label="默认项检测安装过程"><p role="status" aria-live="polite"><strong>{current.message}</strong></p>{current.total > 0 && <><progress aria-label="默认项处理进度" max={current.total} value={current.completed} /><span>{current.completed} / {current.total}{current.phase === 'installing' ? ' 项已核对，等待事务提交' : ''}</span></>}<details className="ui-log-disclosure" open={busy || current.phase === 'failed'}><summary>检测过程<Icon name="chevron" size={13} /></summary><ol>{progress.slice(-8).map((item, index) => <li key={`${item.key || item.phase}-${index}`}><span>{item.at ? beijingTime(item.at, 'time') : ''}</span> {item.message}</li>)}</ol></details></section>}
-    {(missing.length > 0 || missingTools.length > 0) && <section className="defaults-missing" aria-label="缺失项清单"><h3>缺失项清单</h3>{missing.length > 0 && <><p>本次发现 {missing.length} 个内置缺项：</p><ul>{missing.map(item => <li key={`${item.kind}/${item.id}`}><strong>{item.name}</strong> <code>{item.id}</code> · {items.some(saved => saved.id === item.id && saved.kind === item.kind && saved.installed) ? '已补齐' : '待补齐'}</li>)}</ul></>}{missingTools.length > 0 && <><p>宿主工具缺项（按任务需要配置）：</p><ul>{missingTools.map(tool => { const state = toolStates[tool.id]; const label = state === 'installed' ? '已安装' : state === 'installing' ? '安装中…' : state === 'failed' ? '安装失败' : state === 'skipped' ? '已跳过' : ''; return <li key={tool.id}><strong>{tool.name}</strong> · {label ? <span className={state === 'installed' ? 'live-tag' : 'type-tag'}>{label}</span> : tool.id === 'emulator' ? <>Android SDK 平台工具与模拟器尚未安装，将由一键安装自动补齐</> : <>未检测到可执行程序，可点击「一键检测并安装」自动补齐，或在上方添加本机已有工具目录自动扫描{tool.id === 'java' ? '（并配置有效 JDK / JAVA_HOME）' : ''}</>}{tool.diagnostic && <details className="ui-log-disclosure"><summary>查看失败原因</summary><pre>{tool.diagnostic}</pre></details>}</li> })}</ul><small>此按钮会自动补齐内置角色与 Skills，并下载安装 Frida（含独立 Python 环境）、jadx、apktool、sqlmap、nuclei 及 Android build-tools / apkanalyzer / ADB / Emulator；无法自动安装的项会保留原因。</small></>}</section>}
+    {missing.length > 0 && <section className="defaults-missing" aria-label="缺失项清单"><h3>缺失项清单</h3><p>本次发现 {missing.length} 个内置缺项：</p><ul>{missing.map(item => <li key={`${item.kind}/${item.id}`}><strong>{item.name}</strong> <code>{item.id}</code> · {items.some(saved => saved.id === item.id && saved.kind === item.kind && saved.installed) ? '已补齐' : '待补齐'}</li>)}</ul></section>}
     <div className="runtime-capability-stats">{[{ label: '总览 Agent', value: items.filter(i => i.kind === 'agents' && i.role === 'orchestrator').length, icon: 'route' }, { label: '专家 Agent', value: items.filter(i => i.kind === 'agents' && i.role !== 'orchestrator').length, icon: 'shield' }, { label: 'Skill 技能', value: items.filter(i => i.kind === 'skills').length, icon: 'book' }, { label: 'MCP 工具', value: items.filter(i => i.kind === 'mcp').length, icon: 'link' }].map(s => <div key={s.label}><Icon name={s.icon} size={17} /><span>{s.label}</span><strong>{s.value}</strong></div>)}</div>
     <div className="runtime-environment-summary"><span className={`square-icon ${status?.jadx_cli_ready ? 'teal' : 'amber'}`}><Icon name="code" size={20} /></span><div><strong>{status?.jadx_cli_ready ? 'JADX CLI 已就绪' : 'JADX CLI 待配置'}</strong><p>直接反编译到任务目录，再由 AI 检索源码与调用。</p></div><span className={status?.jadx_cli_ready ? 'live-tag' : 'type-tag'}>{status?.jadx_cli_ready ? '可用' : '待配置'}</span></div>
 

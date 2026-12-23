@@ -61,7 +61,7 @@ describe('runtime configuration and capture controls',()=>{
   fireEvent.click(await screen.findByRole('button',{name:/移动端逆向/}))
   expect(screen.getByText('内置 v2')).toBeInTheDocument()
   expect(screen.queryByRole('group',{name:'可选 MCP（缺失或停用时跳过）'})).not.toBeInTheDocument();expect(screen.getByText('AI 自主选择能力')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button',{name:'一键检测并安装'}))
+  fireEvent.click(screen.getByRole('button',{name:'检测内置项'}))
   await waitFor(()=>expect(fetcher.mock.calls.some(([p,init])=>p==='/api/runtime/defaults/detect'&&init?.method==='POST')).toBe(true))
   expect(await screen.findByText('检测完成，已自动安装 1 个缺失默认项。')).toBeInTheDocument()
  })

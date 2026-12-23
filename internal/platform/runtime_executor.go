@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -101,7 +102,7 @@ func NewRuntimeIntegration(s *Store, _ ...string) *RuntimeIntegration {
 	// Re-detect after the managed root and saved custom directories are known
 	// so tools installed earlier or in user folders are visible on startup.
 	tc := DetectToolchain()
-	return &RuntimeIntegration{store: s, run: agent.Run, recorderRun: agent.Run, reporterRun: agent.Run, unpackRun: agent.Run, captureDoctorRun: agent.Run, detectToolchain: DetectToolchain, toolchain: tc, hostTools: true, intelSessions: map[[sha256.Size]byte]*intelSession{}}
+	return &RuntimeIntegration{store: s, run: agent.Run, recorderRun: agent.Run, reporterRun: agent.Run, unpackRun: agent.Run, captureDoctorRun: agent.Run, detectToolchain: DetectToolchain, toolchain: tc, hostTools: os.Getenv("HYDRARE_HOST_TOOLS") == "1", intelSessions: map[[sha256.Size]byte]*intelSession{}}
 }
 
 func (rt *RuntimeIntegration) Toolchain() Toolchain {
