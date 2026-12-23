@@ -35,6 +35,10 @@
       {
         "from": "../web/dist",
         "to": "web"
+      },
+      {
+        "from": "../docker/toolbox",
+        "to": "docker/toolbox"
       }
     ],
     "directories": {

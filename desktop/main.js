@@ -111,7 +111,7 @@ async function startSidecar() {
     cwd: appRoot(),
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, HYDRARE_DESKTOP: '1', HYDRARE_HOST_TOOLS: '0' },
+    env: { ...process.env, HYDRARE_DESKTOP: '1', HYDRARE_HOST_TOOLS: '0', HYDRARE_DOCKER_TOOLBOX: '1', HYDRARE_TOOLBOX_COMPOSE: path.join(appRoot(), 'docker', 'toolbox', 'compose.yml') },
   })
   sidecar.stdout.on('data', (chunk) => writeLog(chunk.toString('utf8')))
   sidecar.stderr.on('data', (chunk) => writeLog(chunk.toString('utf8')))

@@ -1,12 +1,14 @@
 package execution
 
 import (
-	"hydrare/internal/host"
 	"context"
 	"fmt"
+	"hydrare/internal/host"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -40,6 +42,43 @@ func (b *bounded) Write(v []byte) (int, error) {
 	}
 	return len(v), nil
 }
+func toolboxCompose(root string) string {
+	if value := strings.TrimSpace(os.Getenv("HYDRARE_TOOLBOX_COMPOSE")); value != "" {
+		return value
+	}
+	candidates := []string{
+		filepath.Join(root, "docker", "toolbox", "compose.yml"),
+		filepath.Join(filepath.Dir(root), "docker", "toolbox", "compose.yml"),
+	}
+	for _, candidate := range candidates {
+		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+			return candidate
+		}
+	}
+	return ""
+}
+
+func dockerShellCommand(ctx context.Context, root, command string, env []string) (*exec.Cmd, func(), error) {
+	compose := toolboxCompose(root)
+	if compose == "" {
+		return nil, nil, fmt.Errorf("Docker 工具环境未安装：找不到 docker/toolbox/compose.yml")
+	}
+	composeBin, err := exec.LookPath("docker-compose")
+	prefix := []string{}
+	if err != nil {
+		composeBin, err = exec.LookPath("docker")
+		if err != nil {
+			return nil, nil, fmt.Errorf("Docker 工具环境不可用：%w", err)
+		}
+		prefix = []string{"compose"}
+	}
+	args := append(prefix, "-f", compose, "run", "--rm", "-T", "toolbox", command)
+	cmd := exec.CommandContext(ctx, composeBin, args...)
+	cmd.Dir = root
+	cmd.Env = append(host.SystemEnvironment(env), "HYDRARE_WORKSPACE="+root)
+	return cmd, func() {}, nil
+}
+
 func Shell(ctx context.Context, root, command string, env []string, id string) (string, int, error) {
 	if err := os.MkdirAll(filepath.Join(root, "artifacts", "commands"), 0700); err != nil {
 		return "", -1, err
@@ -55,7 +94,13 @@ func Shell(ctx context.Context, root, command string, env []string, id string) (
 	}
 	defer f.Close()
 	w := &bounded{file: f}
-	cmd, closeShell, err := shellCommand(ctx, command)
+	var cmd *exec.Cmd
+	closeShell := func() {}
+	if os.Getenv("HYDRARE_DOCKER_TOOLBOX") == "1" {
+		cmd, closeShell, err = dockerShellCommand(ctx, root, command, env)
+	} else {
+		cmd, closeShell, err = shellCommand(ctx, command)
+	}
 	if err != nil {
 		return "", -1, err
 	}
