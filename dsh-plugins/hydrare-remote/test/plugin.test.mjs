@@ -35,7 +35,7 @@ test('health is public but RPC requires the token', async (t) => {
   const info = await rpc(base, 'node.info', {})
   assert.equal(info.status, 200)
   assert.equal(info.body.result.name, 'dsh-hydrare-remote')
-  assert.deepEqual(info.body.result.capabilities, ['env', 'shell', 'adb', 'ui', 'agent'])
+  assert.deepEqual(info.body.result.capabilities, ['env', 'shell', 'adb', 'ui', 'agent', 'p2p'])
 })
 
 test('agent.prompt is explicit when no phone command is configured', async (t) => {

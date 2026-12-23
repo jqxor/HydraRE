@@ -11,6 +11,7 @@
   },
   "files": [
     "index.js",
+    "p2p.mjs",
     "client.mjs",
     "cordis.patch.yml",
     "README.md"
@@ -23,6 +24,9 @@
   "engines": {
     "dsh": ">=0.2.0",
     "node": ">=22"
+  },
+  "dependencies": {
+    "werift": "^0.29.4"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.0.4 || ~4.1.0"

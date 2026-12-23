@@ -47,3 +47,6 @@ __pycache__/
 /scripts/build_android_fixture.py
 
 /release/
+
+# DSH plugin dependencies
+dsh-plugins/*/node_modules/

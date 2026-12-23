@@ -4,14 +4,16 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { homedir } from 'node:os'
 import { spawn } from 'node:child_process'
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { P2PSession } from './p2p.mjs'
 
 export const name = 'dsh-hydrare-remote'
-export const version = '0.2.0'
+export const version = '0.2.1'
 
 const MAX_BODY = 1 << 20
 const MAX_OUTPUT = 1 << 20
 const DENIED_ADB = new Set(['root', 'remount', 'reboot', 'recovery', 'sideload'])
-const CAPABILITIES = ['env', 'shell', 'adb', 'ui', 'agent']
+const CAPABILITIES = ['env', 'shell', 'adb', 'ui', 'agent', 'p2p']
+let p2pSession = null
 
 function dshHome() {
   return process.env.DSH_HOME || path.join(homedir(), '.dsh')
@@ -48,6 +50,8 @@ function loadConfig(config = {}) {
     device: String(config.device || process.env.HYDRARE_REMOTE_DEVICE || saved.device || '').trim(),
     secret: String(config.secret || process.env.HYDRARE_REMOTE_SECRET || saved.secret || '').trim(),
     agentCommand: String(config.agentCommand || process.env.HYDRARE_AGENT_COMMAND || saved.agentCommand || '').trim(),
+    p2pKey: String(config.p2pKey || config.p2p_key || process.env.HYDRARE_P2P_KEY || '').trim(),
+    stun: config.stun || process.env.HYDRARE_P2P_STUN || '',
   }
 }
 
@@ -231,9 +235,26 @@ async function adb(t, params) {
   return { ...result, command: 'adb ' + args.join(' ') }
 }
 
+async function acceptP2P(t, params) {
+  const sdp = String(params?.sdp || '')
+  if (!sdp) throw Object.assign(new Error('P2P offer 缺少 SDP'), { status: 400 })
+  p2pSession?.close()
+  p2pSession = new P2PSession({
+    initiator: false,
+    psk: t.p2pKey || t.secret || t.token,
+    stun: t.stun || undefined,
+    dispatch: (method, payload) => dispatch(t, method, payload),
+  })
+  const answer = await p2pSession.acceptOffer({ type: 'offer', sdp })
+  p2pSession.waitUntilReady(30_000).catch(() => {})
+  return answer
+}
+
 async function dispatch(t, method, params) {
   const p = params && typeof params === 'object' ? params : {}
   switch (method) {
+    case 'p2p.offer':
+      return acceptP2P(t, p)
     case 'node.info':
       return {
         name,

@@ -39,10 +39,44 @@ PC 插件配置：
 
 PC 不需要 `adb forward`，也不需要知道手机地址。
 
+## P2P（WebRTC）
+
+默认优先尝试 P2P。信令仍走当前直连/relay，但音视频/数据主体通过 WebRTC DataChannel 直连：
+
+```text
+PC ── 信令（token/relay）── 手机
+PC ── DTLS + AES-GCM ───── 手机
+```
+
+- WebRTC 自带 DTLS，应用层再加 X25519 + HKDF + AES-256-GCM
+- 握手用 token/secret 做 HMAC，防止信令被篡改后中间人
+- 每个方向独立密钥、严格递增序号，拒绝重放/乱序
+- 默认 STUN：`stun:stun.l.google.com:19302`；可用 `stun` 配置替换
+- NAT 打洞失败时自动回退到 relay/直连 RPC
+- `hydrare_phone_p2p` 可显式建立/检查 P2P
+
+配置：
+
+```yaml
+config:
+  p2p: true
+  stun: stun:stun.l.google.com:19302
+  # 可选；默认用 token/secret 作为 PSK
+  p2pKey: 64位十六进制
+```
+
+如果不想让应用层 P2P 先尝试：
+
+```yaml
+config:
+  p2p: false
+```
+
 ## 工具
 
 | 工具 | 作用 |
 |---|---|
+| `hydrare_phone_p2p` | 建立 WebRTC P2P 加密通道 |
 | `hydrare_phone_status` | 手机 DSH 插件版本、机型、SDK、ABI、shell/adb 路径 |
 | `hydrare_phone_adb` | 在手机侧执行 `adb` 参数，例如 `["shell","pm","list","packages"]` |
 | `hydrare_phone_shell` | 在手机 shell 中执行命令 |

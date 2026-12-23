@@ -30,13 +30,14 @@ function install(config = {}) {
     tools: { register(definition) { tools.push(definition); return () => {} } },
     effect(callback) { callback() },
   }
-  apply(ctx, {baseUrl, token: 'test-token', ...config})
+  apply(ctx, {baseUrl, token: 'test-token', p2p: false, ...config})
   return tools
 }
 
 test('registers remote phone tools', () => {
   const tools = install()
   assert.deepEqual(tools.map(tool => tool.name), [
+    'hydrare_phone_p2p',
     'hydrare_phone_status',
     'hydrare_phone_adb',
     'hydrare_phone_shell',

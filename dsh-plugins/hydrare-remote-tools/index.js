@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
+import { P2PSession } from './p2p.mjs'
 
 export const inject = ['tools']
 
@@ -13,6 +14,9 @@ function normalizeOptions(config = {}) {
     relay: String(config.relay || process.env.HYDRARE_RELAY_URL || '').trim(),
     device: String(config.device || process.env.HYDRARE_REMOTE_DEVICE || '').trim(),
     secret: String(config.secret || process.env.HYDRARE_REMOTE_SECRET || '').trim(),
+    p2pKey: String(config.p2pKey || config.p2p_key || process.env.HYDRARE_P2P_KEY || '').trim(),
+    stun: config.stun || process.env.HYDRARE_P2P_STUN || '',
+    p2p: config.p2p !== false,
   }
 }
 
@@ -129,6 +133,24 @@ function rpc(options, method, params, timeoutMs = DEFAULT_TIMEOUT) {
   return directRPC(options, method, params, timeoutMs)
 }
 
+async function connectP2P(options, rpcCall) {
+  const session = new P2PSession({
+    initiator: true,
+    psk: options.p2pKey || options.secret || options.token,
+    stun: options.stun || undefined,
+  })
+  try {
+    const offer = await session.createOffer()
+    const answer = await rpcCall(options, 'p2p.offer', { type: offer.type, sdp: offer.sdp }, 30_000)
+    await session.setAnswer(answer)
+    await session.waitUntilReady(25_000)
+    return session
+  } catch (error) {
+    session.close(error)
+    throw error
+  }
+}
+
 function boundedTimeout(value) {
   return Math.min(Math.max(Number(value) || DEFAULT_TIMEOUT, 1000), 300_000)
 }
@@ -148,18 +170,51 @@ function tool(def, options) {
 export function apply(ctx, config = {}) {
   const options = normalizeOptions(config)
   const disposers = []
+  let p2pSession = null
+  let p2pDisabled = false
+  const remoteCall = async (method, params, timeout = DEFAULT_TIMEOUT) => {
+    if (options.p2p && !p2pDisabled) {
+      try {
+        if (!p2pSession?.ready) p2pSession = await connectP2P(options, rpc)
+        return await p2pSession.rpc(method, params, timeout)
+      } catch {
+        p2pDisabled = true
+        p2pSession?.close()
+        p2pSession = null
+      }
+    }
+    return rpc(options, method, params, timeout)
+  }
   const register = definition => {
     if (!ctx?.tools || typeof ctx.tools.register !== 'function') return
     disposers.push(ctx.tools.register(tool(definition, options)))
   }
 
   register({
+    name: 'hydrare_phone_p2p',
+    description: '建立 PC 与手机的 WebRTC P2P 加密数据通道；成功后续工具优先走 P2P，失败回退 relay/直连。',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    timeoutMs: 60_000,
+    async execute() {
+      if (p2pSession?.ready) return { ok: true, via: 'webrtc', state: 'connected' }
+      try {
+        p2pSession = await connectP2P(options, rpc)
+        p2pDisabled = false
+      } catch (error) {
+        p2pDisabled = true
+        throw error
+      }
+      return { ok: true, via: 'webrtc', state: 'connected' }
+    },
+  })
+
+  register({
     name: 'hydrare_phone_status',
     description: '读取远程手机的 DSH 插件状态、机型、Android 版本和工具路径。',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
     async execute(_args, opts) {
-      const info = await rpc(opts, 'node.info', {}, 15_000)
-      const env = await rpc(opts, 'env', {}, 15_000)
+      const info = await remoteCall('node.info', {}, 15_000)
+      const env = await remoteCall('env', {}, 15_000)
       return { info, env }
     },
   })
@@ -179,7 +234,7 @@ export function apply(ctx, config = {}) {
     timeoutMs: 300_000,
     async execute(args, opts) {
       if (!Array.isArray(args.args) || args.args.length < 1 || args.args.length > MAX_ARGS) throw new Error('args 必须为 1-32 项数组')
-      return rpc(opts, 'device.adb', { args: args.args.map(String), timeout_ms: boundedTimeout(args.timeout_ms) })
+      return remoteCall('device.adb', { args: args.args.map(String), timeout_ms: boundedTimeout(args.timeout_ms) })
     },
   })
 
@@ -199,7 +254,7 @@ export function apply(ctx, config = {}) {
     timeoutMs: 300_000,
     async execute(args, opts) {
       if (!args.command || args.command.length > 16384) throw new Error('command 必填且不超过 16 KiB')
-      return rpc(opts, 'shell.exec', { command: args.command, cwd: args.cwd, timeout_ms: boundedTimeout(args.timeout_ms) })
+      return remoteCall('shell.exec', { command: args.command, cwd: args.cwd, timeout_ms: boundedTimeout(args.timeout_ms) })
     },
   })
 
@@ -222,17 +277,17 @@ export function apply(ctx, config = {}) {
     async execute(args, opts) {
       switch (args.action) {
         case 'dump':
-          return rpc(opts, 'device.ui.dump', {}, 30_000)
+          return remoteCall('device.ui.dump', {}, 30_000)
         case 'tap':
-          return rpc(opts, 'device.ui.tap', { x: Number(args.x), y: Number(args.y) }, 30_000)
+          return remoteCall('device.ui.tap', { x: Number(args.x), y: Number(args.y) }, 30_000)
         case 'swipe':
-          return rpc(opts, 'device.ui.swipe', {
+          return remoteCall('device.ui.swipe', {
             x1: Number(args.x1), y1: Number(args.y1), x2: Number(args.x2), y2: Number(args.y2),
             duration_ms: Number(args.duration_ms) || 250,
           }, 30_000)
         case 'text':
           if (!args.text || args.text.length > MAX_TEXT) throw new Error('text 必填且不超过 4 KiB')
-          return rpc(opts, 'device.ui.text', { text: args.text }, 30_000)
+          return remoteCall('device.ui.text', { text: args.text }, 30_000)
         default:
           throw new Error('不支持的 UI 操作')
       }
@@ -254,11 +309,13 @@ export function apply(ctx, config = {}) {
     timeoutMs: 300_000,
     async execute(args, opts) {
       if (!args.prompt || args.prompt.length > 32768) throw new Error('prompt 必填且不超过 32 KiB')
-      return rpc(opts, 'agent.prompt', { prompt: args.prompt, timeout_ms: boundedTimeout(args.timeout_ms) })
+      return remoteCall('agent.prompt', { prompt: args.prompt, timeout_ms: boundedTimeout(args.timeout_ms) })
     },
   })
 
   const cleanup = () => {
+    p2pSession?.close()
+    p2pSession = null
     while (disposers.length) {
       const dispose = disposers.pop()
       try { dispose?.() } catch { /* ignore */ }

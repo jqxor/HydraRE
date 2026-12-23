@@ -105,6 +105,14 @@ node dsh-plugins/hydrare-remote/client.mjs http://127.0.0.1:17890 shell.exec '{"
 
 示例：`agentCommand: 'dsh exec --prompt "$HYDRARE_AGENT_PROMPT"'`。命令由手机端负责，插件只做转发和有界执行。
 
+## P2P（WebRTC）
+
+手机插件提供 `p2p.offer` 信令方法。PC 侧 `hydrare-remote-tools` 建立 WebRTC DataChannel 后，内容使用 X25519 + HKDF + AES-256-GCM 二次加密；relay 只负责交换 SDP，不接触数据通道内容。
+
+- `p2pKey` 可选；默认用 `secret` 或 `token`
+- `stun` 可配置，默认 `stun:stun.l.google.com:19302`；设 `false` 只用 host candidate
+- 打洞失败由 PC 侧自动回退到 relay/直连
+
 ## 测试
 
 ```sh
