@@ -218,6 +218,53 @@ function createWindow() {
   void mainWindow.loadURL(baseURL + '/')
 }
 
+let mirrorWindow = null
+
+function createMirrorWindow() {
+  if (mirrorWindow && !mirrorWindow.isDestroyed()) {
+    if (mirrorWindow.isMinimized()) mirrorWindow.restore()
+    mirrorWindow.show()
+    mirrorWindow.focus()
+    return
+  }
+  mirrorWindow = new BrowserWindow({
+    width: 480,
+    height: 940,
+    minWidth: 360,
+    minHeight: 560,
+    title: 'HydraRe · 设备投屏',
+    icon: fs.existsSync(iconPath()) ? iconPath() : undefined,
+    backgroundColor: '#0f1110',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+      webSecurity: true,
+    },
+  })
+  mirrorWindow.setMenu(Menu.buildFromTemplate([{
+    label: '视图',
+    submenu: [
+      { label: '置顶', type: 'checkbox', checked: false, click: (item) => mirrorWindow?.setAlwaysOnTop(item.checked, 'floating') },
+      { role: 'reload', label: '重新加载' },
+      { role: 'toggleDevTools', label: '开发者工具', visible: devTools },
+      { type: 'separator' },
+      { role: 'close', label: '关闭投屏窗口' },
+    ],
+  }]))
+  mirrorWindow.on('closed', () => { mirrorWindow = null })
+  mirrorWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  writeLog('mirror window opened')
+  void mirrorWindow.loadURL(baseURL + '/?standalone=1#mirror')
+  mirrorWindow.webContents.once('did-finish-load', () => writeLog('mirror window loaded: ' + mirrorWindow.webContents.getURL() + ' · windows=' + BrowserWindow.getAllWindows().length))
+}
+
 function buildMenu() {
   const template = [
     {
@@ -240,6 +287,15 @@ function buildMenu() {
         { role: 'zoomIn', label: '放大' },
         { role: 'zoomOut', label: '缩小' },
         { role: 'togglefullscreen', label: '全屏' },
+      ],
+    },
+    {
+      label: '窗口',
+      submenu: [
+        { label: '打开设备投屏窗口', click: () => createMirrorWindow() },
+        { type: 'separator' },
+        { role: 'minimize', label: '最小化' },
+        { role: 'close', label: '关闭窗口' },
       ],
     },
     {
@@ -283,6 +339,7 @@ async function bootstrap() {
     buildMenu()
     createWindow()
     buildTray()
+    if (process.argv.includes('--mirror-window')) createMirrorWindow()
     ipcMain.handle('desktop:info', () => ({
       version: app.getVersion(),
       platform: process.platform,
@@ -292,6 +349,7 @@ async function bootstrap() {
     }))
     ipcMain.handle('desktop:open-data', () => shell.openPath(dataDir))
     ipcMain.handle('desktop:open-logs', () => shell.openPath(logsDir))
+    ipcMain.handle('desktop:open-mirror', () => { createMirrorWindow() })
   } catch (error) {
     dialog.showErrorBox('HydraRe 启动失败', error.message + '\n\n日志：' + path.join(logsDir, 'sidecar.log'))
     await stopSidecar()

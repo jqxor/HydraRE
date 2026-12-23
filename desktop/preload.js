@@ -7,4 +7,5 @@ contextBridge.exposeInMainWorld('hydrareDesktop', {
   info: () => ipcRenderer.invoke('desktop:info'),
   openDataDir: () => ipcRenderer.invoke('desktop:open-data'),
   openLogs: () => ipcRenderer.invoke('desktop:open-logs'),
+  openMirrorWindow: () => ipcRenderer.invoke('desktop:open-mirror'),
 })

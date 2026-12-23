@@ -225,21 +225,22 @@ export default function App() {
     setToast('任务及本地任务文件已删除')
     if(route.taskId===id||taskFilter===id){setTaskFilter('');setRoute({page:'tasks',taskId:''});navigate('tasks')}else void refresh()
   }
+  const standaloneView = new URLSearchParams(window.location.search).get('standalone') === '1'
   const taskAction = <Button className="primary" icon="plus" onClick={() => {const chosen=globalPage?snapshot.projects[0]?.id:projectId;setInitialProjectId(chosen||'');setModal(chosen ? 'task' : 'project')}}>创建任务</Button>
   const taskList = (tasks: Task[]) => tasks.length ? <div className="task-list">{tasks.map(task => <article className="task-list-item" key={task.id}><button className="task-row" onClick={() => {selectProject(task.project_id);navigate('tasks', task.id)}}><div className={`square-icon ${task.module === 'both' ? 'blue' : task.module === 'backend' ? 'teal' : 'violet'}`}><Icon name={task.module === 'both' ? 'route' : task.module === 'backend' ? 'shield' : 'code'}/></div><div className="task-row-body"><strong>{task.name}</strong><span>{projectName(task.project_id)}<span className="dot-separator">·</span>{moduleName(task.module)}</span></div><div className="task-row-end"><Badge value={taskDisplayStatus(task)}/><span className="muted tiny">{task.status === 'queued' ? `队列 ${queuePosition(task)}` : date(task.updated_at)}</span></div><Icon name="chevron" size={16}/></button><div className="task-list-action">{task.status === 'queued' && <Button icon="close" disabled={!!busy} aria-label={`取消排队任务：${task.name}`} onClick={() => void mutate(`cancel-${task.id}`, `/api/tasks/${task.id}/cancel`, {}, '排队任务已取消，队列将继续调度')}>取消排队</Button>}<TaskDeleteButton task={task} onDeleted={taskDeleted} disabled={!!busy}/></div></article>)}</div> : <Empty icon="route" title="暂无任务记录">创建任务后，可在此查看进度、证据和报告。{state.projects.length ? '' : '先创建项目并填写授权范围。'}</Empty>
 
-  return <WorkbenchProvider page={`${route.page}:${effectiveTaskId || ''}`}><div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
-    <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>跳到主要内容</a>
-    <WorkbenchHeader page={route.page} workspaceLabel={globalPage ? '全局工作空间' : selectedProject?.name || '选择项目空间'}
+  return <WorkbenchProvider page={`${route.page}:${effectiveTaskId || ''}`}><div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}${standaloneView ? ' standalone-shell' : ''}`}>
+    {!standaloneView && <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>跳到主要内容</a>}
+    {!standaloneView && <WorkbenchHeader page={route.page} workspaceLabel={globalPage ? '全局工作空间' : selectedProject?.name || '选择项目空间'}
       running={(snapshot.task_catalog || snapshot.tasks).filter(task => task.status === 'running').length}
       online={error ? 'offline' : loading ? 'loading' : 'online'}
       dark={dark} onTheme={() => setDark(!dark)} onSearch={() => setQuickOpen(true)}
       collapsed={sidebarCollapsed} onCollapse={setSidebarCollapsed}
       availableUpdate={availableUpdate || undefined}
-      drawerOpen={mobileOpen} onDrawer={setMobileOpen}/>
+      drawerOpen={mobileOpen} onDrawer={setMobileOpen}/>}
     <div className="main-shell">
       <main id="main-content" data-page={route.page} tabIndex={-1}>
-        <WorkbenchSearch/>
+        {!standaloneView && <WorkbenchSearch/>}
         {!globalPage && !projectId && <h1 className="desk-context-heading">{navigation.find(item => item.id === route.page)?.title}</h1>}
         {!globalPage&&<div className="workspace-context-bar"><label>当前项目<select aria-label="当前项目" value={projectId} onChange={event=>selectProject(event.target.value)}><option value="">选择项目工作空间</option>{snapshot.projects.map(project=><option key={project.id} value={project.id}>{project.name}</option>)}</select></label><label>材料范围<select aria-label="当前任务" value={effectiveTaskId} disabled={!projectId || route.page==='queue'} onChange={event=>selectTask(event.target.value)}><option value="">项目全部任务与材料</option>{catalog.map(task=><option key={task.id} value={task.id}>{task.name}</option>)}</select></label>{selectedProject&&<span className="context-scope-label">{selectedProject.scope.length?`${selectedProject.scope.length} 项目标范围`:'全部授权 · 项目内不额外限制目标'}</span>}</div>}
         {!projectId && !globalPage && <Empty icon="folder" title="先选择项目工作空间" action={<Button onClick={()=>setModal('project')}>创建项目</Button>}>任务与情报按项目组织；样本、知识及设备在全局共享。可以在上方选择项目。</Empty>}
@@ -278,7 +279,7 @@ export default function App() {
             <RuntimeSettings/>
           </>}
         </>}
-      </main><footer className="app-footer"><span>HydraRe · 移动应用安全平台</span><span>北京时间 UTC+8</span></footer>
+      </main>{!standaloneView && <footer className="app-footer"><span>HydraRe · 移动应用安全平台</span><span>北京时间 UTC+8</span></footer>}
     </div>
     {toast && <div className={`toast ${toast.startsWith('操作未完成') ? 'toast-error' : ''}`} role="status"><Icon name={toast.startsWith('操作未完成') ? 'info' : 'check'} size={19}/><span>{toast}</span><button className="icon-button" aria-label="关闭提示" onClick={() => setToast('')}><Icon name="close" size={16}/></button></div>}
     {quickOpen&&<QuickNavigation pages={navigation} projects={snapshot.projects} tasks={snapshot.task_catalog||snapshot.tasks} onPage={id=>navigate(id as Page)} onProject={id=>{selectProject(id);navigate('tasks')}} onTask={(pid,id)=>{selectProject(pid);navigate('tasks',id)}} onClose={()=>setQuickOpen(false)}/>}
