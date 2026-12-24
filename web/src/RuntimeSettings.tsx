@@ -27,7 +27,7 @@ function unbound(item:RuntimeItem):RuntimeItem {
 export default function RuntimeSettings(){
  const [config,setConfig]=useState(empty),[kind,setKind]=useState<Kind>('providers'),[draft,setDraft]=useState<RuntimeItem>(fresh),[editing,setEditing]=useState(false)
  const [environment,setEnvironment]=useState(''),[clearEnvironment,setClearEnvironment]=useState(false)
- const [token,setToken]=useState(''),[clearToken,setClearToken]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[remove,setRemove]=useState<RuntimeItem>(),[loading,setLoading]=useState(true),[detecting,setDetecting]=useState(false)
+  const [token,setToken]=useState(''),[clearToken,setClearToken]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[importing,setImporting]=useState(false),[remove,setRemove]=useState<RuntimeItem>(),[loading,setLoading]=useState(true),[detecting,setDetecting]=useState(false)
  const [status,setStatus]=useState<{available:boolean;version:string;error:string;protocol:string;data_directory?:string}>()
  const initialized=useRef(false)
  const [checks,setChecks]=useState<{name:string;result:string;source?:string}[]>()
@@ -52,7 +52,8 @@ export default function RuntimeSettings(){
  function choose(next:Kind,item?:RuntimeItem){setKind(next);setDraft(item?{...unbound(item),source_path:''}:fresh());setEditing(!!item);setToken(item?.token||'');setEnvironment(item?.environment?JSON.stringify(item.environment,null,2):'');setClearEnvironment(false);setClearToken(false);setError('');setNotice('')}
  function update(patch:Partial<RuntimeItem>){setDraft({...draft,...patch})}
  async function save(event:FormEvent){event.preventDefault();setBusy(true);setError('');setNotice('');try{const saved=await api<RuntimeItem>(`/api/runtime/config/${kind}/${encodeURIComponent(draft.id)}`,{...unbound(draft),token:clearToken?'':token,clear_token:clearToken,...(kind==='mcp'?{...(environment.trim()?{environment:JSON.parse(environment)}:{}),clear_environment:clearEnvironment}:{})},'PUT');setDraft({...unbound(saved),source_path:''});setToken(saved.token||'');setEnvironment(saved.environment?JSON.stringify(saved.environment,null,2):'');setClearEnvironment(false);setClearToken(false);setNotice('配置已保存。新建任务时会固定一份快照。');await load();setEditing(true)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
- async function destroy(){if(!remove)return;setBusy(true);try{await api(`/api/runtime/config/${kind}/${remove.id}`,{},'DELETE');setRemove(undefined);choose(kind);await load()}catch(e){setError((e as Error).message);setRemove(undefined)}finally{setBusy(false)}}
+  async function destroy(){if(!remove)return;setBusy(true);try{await api(`/api/runtime/config/${kind}/${remove.id}`,{},'DELETE');setRemove(undefined);choose(kind);await load()}catch(e){setError((e as Error).message);setRemove(undefined)}finally{setBusy(false)}}
+  async function importOpenDesign(){setImporting(true);setError('');setNotice('');try{const item=await api<RuntimeItem>('/api/runtime/providers/import-opendesign',{});await load();choose('providers',item);setNotice('已从 Open Design 导入 AMR Provider 和加密凭证。')}catch(e){setError((e as Error).message)}finally{setImporting(false)}}
  function editDefault(target:'agents'|'skills'|'mcp',id:string){const item=config[target].find(v=>v.id===id);if(!item)return;choose(target,item);requestAnimationFrame(()=>document.getElementById('runtime-config-editor')?.scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'}))}
 
  return <>
@@ -65,7 +66,8 @@ export default function RuntimeSettings(){
     </div>
     <div className="runtime-status-actions" role="group" aria-label="HydraReAgent 执行器操作">
      <span className={status?.available ? 'live-tag' : 'type-tag'}>{status?.available ? '已就绪' : '待配置'}</span>
-     <Button icon="refresh" disabled={loading || busy || detecting} onClick={() => void checkEnvironment()}>一键检测环境</Button>
+      <Button icon="download" disabled={loading || busy || importing} onClick={() => void importOpenDesign()}>{importing ? '导入中…' : '导入 OpenDesign'}</Button>
+      <Button icon="refresh" disabled={loading || busy || detecting} onClick={() => void checkEnvironment()}>一键检测环境</Button>
     </div>
    </div>
   </IntegrationPanel>
@@ -76,7 +78,7 @@ export default function RuntimeSettings(){
   <div className="runtime-tabs" role="tablist" aria-label="运行配置">{(Object.keys(labels) as Kind[]).map(key=><button role="tab" onKeyDown={navigateTabs} tabIndex={kind===key?0:-1} disabled={busy} aria-selected={kind===key} key={key} className={kind===key?'selected':''} onClick={()=>choose(key)}>{labels[key]}<span>{config[key].length}</span></button>)}</div>
   {error&&<IntegrationError>{error}</IntegrationError>}{notice&&<div role="status" className="runtime-notice"><Icon name="check"/>{notice}</div>}
   <div className={`runtime-layout ${kind==='mcp'?'runtime-layout--mcp':''} ${config[kind].length?'':'runtime-layout--empty'}`} id="runtime-config-editor">
-   {config[kind].length&&<IntegrationPanel title={labels[kind]} subtitle="本地工作空间共享的配置模板" action={<Button icon="plus" disabled={busy} onClick={()=>choose(kind)}>新增</Button>}>
+   {config[kind].length&&<IntegrationPanel title={labels[kind]} subtitle="本地工作空间共享的配置模板" action={<Button icon="plus" disabled={busy||importing} onClick={()=>choose(kind)}>新增</Button>}>
     <div className="runtime-items">{config[kind].map(item=><button key={item.id} className={`runtime-item ${editing&&draft.id===item.id?'selected':''}`} onClick={()=>choose(kind,item)}><span className="runtime-item-top"><strong>{item.name}</strong><span className={item.enabled?'status-light':'runtime-off'}/></span><code>{kind==='providers'?item.model:item.id}</code>{(item.builtin||kind==='agents'||item.optional)&&<span className="runtime-item-badges">{item.builtin&&<span className="type-tag">内置 v{item.builtin_version||2}</span>}{kind==='agents'&&<span className="type-tag">{(item.role||'specialist')==='orchestrator'?'总览':'专家'}</span>}{kind==='agents'&&<span className="type-tag">{item.subagent_only?'仅任务内子 Agent':'AI 自主选择'}</span>}{item.optional&&<span className="type-tag">可选</span>}</span>}<span className="tiny muted">{item.enabled?'已启用':'已停用'}{item.credential_configured?' · 凭证已加密':''}</span></button>)}</div>
 
    </IntegrationPanel>}

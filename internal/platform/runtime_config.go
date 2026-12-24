@@ -1,11 +1,11 @@
 package platform
 
 import (
-	"hydrare/internal/modelapi"
 	"crypto/rand"
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"hydrare/internal/modelapi"
 	"io/fs"
 	"net/http"
 	"net/url"
@@ -528,6 +528,13 @@ func runtimeForModule(t Task, module string) *RuntimeBundle {
 func (s *Store) registerRuntimeRoutes(mux *http.ServeMux) {
 	s.registerRuntimeLimits(mux)
 	mux.HandleFunc("GET /api/runtime/config", func(w http.ResponseWriter, r *http.Request) { v, e := s.RuntimeConfig(); respond(w, 200, v, e) })
+	mux.HandleFunc("POST /api/runtime/providers/import-opendesign", func(w http.ResponseWriter, r *http.Request) {
+		if !emptyBody(w, r) {
+			return
+		}
+		v, e := s.ImportOpenDesignProvider()
+		respond(w, 200, v, e)
+	})
 	mux.HandleFunc("PUT /api/runtime/config/{kind}/{id}", func(w http.ResponseWriter, r *http.Request) {
 		var input RuntimeInput
 		if !jsonBody(w, r, &input) {

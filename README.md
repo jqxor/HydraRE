@@ -194,7 +194,7 @@ network 默认 bridge
 
 1. **先注册设备。** 在「设备与模拟器」注册 ADB 真机或模拟器。当前 Android 任务仍需要绑定执行设备。
 2. **创建项目。** 在「项目空间」或总览页点击「创建项目」，填写项目名称、授权范围和执行设备。授权范围可以留空，但留空只表示不额外过滤 HTTP(S) 地址。
-3. **配置模型。** 在「设置 → 快速接入模板」填写模型服务，支持 OpenAI Responses、Chat Completions 和 Anthropic Messages 三种格式。任务执行需要模型；样本库、设备管理和流量采集可以先独立使用。
+3. **配置模型。** 在「设置 → 快速接入模板」填写模型服务，支持 OpenAI Responses、Chat Completions 和 Anthropic Messages 三种格式。任务执行需要模型；样本库、设备管理和流量采集可以先独立使用。如果本机已登录 Open Design，可直接点击「导入 OpenDesign」：它读取本机 AMR 运行时凭证并加密保存，默认使用 `deepseek-v4.1-flash`，不会把密钥回传给界面。
 4. **确认 Docker。** 如果任务要调用 jadx、nmap、YARA 等工具，先在「设置」确认 Docker 工具环境可用。Docker 未启动时，Agent 的命令会失败，不会回退到宿主工具。
 5. **数据目录。** 桌面版默认是 `%APPDATA%\HydraRe\data`，源码启动默认是仓库下的 `work/`。可以备份、迁移，或用 `--data-dir` / `HYDRARE_DESKTOP_DATA_DIR` 指向其他位置。
 
