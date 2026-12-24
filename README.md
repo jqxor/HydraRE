@@ -2,13 +2,17 @@
   <img src="web/public/brand/hydrare-mark.png" width="88" alt="HydraRe">
 </p>
 
+
 <h1 align="center">HydraRe</h1>
 
 <p align="center">
-  面向 Android 应用与后端 API 的本地安全审查工作台
-  基于baiz工作台二开
-  仓库链接：https://github.com/Seren0721/Biaz.git
+    面向应用与后端 API 的本地安全审查工作台
+  </p>
+<p align="center">
+    基于baiz工作台二开
+    仓库链接：https://github.com/Seren0721/Biaz.git
 </p>
+
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-2ea44f"></a>
@@ -18,6 +22,7 @@
   <a href="https://github.com/jqxor/HydraRE/actions/workflows/local-web.yml"><img alt="CI" src="https://github.com/jqxor/HydraRE/actions/workflows/local-web.yml/badge.svg"></a>
   <a href="https://github.com/jqxor/HydraRE/releases"><img alt="Release" src="https://img.shields.io/github/v/release/jqxor/HydraRE?include_prereleases&sort=semver"></a>
 </p>
+
 
 <p align="center">
   <a href="#快速开始">快速开始</a> ·
@@ -29,30 +34,28 @@
   <a href="README.en.md">English</a>
 </p>
 
+
 ![HydraRe 工作总览](assets/screenshots/overview.png)
 
-> **数据留在本机。** 工作台、SQLite 和证据都在你的电脑上；只有你主动配置外部模型时，任务上下文才会发送到对应服务地址。
+HydraRe 把一次应用安全审查拆成可复核的步骤：选样本、定范围、跑 Agent、留证据、出报告。客户端和服务端可以放在同一个任务里——页面从哪里取数据、服务器实际返回什么、账号和对象是否对得上，都能沿着证据编号查回当时的版本和记录。
 
-HydraRe 把一次移动应用安全审查拆成可复核的步骤：选样本、定范围、跑 Agent、留证据、出报告。客户端和服务端可以放在同一个任务里——页面从哪里取数据、服务器实际返回什么、账号和对象是否对得上，都能沿着证据编号查回当时的版本和记录。
-
-## 为什么是 HydraRe
+## HydraRe的特点
 
 - **证据先行，而不是一句话结论。** 每个发现都引用证据编号；报告把已确认漏洞、候补漏洞、受阻项和测试缺口分开写。
 - **客户端 + 服务端联动。** 同一个任务里可以同时分析 APK、Hook、明文流量和后端接口，核对页面显示与响应对象是否一致。
-- **本地优先。** Go 服务、React 工作台和 SQLite 都跑在测试人员自己的电脑上；只有你主动配置外部模型时，任务上下文才会发到对应服务地址。
 - **有边界的自动化。** 命令和 HTTP 请求经过护栏策略；破坏性方法默认拦截；每次操作写入审计日志。
-- **能交付的报告。** 正式报告固定五章，同时输出 Markdown 和 Word，附证据引用、复现方式和免责声明。
+- **能交付的报告。** 提供比较有人味以及严谨的正式报告，同时输出 Markdown 和 Word，附证据引用、复现方式和免责声明。
 
 ## 它能做什么
 
-| 方向 | 能力 |
-| --- | --- |
+| 方向       | 能力                                                         |
+| ---------- | ------------------------------------------------------------ |
 | **客户端** | APK 解析、Manifest / 组件 / 权限、反编译与 Dex 索引、Frida Hook、本地凭证与信任边界分析 |
 | **服务端** | 接口测绘、认证 / 对象 / 功能授权、SQL 注入最小证明、RCE 能力点验证、流量重放 |
-| **设备** | ADB / 模拟器管理、界面观察与点击、HTTPS CA、VPN 抓包、PCAP 与流量索引 |
-| **任务** | 统一执行队列、暂停 / 恢复、多 Agent 分工、上下文预算、模型调用记录 |
-| **证据** | 证据编号、流量附件、截图、命令记录、验证收据、五章报告 |
-| **沉淀** | 情报库、端点资产、知识库、日志 / 护栏审计、项目导出 |
+| **设备**   | ADB / 模拟器管理、界面观察与点击、HTTPS CA、VPN 抓包、PCAP 与流量索引 |
+| **任务**   | 统一执行队列、暂停 / 恢复、多 Agent 分工、上下文预算、模型调用记录 |
+| **证据**   | 证据编号、流量附件、截图、命令记录、验证收据、五章报告       |
+| **沉淀**   | 情报库、端点资产、知识库、日志 / 护栏审计、项目导出          |
 
 ## 界面
 
@@ -66,10 +69,10 @@ HydraRe 把一次移动应用安全审查拆成可复核的步骤：选样本、
 
 到 [Releases](https://github.com/jqxor/HydraRE/releases/latest) 下载对应系统的压缩包，解压到可写目录，双击启动脚本。
 
-| 系统 | 发布包 | 启动方式 |
-| --- | --- | --- |
+| 系统                   | 发布包                        | 启动方式                     |
+| ---------------------- | ----------------------------- | ---------------------------- |
 | macOS（Apple Silicon） | `hydrare-darwin-arm64.tar.gz` | 双击 `start-hydrare.command` |
-| Windows x64 | `hydrare-windows-amd64.zip` | 双击 `start-hydrare.bat` |
+| Windows x64            | `hydrare-windows-amd64.zip`   | 双击 `start-hydrare.bat`     |
 
 发布包已包含宿主程序和前端资源。使用工作台只需对应架构的系统、可写目录和浏览器。
 
@@ -79,14 +82,14 @@ macOS Intel 机器请从源码构建。若 macOS 提示“无法验证开发者�
 
 源码启动器在 macOS / Linux 上使用 Bash，在 Windows 上使用 Windows PowerShell。首次构建会从 npm 和 Go 模块源下载本机尚未缓存的依赖。
 
-| 依赖 | 版本 | 用途 |
-| --- | --- | --- |
-| Go | 1.25+ | 后端、Agent 运行时 |
-| Node.js 与 npm | Node.js 22.x，至少 22.13 | React 工作台 |
-| C 编译器 | macOS 用 Xcode Command Line Tools，Linux 用 GCC 或 Clang，Windows 用 MinGW-w64 GCC | SQLite（CGO） |
-| Python（可选） | 推荐 3.13，与 CI 一致 | 手动构建、设备助手校验和发布打包时使用 |
-| Android SDK / ADB | 可选 | 设备、模拟器相关任务 |
-| Frida | 可选 | 动态 Hook 相关任务 |
+| 依赖              | 版本                                                         | 用途                                   |
+| ----------------- | ------------------------------------------------------------ | -------------------------------------- |
+| Go                | 1.25+                                                        | 后端、Agent 运行时                     |
+| Node.js 与 npm    | Node.js 22.x，至少 22.13                                     | React 工作台                           |
+| C 编译器          | macOS 用 Xcode Command Line Tools，Linux 用 GCC 或 Clang，Windows 用 MinGW-w64 GCC | SQLite（CGO）                          |
+| Python（可选）    | 推荐 3.13，与 CI 一致                                        | 手动构建、设备助手校验和发布打包时使用 |
+| Android SDK / ADB | 可选                                                         | 设备、模拟器相关任务                   |
+| Frida             | 可选                                                         | 动态 Hook 相关任务                     |
 
 **macOS / Linux**
 
@@ -116,12 +119,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
 
 常用参数：
 
-| 用途 | macOS / Linux | Windows |
-| --- | --- | --- |
-| 强制重新构建 | `--rebuild` | `-Rebuild` |
-| 不额外打开浏览器（兼容参数） | `--no-open` | `-NoOpen` |
-| 换监听地址 | `--addr 127.0.0.1:39195` | `-Addr 127.0.0.1:39195` |
-| 换数据目录 | `--data-dir ./work2` | `-DataDir .\work2` |
+| 用途                         | macOS / Linux            | Windows                 |
+| ---------------------------- | ------------------------ | ----------------------- |
+| 强制重新构建                 | `--rebuild`              | `-Rebuild`              |
+| 不额外打开浏览器（兼容参数） | `--no-open`              | `-NoOpen`               |
+| 换监听地址                   | `--addr 127.0.0.1:39195` | `-Addr 127.0.0.1:39195` |
+| 换数据目录                   | `--data-dir ./work2`     | `-DataDir .\work2`      |
 
 ### 方式三：手动构建
 
@@ -186,18 +189,18 @@ python scripts/build.py
 └──────────────────────┘  └───────────────────┘
 ```
 
-| 源码入口 | 职责 |
-| --- | --- |
-| `cmd/hydrare/` | 单二进制入口；`report`、`import-legacy`、`mcp-intel`、`mcp-exec` 子命令 |
-| `internal/agent/` | Go 实现的 Agent 运行时：会话、turn 状态机、上下文预算、工具调度、子 Agent |
-| `internal/platform/` | 项目、任务、证据、队列、护栏、设备、流量、情报、报告生成 |
-| `internal/modelapi/` | Responses / Chat Completions / Anthropic Messages 协议适配 |
-| `internal/guard/` | 命令与 HTTP 护栏，策略快照带 SHA-256 摘要 |
-| `internal/traffic/` | 本地 MITM 代理：HTTP/1.1 明文、TLS、WebSocket 握手记录 |
-| `internal/device/` | ADB、模拟器、VPN 抓包、Frida、界面自动化 |
-| `internal/reportdoc/` | Word（docx）报告排版 |
-| `android-capture/` | Android 设备助手（Java，AGPL-3.0） |
-| `web/src/` | React + TypeScript 工作台 |
+| 源码入口              | 职责                                                         |
+| --------------------- | ------------------------------------------------------------ |
+| `cmd/hydrare/`        | 单二进制入口；`report`、`import-legacy`、`mcp-intel`、`mcp-exec` 子命令 |
+| `internal/agent/`     | Go 实现的 Agent 运行时：会话、turn 状态机、上下文预算、工具调度、子 Agent |
+| `internal/platform/`  | 项目、任务、证据、队列、护栏、设备、流量、情报、报告生成     |
+| `internal/modelapi/`  | Responses / Chat Completions / Anthropic Messages 协议适配   |
+| `internal/guard/`     | 命令与 HTTP 护栏，策略快照带 SHA-256 摘要                    |
+| `internal/traffic/`   | 本地 MITM 代理：HTTP/1.1 明文、TLS、WebSocket 握手记录       |
+| `internal/device/`    | ADB、模拟器、VPN 抓包、Frida、界面自动化                     |
+| `internal/reportdoc/` | Word（docx）报告排版                                         |
+| `android-capture/`    | Android 设备助手（Java，AGPL-3.0）                           |
+| `web/src/`            | React + TypeScript 工作台                                    |
 
 ## 安全与隐私
 
