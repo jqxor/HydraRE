@@ -9,6 +9,8 @@
 - `jadx`、`IDA`、`binwalk`、`ghidra` 相关依赖
 - `frida` / `frida-tools`
 - `nmap`、`nuclei`、`ffuf`、`interactsh-client`
+- `sqlmap`、`apktool`、Android platform-tools 与 build-tools（`aapt`、`aapt2`、`apksigner`、`dexdump`、`apkanalyzer`）
+- `file`、`readelf`、`objdump`、YARA、LIEF、pefile、capstone
 - `python`、`node`、`gcc`、`clang`、`gdb`、`qemu`
 - `apktool`、`unzip`、`jq`、`ripgrep` 等常用工具
 - `pentest-mcp`、`rust_ASC`

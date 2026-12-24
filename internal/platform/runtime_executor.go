@@ -830,6 +830,10 @@ func (rt *RuntimeIntegration) RegisterRoutes(mux *http.ServeMux) {
 		if !emptyBody(w, r) {
 			return
 		}
+		if dockerToolboxEnabled() {
+			reply(w, 200, dockerToolVersions(r.Context(), rt.store.Root))
+			return
+		}
 		reply(w, 200, checkVersions(r.Context(), rt.refreshToolchain()))
 	})
 	mux.HandleFunc("GET /api/tasks/{id}/preflight", func(w http.ResponseWriter, r *http.Request) {

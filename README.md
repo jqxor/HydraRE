@@ -168,6 +168,7 @@ docker compose -f docker/toolbox/compose.yml run --rm toolbox "jadx --version"
 - `jadx`、`apktool`、`binwalk`、Ghidra 相关依赖
 - `frida` / `frida-tools`、`adb`、`tcpdump`
 - `nmap`、`nuclei`、`ffuf`、`interactsh-client`
+- `sqlmap`、Android platform-tools 与 build-tools（`aapt`、`aapt2`、`apksigner`、`dexdump`、`apkanalyzer`）
 - `file`、`readelf`、`objdump`、YARA、LIEF、pefile、capstone
 - `python`、`node`、`gcc`、`clang`、`gdb`、`qemu`
 
@@ -302,6 +303,8 @@ work\samples\<样本ID>.blob
 ```text
 <数据根目录>\resources\                 资源采集
 <数据根目录>\appstore-downloads\        应用商店下载
+<数据根目录>\hydrare.sqlite             主数据库
+<数据根目录>\agent.sqlite               Agent 数据库
 <数据根目录>\secret.key                 凭证加密密钥
 ```
 
@@ -313,6 +316,14 @@ work\samples\<样本ID>.blob
 | 工作目录 | 数据根目录 | 「设置 → 工作空间设置 → 工作目录」 | 新建项目和之后入库的全局样本 |
 | 项目 / 任务 | `<工作目录>\workspaces\<项目ID>\<任务ID>` | 随工作目录变化；已有项目保留原路径 | 新建项目 |
 | 全局样本 | `<工作目录>\samples` | 随工作目录变化；已有样本保留原路径 | 之后上传的样本 |
+
+当前数据库目录是：
+
+```text
+C:\Users\<用户名>\AppData\Roaming\HydraRe\data
+```
+
+主数据库为 `hydrare.sqlite`，Agent 数据库为 `agent.sqlite`。桌面版启动 sidecar 时使用同一个 `data` 目录；源码版对应 `work/`。
 
 `工作目录` 可以指向任意本机可写目录。修改前请结束执行、排队、下载和采集操作；HydraRe 不会自动搬移已有项目或样本，旧目录需要自行保留或迁移。
 

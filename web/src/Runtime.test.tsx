@@ -55,7 +55,7 @@ describe('runtime configuration and capture controls',()=>{
   expect(within(skills).getByText('SQL 注入验证')).toBeInTheDocument()
   expect(within(skills).getByText('未安装')).toBeInTheDocument()
   expect(within(mcp).getByText('暂无默认项。')).toBeInTheDocument()
-  expect(screen.getByText('JADX CLI 已就绪')).toBeInTheDocument()
+  expect(screen.getAllByText('Docker 工具环境').length).toBeGreaterThan(0)
   expect(screen.queryByText(/8650/)).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('tab',{name:/Agent 角色/}))
   fireEvent.click(await screen.findByRole('button',{name:/移动端逆向/}))

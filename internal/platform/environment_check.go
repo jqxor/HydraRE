@@ -1,11 +1,11 @@
 package platform
 
 import (
-	"hydrare/internal/host"
-	"hydrare/internal/modelapi"
 	"bytes"
 	"context"
 	"errors"
+	"hydrare/internal/host"
+	"hydrare/internal/modelapi"
 	"os"
 	"os/exec"
 	"regexp"
@@ -46,6 +46,7 @@ func stopReason(err error) string {
 type versionCheck struct {
 	Name   string `json:"name"`
 	Result string `json:"result"`
+	Source string `json:"source,omitempty"`
 }
 
 var versionFlags = map[string]string{"java": "-version", "adb": "version", "jadx": "--version", "apktool": "--version", "apksigner": "version", "aapt": "version", "aapt2": "version", "frida": "--version", "strings": "--version"}
@@ -65,7 +66,7 @@ func checkVersions(ctx context.Context, tc Toolchain) []versionCheck {
 	rows := make([]versionCheck, len(tc.Tools))
 	var workers sync.WaitGroup
 	for index, tool := range tc.Tools {
-		rows[index] = versionCheck{tool.Name, "未找到可用工具"}
+		rows[index] = versionCheck{Name: tool.Name, Result: "未找到可用工具", Source: "host"}
 		if !tool.Available {
 			continue
 		}
