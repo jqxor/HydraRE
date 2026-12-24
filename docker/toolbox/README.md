@@ -7,7 +7,7 @@
 镜像包含：
 
 - `jadx`、`binwalk`
-- `radare2` 6.2.6（`r2`，替代 IDA）
+- `radare2` 6.2.6（`r2`）
 - 仓库内 MCP：`pentest-mcp`、`rust_ASC`、`jadx-mcp`
 - `frida` / `frida-tools`
 - `nmap`、`nuclei`、`ffuf`

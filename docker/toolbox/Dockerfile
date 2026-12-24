@@ -72,7 +72,7 @@ RUN pip install --no-cache-dir --break-system-packages \
       lief yara-python pefile capstone \
       "frida==17.27.5" frida-tools
 
-# r2 replaces IDA for decompilation; the deb is vendored so the build does not
+# r2 provides the decompilation path; the deb is vendored so the build does not
 # depend on a host installation or a prebuilt rekiller image.
 COPY vendor/radare2_6.2.6_amd64.deb /tmp/radare2.deb
 RUN set -eux; \
@@ -89,7 +89,7 @@ RUN set -eux; \
     chmod +x /opt/hydrare-mcp/pentest-mcp /opt/hydrare-mcp/rust_ASC; \
     ln -sf /opt/hydrare-mcp/pentest-mcp /usr/local/bin/pentest-mcp; \
     ln -sf /opt/hydrare-mcp/rust_ASC /usr/local/bin/rust_ASC; \
-    printf '%s\n' '#!/bin/sh' 'exec java -jar /opt/hydrare-mcp/jadx-headless-mcp.jar "$@"' > /usr/local/bin/jadx-mcp; \
+    cp /opt/hydrare-mcp/jadx-mcp /usr/local/bin/jadx-mcp; \
     chmod +x /usr/local/bin/jadx-mcp
 
 RUN mkdir -p /work /tool-cache/home /tool-cache/pip /tool-cache/npm /tool-cache/cargo

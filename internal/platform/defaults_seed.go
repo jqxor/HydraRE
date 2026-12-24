@@ -477,6 +477,7 @@ func RuntimeDefaultsStatus(s *Store, tc Toolchain) (DefaultsStatus, error) {
 	if tc.JavaHome == "" {
 		out.Warnings = append(out.Warnings, "未检测到有效 JDK，jadx CLI 暂不可用")
 	}
+	out.Items = append(out.Items, toolboxMCPStatus(s)...)
 
 	return out, e
 }

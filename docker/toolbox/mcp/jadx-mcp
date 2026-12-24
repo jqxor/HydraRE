@@ -1,0 +1,14 @@
+#!/bin/sh
+# The upstream JADX MCP logger writes one startup banner to stdout before
+# speaking JSON-RPC. Keep stdout valid MCP framing by dropping non-JSON lines.
+exec java \
+  -Dorg.slf4j.simpleLogger.defaultLogLevel=off \
+  -Dorg.slf4j.simpleLogger.logFile=System.err \
+  -jar /opt/hydrare-mcp/jadx-headless-mcp.jar "$@" 2>&1 |
+python3 -u -c '
+import sys
+for line in sys.stdin:
+    if line.lstrip().startswith("{"):
+        sys.stdout.write(line)
+        sys.stdout.flush()
+'

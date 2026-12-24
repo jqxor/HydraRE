@@ -99,6 +99,9 @@ func NewRuntimeIntegration(s *Store, _ ...string) *RuntimeIntegration {
 	} else {
 		SetCustomToolPaths(nil)
 	}
+	if dockerToolboxEnabled() {
+		_ = ensureToolboxMCP(s)
+	}
 	// Re-detect after the managed root and saved custom directories are known
 	// so tools installed earlier or in user folders are visible on startup.
 	tc := DetectToolchain()

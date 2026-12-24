@@ -169,7 +169,7 @@ docker compose -f docker/toolbox/compose.yml run --rm toolbox "jadx --version"
 桌面版会自动设置 `HYDRARE_DOCKER_TOOLBOX=1`，并把工作区挂载为 `/work`。设置页的 Docker 工具环境按钮首次点击会自动构建镜像；构建完成后按钮变为「一键启动 + 环境检测」，启动 toolbox 并刷新容器内的工具版本。当前镜像包含：
 
 - `jadx`、`apktool`、`binwalk`
-- `radare2` 6.2.6（`r2`，替代 IDA 做反编译与函数分析）
+- `radare2` 6.2.6（`r2`，反编译与函数分析）
 - 仓库内自带的 MCP：`pentest-mcp`、`rust_ASC`、`jadx-mcp`
 - `frida` / `frida-tools`、`adb`、`tcpdump`
 - `nmap`、`nuclei`、`ffuf`、`interactsh-client`
