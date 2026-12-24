@@ -39,6 +39,8 @@ HydraRe 把一次移动应用安全审查拆成可复核的步骤：选样本、
 
 - **证据先行，而不是一句话结论。** 每个发现都引用证据编号；报告把已确认漏洞、候补漏洞、受阻项和测试缺口分开写。
 - **客户端 + 服务端联动。** 同一个任务里可以同时分析 APK、Hook、明文流量和后端接口，核对页面显示与响应对象是否一致。
+- **设备屏幕墙。** 已登记的真机和模拟器集中展示实时截图，点击卡片打开独立投屏窗口；每个窗口绑定一个设备，互不打断。
+- **工具只在容器里。** Agent 执行的 jadx、Frida、nmap、nuclei、YARA 等工具统一跑在 Docker toolbox 中，不写入宿主 PATH。
 - **本地优先。** Go 服务、React 工作台和 SQLite 都跑在测试人员自己的电脑上；只有你主动配置外部模型时，任务上下文才会发到对应服务地址。
 - **有边界的自动化。** 命令和 HTTP 请求经过护栏策略；破坏性方法默认拦截；每次操作写入审计日志。
 - **能交付的报告。** 正式报告固定五章，同时输出 Markdown 和 Word，附证据引用、复现方式和免责声明。
@@ -49,7 +51,7 @@ HydraRe 把一次移动应用安全审查拆成可复核的步骤：选样本、
 | --- | --- |
 | **客户端** | APK 解析、Manifest / 组件 / 权限、反编译与 Dex 索引、Frida Hook、本地凭证与信任边界分析 |
 | **服务端** | 接口测绘、认证 / 对象 / 功能授权、SQL 注入最小证明、RCE 能力点验证、流量重放 |
-| **设备** | ADB / 模拟器管理、界面观察与点击、HTTPS CA、VPN 抓包、PCAP 与流量索引 |
+| **设备** | ADB / 模拟器管理、设备屏幕墙与独立投屏、界面观察与点击、HTTPS CA、VPN 抓包、PCAP 与流量索引 |
 | **任务** | 统一执行队列、暂停 / 恢复、多 Agent 分工、上下文预算、模型调用记录 |
 | **证据** | 证据编号、流量附件、截图、命令记录、验证收据、五章报告 |
 | **沉淀** | 情报库、端点资产、知识库、日志 / 护栏审计、项目导出 |
@@ -59,6 +61,12 @@ HydraRe 把一次移动应用安全审查拆成可复核的步骤：选样本、
 ![创建项目](assets/screenshots/new-project.png)
 
 创建项目时填写授权范围并选择执行设备；任务、证据和报告都归在同一个项目空间里。
+
+### 设备屏幕墙
+
+左侧导航的「设备屏幕墙」会轮询已登记设备，并以卡片展示当前屏幕。点击任意卡片会按设备分辨率打开独立投屏窗口；窗口标题和串口绑定，不会因为切换其他设备而被覆盖。鼠标和键盘输入只发送到当前投屏窗口。
+
+设备截图只在窗口获得焦点时刷新，窗口失焦后暂停轮询，避免后台持续占用 ADB。
 
 ## 快速开始
 
@@ -86,7 +94,8 @@ macOS Intel 机器请从源码构建。若 macOS 提示“无法验证开发者�
 | C 编译器 | macOS 用 Xcode Command Line Tools，Linux 用 GCC 或 Clang，Windows 用 MinGW-w64 GCC | SQLite（CGO） |
 | Python（可选） | 推荐 3.13，与 CI 一致 | 手动构建、设备助手校验和发布打包时使用 |
 | Android SDK / ADB | 可选 | 设备、模拟器相关任务 |
-| Frida | 可选 | 动态 Hook 相关任务 |
+| Docker Desktop | 运行 Agent 工具命令时必需 | 安全工具容器（jadx、Frida、nmap、YARA 等） |
+| Frida | 可选 | 设备侧动态 Hook；不建议装到宿主机 |
 
 **macOS / Linux**
 
@@ -145,12 +154,43 @@ python scripts/build.py
 
 `scripts/build.py` 会额外校验仓库自带的 Android 设备助手，需要 Python 3。只跑宿主时，一键脚本已经足够。
 
+### 工具容器
+
+所有 Agent 工具命令在 `hydrare-toolbox` 中执行。首次使用先构建镜像：
+
+```powershell
+docker compose -f docker/toolbox/compose.yml build
+docker compose -f docker/toolbox/compose.yml run --rm toolbox "jadx --version"
+```
+
+桌面版会自动设置 `HYDRARE_DOCKER_TOOLBOX=1`，并把工作区挂载为 `/work`。当前镜像包含：
+
+- `jadx`、`apktool`、`binwalk`、Ghidra 相关依赖
+- `frida` / `frida-tools`、`adb`、`tcpdump`
+- `nmap`、`nuclei`、`ffuf`、`interactsh-client`
+- `file`、`readelf`、`objdump`、YARA、LIEF、pefile、capstone
+- `python`、`node`、`gcc`、`clang`、`gdb`、`qemu`
+
+容器限制：
+
+```text
+read_only root
+cap_drop ALL
+no-new-privileges
+network 默认 bridge
+工作区只挂载 /work
+工具缓存写入 hydrare-tool-cache volume
+```
+
+容器默认不挂载 Docker socket。设备 USB 不会自动暴露给容器；设备管理、ADB 授权和投屏仍在宿主完成。需要容器访问 ADB 时，按 `docker/toolbox/README.md` 显式配置 `ADB_SERVER_SOCKET`。
+
 ### 第一次打开
 
-1. **先注册设备。** 在「设备与模拟器」注册 ADB 真机或模拟器。项目创建需要选择执行设备。
+1. **先注册设备。** 在「设备与模拟器」注册 ADB 真机或模拟器。当前 Android 任务仍需要绑定执行设备。
 2. **创建项目。** 在「项目空间」或总览页点击「创建项目」，填写项目名称、授权范围和执行设备。授权范围可以留空，但留空只表示不额外过滤 HTTP(S) 地址。
 3. **配置模型。** 在「设置 → 快速接入模板」填写模型服务，支持 OpenAI Responses、Chat Completions 和 Anthropic Messages 三种格式。任务执行需要模型；样本库、设备管理和流量采集可以先独立使用。
-4. **数据目录。** 默认是仓库下的 `work/`。可以备份、迁移，或用 `-data-dir` 指向其他位置。
+4. **确认 Docker。** 如果任务要调用 jadx、nmap、YARA 等工具，先在「设置」确认 Docker 工具环境可用。Docker 未启动时，Agent 的命令会失败，不会回退到宿主工具。
+5. **数据目录。** 默认是仓库下的 `work/`。可以备份、迁移，或用 `-data-dir` 指向其他位置。
 
 ## 工作流
 
@@ -196,6 +236,7 @@ python scripts/build.py
 | `internal/traffic/` | 本地 MITM 代理：HTTP/1.1 明文、TLS、WebSocket 握手记录 |
 | `internal/device/` | ADB、模拟器、VPN 抓包、Frida、界面自动化 |
 | `internal/reportdoc/` | Word（docx）报告排版 |
+| `docker/toolbox/` | 安全工具容器：jadx、Frida、nmap、YARA、LIEF、ADB、tcpdump |
 | `android-capture/` | Android 设备助手（Java，AGPL-3.0） |
 | `web/src/` | React + TypeScript 工作台 |
 
@@ -203,6 +244,7 @@ python scripts/build.py
 
 - **只监听本机。** 服务绑定 `127.0.0.1` / `::1`，校验 `Host`、`Origin` 和 `Sec-Fetch-Site`；内部接口另需运行会话的 Bearer token。
 - **凭证加密。** 保存的模型密钥、账号和 Token 用 AES-GCM 加密，密钥在工作区的 `secret.key`。**备份 `work/` 时请一起备份 `secret.key`；丢失后无法解密历史凭证。**
+- **工具隔离。** 安全工具运行在只读根文件系统、`cap_drop ALL`、`no-new-privileges` 的容器中；默认不挂载 Docker socket。
 - **操作审计。** 每次 API 操作、护栏判定和模型调用都有记录，可按项目、任务和时间导出。
 - **默认不外发。** 项目不含遥测或统计上报。只有你配置的外部模型、下载源、应用商店和目标站点会产生网络请求；使用外部模型时，任务上下文会发送到所配置的服务地址。
 - **数据保留。** 任务结束、失败或取消后，平台不会自动删除任务目录中的材料。`work/` 可能包含 Cookie、Token、账号和业务数据，请限制访问并自行制定保留周期。
@@ -212,8 +254,20 @@ python scripts/build.py
 - HTTPS 解密依赖测试 App 的证书信任和协议支持。当前解密通道使用 HTTP/1.1；WebSocket 升级后只记录握手。
 - 设备 VPN 可能阻断 IPv6 和非 DNS UDP。报告会分别统计已解密交换、升级握手和采集器记录的阻断事件。
 - Frida 需要本机客户端与设备 Server 版本一致；版本相同不代表协议连接已经就绪。
-- 运行设置中的「一键检测环境」只读取本机工具版本，不安装工具、不连接设备、不发送模型请求。任务准备时会在时间线记录本机版本；需要 Frida 的设备任务另行核对本机客户端与设备 Server，版本不一致时不启动该 Server。
+- 运行设置中的 Docker 工具环境只检查容器和镜像状态，不在宿主机安装工具。任务准备时会在时间线记录工具版本；需要 Frida 的设备任务另行核对设备侧 Server，版本不一致时不启动该 Server。
 - “高危 0 项”和“还有观察待核实”可以同时成立。看不到明文时，应结合采集状态解读结果。
+
+## 路线图：多文件分析
+
+当前主流程仍以 Android APK + 设备为主。通用文件分析处于设计阶段，尚未进入生产任务：
+
+- 支持 PE、ELF、Mach-O、APK/AAB、ZIP/固件等文件类型
+- 上传后按魔数和结构自动分类，不再强制绑定 Android 设备
+- 静态分析不要求设备；只有动态执行才要求模拟器或真机
+- 同一个材料包内保留 APK → `.so`、压缩包 → 子文件、导入表 → 依赖等关系
+- 分析器继续在 Docker toolbox 中运行
+
+设计文档：[design/multi-file-analysis.md](design/multi-file-analysis.md)。在数据模型和任务类型落地前，创建任务仍需选择设备并选择 Android APK。
 
 ## 报告如何处理不确定性
 
@@ -247,7 +301,13 @@ HydraRe 适用于自有系统的内部安全审查、受明确授权的委托测
 右键 → 打开，或在终端执行 `xattr -d com.apple.quarantine start.command`。也可以直接运行 `./scripts/start.sh`。
 
 **端口 39190 被占用**
-换一个地址：`./start.command --addr 127.0.0.1:39195`；Windows 用 `start.bat -Addr 127.0.0.1:39195`。桌面界面只通过 Electron 的 `HydraRe.exe` 打开；外部浏览器启动模式已移除。
+源码启动时换一个地址：`./start.command --addr 127.0.0.1:39195`；Windows 用 `start.bat -Addr 127.0.0.1:39195`。桌面版会自动选择空闲端口，不需要手动改端口。桌面界面只通过 Electron 的 `HydraRe.exe` 打开；外部浏览器启动模式已移除。
+
+**Docker 工具环境不可用**
+先确认 Docker Desktop 已启动，然后执行 `docker compose -f docker/toolbox/compose.yml build`。桌面版会在 `docker/toolbox/compose.yml` 存在时启用容器执行；如果文件缺失或 Docker 未运行，Agent 的 shell 命令会直接失败，不会回退到宿主机工具。
+
+**投屏窗口点开后没有画面**
+设备必须处于在线且已授权状态。先在「设备与模拟器」确认 `adb devices` 能看到设备，再回到「设备屏幕墙」点击卡片。投屏窗口按设备分辨率打开；窗口失焦时截图会暂停刷新。
 
 **`npm ci` 失败**
 先确认 Node.js 版本 ≥ 22.13，再删除 `web/node_modules` 重试。网络受限时可以先配置 npm 镜像。
@@ -276,7 +336,7 @@ make build      # 校验设备助手、构建前端、编译 bin/hydrare
 make package    # 生成当前系统的发布包
 ```
 
-当前测试规模：约 796 个 Go 测试函数、349 个前端用例。CI 在 macOS 和 Windows 上运行 `go test -race`、前端测试和构建；Windows 还包含设备、流量和生命周期回归。
+当前测试规模：约 796 个 Go 测试函数、361 个前端用例。CI 在 macOS 和 Windows 上运行 `go test -race`、前端测试和构建；Windows 还包含设备、流量和生命周期回归。
 
 ## 贡献
 
