@@ -34,6 +34,16 @@ RUN set -eux; \
     ln -sf /opt/android-sdk/platform-tools/adb /usr/local/bin/adb; \
     aapt version; aapt2 version; apksigner version; dexdump -version 2>&1 | head -1; \
     apkanalyzer --version 2>&1 | head -1; adb version | head -1
+ENV IDA_HOME=/opt/ida-pro-9.4 \
+    IDAUSR=/opt/ida-pro-9.4/.idapro
+RUN set -eux; \
+    if [ -x "$IDA_HOME/idat" ]; then \
+      ln -sf "$IDA_HOME/idat" /usr/local/bin/idat; \
+      ln -sf "$IDA_HOME/idat" /usr/local/bin/ida64; \
+      chmod +x "$IDA_HOME/idat"; \
+      (cd "$IDA_HOME" && ./idapyswitch -a) || true; \
+      python -c "import idapro; print('idalib ready')"; \
+    fi
 RUN pip install --no-cache-dir -i https://mirrors.aliyun.com/pypi/simple/ \
       lief yara-python pefile capstone
 RUN mkdir -p /work /tool-cache/home /tool-cache/pip /tool-cache/npm /tool-cache/cargo

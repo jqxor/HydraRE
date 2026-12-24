@@ -150,7 +150,15 @@ func startToolbox(ctx context.Context, root string) (ToolboxState, error) {
 // dockerToolVersions runs one bounded container command and reports the same
 // tool set as the legacy host probe. No host PATH lookup is involved.
 func dockerToolVersions(ctx context.Context, root string) []versionCheck {
-	script := `for tool in jadx apktool dexdump strings frida sqlmap nuclei adb aapt aapt2 apksigner apkanalyzer java; do
+	script := `for tool in jadx apktool dexdump strings frida sqlmap nuclei adb aapt aapt2 apksigner apkanalyzer idat idalib java; do
+  if [ "$tool" = "idalib" ]; then
+    if python -c "import idapro" >/dev/null 2>&1; then
+      printf '%s|available|%s\n' "$tool" "Python idalib"
+    else
+      printf '%s|missing|未找到可用工具\n' "$tool"
+    fi
+    continue
+  fi
   if ! command -v "$tool" >/dev/null 2>&1; then
     printf '%s|missing|未找到可用工具\n' "$tool"
     continue
@@ -168,6 +176,7 @@ func dockerToolVersions(ctx context.Context, root string) []versionCheck {
     aapt2) v=$(aapt2 version 2>&1 | head -1) ;;
     apksigner) v=$(apksigner version 2>&1 | head -1) ;;
     apkanalyzer) v="已发现，未核验版本" ;;
+    idat) v="IDA Pro 9.4" ;;
     java) v=$(java -version 2>&1 | head -1) ;;
   esac
   [ -n "$v" ] || v="已发现，未核验版本"
@@ -226,6 +235,8 @@ var dockerToolNames = []dockerToolSpec{
 	{"aapt2", "aapt2"},
 	{"apksigner", "apksigner"},
 	{"apkanalyzer", "apkanalyzer"},
+	{"idat", "IDA Pro"},
+	{"idalib", "idalib"},
 	{"java", "java"},
 }
 

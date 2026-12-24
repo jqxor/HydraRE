@@ -6,7 +6,8 @@
 
 镜像基于 `mianhuatang11/rekiller:latest`，已包含：
 
-- `jadx`、`IDA`、`binwalk`、`ghidra` 相关依赖
+- `jadx`、`binwalk`
+- IDA Pro 9.4、`idat`、`idalib`（来自 rekiller 基底镜像；使用前确认 Hex-Rays 许可）
 - `frida` / `frida-tools`
 - `nmap`、`nuclei`、`ffuf`、`interactsh-client`
 - `sqlmap`、`apktool`、Android platform-tools 与 build-tools（`aapt`、`aapt2`、`apksigner`、`dexdump`、`apkanalyzer`）
@@ -27,6 +28,7 @@ Windows：
 
 ```powershell
 .\docker\toolbox\run.ps1 "jadx --version"
+.\docker\toolbox\run.ps1 "idat -A /work/samples/target.i64"
 .\docker\toolbox\run.ps1 "frida-ps -U"
 .\docker\toolbox\run.ps1 "nmap -sT -p 443 example.com"
 ```
