@@ -30,6 +30,7 @@ export default function DeviceMirror({initialSerial=''}:{initialSerial?:string})
   const [marker,setMarker]=useState<(Point & {key:number})|null>(null)
   const [videoState,setVideoState]=useState<'trying'|'active'|'failed'>('trying')
   const [videoAttempt,setVideoAttempt]=useState(0)
+  const [frameBox,setFrameBox]=useState({width:0,height:0})
   const frameRef=useRef<HTMLDivElement>(null)
   const keyboardRef=useRef<HTMLTextAreaElement>(null)
   const textBuffer=useRef('')
@@ -38,6 +39,24 @@ export default function DeviceMirror({initialSerial=''}:{initialSerial?:string})
   const urlRef=useRef('')
   const active=useRef(true)
   const fetching=useRef(false)
+
+  useEffect(()=>{
+    const frame=frameRef.current
+    if(!frame)return
+    const measure=(entries?:ResizeObserverEntry[])=>{
+      const content=entries?.[0]?.contentRect
+      if(content){setFrameBox({width:content.width,height:content.height});return}
+      const style=getComputedStyle(frame)
+      setFrameBox({
+        width:frame.clientWidth-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0),
+        height:frame.clientHeight-(parseFloat(style.paddingTop)||0)-(parseFloat(style.paddingBottom)||0),
+      })
+    }
+    measure()
+    const observer=new ResizeObserver(entries=>measure(entries))
+    observer.observe(frame)
+    return ()=>observer.disconnect()
+  },[devices.length])
 
   const focusKeyboard=useCallback(()=>{window.setTimeout(()=>keyboardRef.current?.focus({preventScroll:true}),0)},[])
 
@@ -192,6 +211,13 @@ export default function DeviceMirror({initialSerial=''}:{initialSerial?:string})
     link.click()
   }
 
+  const fitted = size.width>0&&size.height>0&&frameBox.width>0&&frameBox.height>0
+    ? (()=>{
+        const scale=Math.min(frameBox.width/size.width,frameBox.height/size.height)
+        return {width:Math.max(1,Math.floor(size.width*scale)),height:Math.max(1,Math.floor(size.height*scale))}
+      })()
+    : undefined
+
   if(!devices.length)return <IntegrationEmpty icon="phone" title="没有可投屏的在线设备">先连接并注册 Android 真机或模拟器，再回来操作。</IntegrationEmpty>
 
   return <div className="device-mirror">
@@ -205,7 +231,7 @@ export default function DeviceMirror({initialSerial=''}:{initialSerial?:string})
     {error&&<IntegrationError retry={()=>void refresh()}>{error}</IntegrationError>}
     <div className="device-mirror-stage">
       <div className="device-mirror-frame" ref={frameRef}>
-        {videoState!=='failed'?<div className="device-mirror-image"><MirrorVideo key={`${serial}-${videoAttempt}`} serial={serial} onReady={()=>setVideoState('active')} onFallback={()=>{if(videoAttempt<1){setVideoAttempt(1);setVideoState('trying')}else{setVideoState('failed')}}} onSize={(width,height)=>setSize({width,height})} onPointerDown={pointerDown} onPointerUp={pointerUp}/>{videoState==='trying'&&<div className="device-mirror-placeholder"><Icon name="phone" size={28}/><p>正在启动 H.264 实时画面…</p></div>}{marker&&<span key={marker.key} className="device-mirror-tap" style={{left:`${size.width?marker.x/size.width*100:50}%`,top:`${size.height?marker.y/size.height*100:50}%`}}/>}</div>:image?<div className="device-mirror-image"><img src={image} alt={`${serial} 设备屏幕`} draggable={false} onLoad={event=>setSize({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight})} onPointerDown={pointerDown} onPointerUp={pointerUp}/>{marker&&<span key={marker.key} className="device-mirror-tap" style={{left:`${size.width?marker.x/size.width*100:50}%`,top:`${size.height?marker.y/size.height*100:50}%`}}/>}</div>:<div className="device-mirror-placeholder"><Icon name="phone" size={28}/><p>{live?'正在读取设备画面…':'已暂停画面'}</p></div>}
+        {videoState!=='failed'?<div className="device-mirror-image" style={fitted}><MirrorVideo key={`${serial}-${videoAttempt}`} serial={serial} onReady={()=>setVideoState('active')} onFallback={()=>{if(videoAttempt<1){setVideoAttempt(1);setVideoState('trying')}else{setVideoState('failed')}}} onSize={(width,height)=>setSize({width,height})} onPointerDown={pointerDown} onPointerUp={pointerUp}/>{videoState==='trying'&&<div className="device-mirror-placeholder"><Icon name="phone" size={28}/><p>正在启动 H.264 实时画面…</p></div>}{marker&&<span key={marker.key} className="device-mirror-tap" style={{left:`${size.width?marker.x/size.width*100:50}%`,top:`${size.height?marker.y/size.height*100:50}%`}}/>}</div>:image?<div className="device-mirror-image" style={fitted}><img src={image} alt={`${serial} 设备屏幕`} draggable={false} onLoad={event=>setSize({width:event.currentTarget.naturalWidth,height:event.currentTarget.naturalHeight})} onPointerDown={pointerDown} onPointerUp={pointerUp}/>{marker&&<span key={marker.key} className="device-mirror-tap" style={{left:`${size.width?marker.x/size.width*100:50}%`,top:`${size.height?marker.y/size.height*100:50}%`}}/>}</div>:<div className="device-mirror-placeholder"><Icon name="phone" size={28}/><p>{live?'正在读取设备画面…':'已暂停画面'}</p></div>}
         {busy&&busy!=='refresh'&&<span className="device-mirror-busy">{busy==='swipe'?'滑动中…':'操作中…'}</span>}
       </div>
       <aside className="device-mirror-rail" aria-label="设备功能键">

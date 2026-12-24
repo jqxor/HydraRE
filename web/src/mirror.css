@@ -6,13 +6,13 @@
 .device-mirror-toolbar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
 .device-mirror-toolbar label{display:grid;gap:6px;font-size:12px;color:var(--muted);min-width:240px;flex:1;max-width:420px}
 .device-mirror-toolbar select{min-height:38px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);padding:0 10px;font:13px var(--font-sans)}
-.device-mirror-frame{position:relative;display:grid;place-items:center;min-height:300px;border:1px solid var(--border-strong);border-radius:14px;background:radial-gradient(circle at 50% 45%,var(--surface-subtle),var(--bg));overflow:hidden;padding:14px}
+.device-mirror-frame{position:relative;display:grid;place-items:center;height:min(72vh,720px);min-height:300px;border:1px solid var(--border-strong);border-radius:14px;background:radial-gradient(circle at 50% 45%,var(--surface-subtle),var(--bg));overflow:hidden;padding:14px}
 .device-mirror-frame img{display:block;max-height:72vh;max-width:100%;width:auto;height:auto;border-radius:8px;box-shadow:0 18px 50px rgba(0,0,0,.16);touch-action:none;cursor:crosshair;user-select:none}
 .device-mirror-frame:fullscreen{background:#0f1110;padding:24px;border:0;border-radius:0}
 .device-mirror-frame:fullscreen img{max-height:calc(100vh - 48px);max-width:calc(100vw - 48px)}
 .device-mirror-placeholder{display:grid;place-items:center;gap:10px;color:var(--muted);font-size:13px;padding:60px 20px}
 .device-mirror-busy{position:absolute;right:16px;bottom:16px;background:rgba(20,24,18,.82);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px}
-@media(max-width:760px){.device-mirror{padding:16px 16px 0}.device-mirror-toolbar label{max-width:none;min-width:100%}.device-mirror-frame{padding:8px;min-height:220px}.mirror-panel-head{padding:18px 18px 0}.device-mirror-frame img{max-height:60vh}}
+@media(max-width:760px){.device-mirror{padding:16px 16px 0}.device-mirror-toolbar label{max-width:none;min-width:100%}.device-mirror-frame{padding:8px;height:56vh;min-height:220px}.mirror-panel-head{padding:18px 18px 0}.device-mirror-frame img{max-height:60vh}}
 
 /* A dedicated desktop mirror window loads the same SPA with ?standalone=1.
    Strip the workbench chrome so only the device frame remains. */
@@ -42,8 +42,9 @@
 
 /* Continuous screenshot stage with an Android Studio-like right-side key rail. */
 .device-mirror-stage{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:10px;align-items:stretch;min-height:320px}
-.device-mirror-image{position:relative;display:inline-flex;max-width:100%;max-height:100%;align-items:center;justify-content:center}
-.device-mirror-image img{display:block;max-height:72vh;max-width:100%;width:auto;height:auto}
+.device-mirror-image{position:relative;display:inline-flex;max-width:100%;max-height:100%;align-items:center;justify-content:center;flex:0 0 auto}
+.device-mirror-canvas{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;box-shadow:0 18px 50px rgba(0,0,0,.16);touch-action:none;cursor:crosshair;user-select:none}
+.device-mirror-image img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
 .device-mirror-tap{position:absolute;width:32px;height:32px;margin:-16px 0 0 -16px;border:2px solid rgba(255,255,255,.95);border-radius:50%;background:rgba(30,160,140,.38);box-shadow:0 0 0 8px rgba(30,160,140,.16);pointer-events:none;animation:mirror-tap .45s ease-out forwards}
 @keyframes mirror-tap{from{opacity:1;transform:scale(.55)}to{opacity:0;transform:scale(1.25)}}
 .device-mirror-rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding:7px 5px;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface);overflow-y:auto;scrollbar-width:none}
