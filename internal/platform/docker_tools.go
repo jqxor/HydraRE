@@ -33,25 +33,16 @@ func dockerToolboxCompose(root string) string {
 }
 
 func dockerToolboxCommand(ctx context.Context, root, script string) ([]byte, error) {
-	compose := dockerToolboxCompose(root)
-	if compose == "" {
-		return nil, fmt.Errorf("Docker 工具环境未安装：找不到 docker/toolbox/compose.yml")
-	}
-	bin, err := exec.LookPath("docker-compose")
-	prefix := []string{}
+	bin, prefix, compose, err := dockerComposeInvocation(root)
 	if err != nil {
-		bin, err = exec.LookPath("docker")
-		if err != nil {
-			return nil, fmt.Errorf("Docker 工具环境不可用：%w", err)
-		}
-		prefix = []string{"compose"}
+		return nil, err
 	}
 	args := append(prefix, "-f", compose, "run", "--rm", "-T", "toolbox", script)
 	job, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(job, bin, args...)
 	cmd.Dir = root
-	cmd.Env = append(host.SystemEnvironment(nil), "HYDRARE_WORKSPACE="+root)
+	cmd.Env = append(host.SystemEnvironment(os.Environ()), "HYDRARE_WORKSPACE="+root)
 	out, err := cmd.CombinedOutput()
 	if job.Err() == context.DeadlineExceeded {
 		return out, fmt.Errorf("Docker 工具检测超时")
@@ -67,6 +58,93 @@ func dockerToolboxCommand(ctx context.Context, root, script string) ([]byte, err
 		return out, fmt.Errorf("Docker 工具容器不可用：%s", text)
 	}
 	return out, nil
+}
+
+func dockerComposeInvocation(root string) (string, []string, string, error) {
+	compose := dockerToolboxCompose(root)
+	if compose == "" {
+		return "", nil, "", fmt.Errorf("Docker 工具环境未安装：找不到 docker/toolbox/compose.yml")
+	}
+	bin, err := exec.LookPath("docker-compose")
+	prefix := []string{}
+	if err != nil {
+		bin, err = exec.LookPath("docker")
+		if err != nil {
+			return "", nil, "", fmt.Errorf("Docker 工具环境不可用：%w", err)
+		}
+		prefix = []string{"compose"}
+	}
+	return bin, prefix, compose, nil
+}
+
+type ToolboxState struct {
+	Configured bool   `json:"configured"`
+	Running    bool   `json:"running"`
+	Image      string `json:"image"`
+	Error      string `json:"error,omitempty"`
+}
+
+func inspectToolbox(ctx context.Context, root string) ToolboxState {
+	state := ToolboxState{Image: "hydrare-toolbox:local"}
+	if _, _, _, err := dockerComposeInvocation(root); err != nil {
+		state.Error = err.Error()
+		return state
+	}
+	bin, err := exec.LookPath("docker")
+	if err != nil {
+		state.Error = "Docker 工具环境不可用：" + err.Error()
+		return state
+	}
+	inspect := exec.CommandContext(ctx, bin, "image", "inspect", "hydrare-toolbox:local")
+	inspect.Env = host.SystemEnvironment(os.Environ())
+	state.Configured = inspect.Run() == nil
+	ps := exec.CommandContext(ctx, bin, "ps", "-q", "--filter", "name=hydrare-toolbox-toolbox")
+	ps.Env = host.SystemEnvironment(os.Environ())
+	out, _ := ps.Output()
+	state.Running = strings.TrimSpace(string(out)) != ""
+	return state
+}
+
+func toolboxAction(ctx context.Context, root string, args ...string) (string, error) {
+	bin, prefix, compose, err := dockerComposeInvocation(root)
+	if err != nil {
+		return "", err
+	}
+	job, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(job, bin, append(prefix, append([]string{"-f", compose}, args...)...)...)
+	cmd.Dir = root
+	cmd.Env = append(host.SystemEnvironment(os.Environ()), "HYDRARE_WORKSPACE="+root)
+	out, err := cmd.CombinedOutput()
+	if job.Err() == context.DeadlineExceeded {
+		return string(out), fmt.Errorf("Docker 工具环境操作超时")
+	}
+	if err != nil {
+		text := strings.TrimSpace(string(out))
+		if len(text) > 1200 {
+			text = text[len(text)-1200:]
+		}
+		if text == "" {
+			text = err.Error()
+		}
+		return string(out), fmt.Errorf("Docker 工具环境操作失败：%s", text)
+	}
+	return string(out), nil
+}
+
+func configureToolbox(ctx context.Context, root string) (ToolboxState, error) {
+	_, err := toolboxAction(ctx, root, "build")
+	if err != nil {
+		return inspectToolbox(ctx, root), err
+	}
+	return inspectToolbox(ctx, root), nil
+}
+
+func startToolbox(ctx context.Context, root string) (ToolboxState, error) {
+	if _, err := toolboxAction(ctx, root, "up", "-d", "toolbox"); err != nil {
+		return inspectToolbox(ctx, root), err
+	}
+	return inspectToolbox(ctx, root), nil
 }
 
 // dockerToolVersions runs one bounded container command and reports the same

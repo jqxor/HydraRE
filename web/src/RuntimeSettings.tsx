@@ -72,7 +72,7 @@ export default function RuntimeSettings(){
   {status?.data_directory&&<p className="field-hint">配置数据库目录：<code>{status.data_directory}</code></p>}
   {checks&&<section aria-label="环境检测结果"><h3>{checks.some(row=>row.source==='docker')?'Docker 工具版本':'本机工具版本'}</h3><ul>{checks.map(row=><li key={row.name}>{row.name}：{row.result}</li>)}</ul><p>{checks.some(row=>row.source==='docker')?'在 hydrare-toolbox 容器内检测，不扫描工作目录，也不调用宿主工具。':'本次仅检测，不安装工具，也不连接设备。'}设备端 Frida Server 版本在任务准备时与本机核对。</p></section>}
   <RuntimeLimitsSettings/>
-  <RuntimeDefaults progress={detection} status={defaults} busy={loading||busy||detecting} onDetect={()=>void detectDefaults()} onEdit={editDefault} onStatusChange={setDefaults}/>
+   <RuntimeDefaults progress={detection} status={defaults} busy={loading||busy||detecting} onDetect={()=>void detectDefaults()} onEdit={editDefault} onStatusChange={setDefaults} onEnvironmentCheck={()=>void checkEnvironment()}/>
   <div className="runtime-tabs" role="tablist" aria-label="运行配置">{(Object.keys(labels) as Kind[]).map(key=><button role="tab" onKeyDown={navigateTabs} tabIndex={kind===key?0:-1} disabled={busy} aria-selected={kind===key} key={key} className={kind===key?'selected':''} onClick={()=>choose(key)}>{labels[key]}<span>{config[key].length}</span></button>)}</div>
   {error&&<IntegrationError>{error}</IntegrationError>}{notice&&<div role="status" className="runtime-notice"><Icon name="check"/>{notice}</div>}
   <div className="runtime-layout" id="runtime-config-editor"><IntegrationPanel title={labels[kind]} subtitle="本地工作空间共享的配置模板" action={<Button icon="plus" disabled={busy} onClick={()=>choose(kind)}>新增</Button>}>

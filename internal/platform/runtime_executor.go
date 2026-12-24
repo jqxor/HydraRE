@@ -836,6 +836,31 @@ func (rt *RuntimeIntegration) RegisterRoutes(mux *http.ServeMux) {
 		}
 		reply(w, 200, checkVersions(r.Context(), rt.refreshToolchain()))
 	})
+	mux.HandleFunc("GET /api/runtime/toolbox", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, 200, inspectToolbox(r.Context(), rt.store.Root))
+	})
+	mux.HandleFunc("POST /api/runtime/toolbox/configure", func(w http.ResponseWriter, r *http.Request) {
+		if !emptyBody(w, r) {
+			return
+		}
+		state, e := configureToolbox(r.Context(), rt.store.Root)
+		if e != nil {
+			reply(w, 500, map[string]string{"error": e.Error()})
+			return
+		}
+		reply(w, 200, state)
+	})
+	mux.HandleFunc("POST /api/runtime/toolbox/start", func(w http.ResponseWriter, r *http.Request) {
+		if !emptyBody(w, r) {
+			return
+		}
+		state, e := startToolbox(r.Context(), rt.store.Root)
+		if e != nil {
+			reply(w, 500, map[string]string{"error": e.Error()})
+			return
+		}
+		reply(w, 200, state)
+	})
 	mux.HandleFunc("GET /api/tasks/{id}/preflight", func(w http.ResponseWriter, r *http.Request) {
 		v, e := rt.TaskPreflight(r.Context(), r.PathValue("id"))
 		respond(w, 200, v, e)
