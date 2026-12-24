@@ -86,6 +86,11 @@ export default function RuntimeDefaults({
       </div>
       {toolboxNotice && <p className="runtime-tools-directory-notice" role="status">{toolboxNotice}</p>}
     </section>
+    <div className="runtime-environment-summary" aria-label="反编译链">
+      <span className={`square-icon ${toolbox?.running ? 'teal' : 'amber'}`}><Icon name="code" size={20} /></span>
+      <div><strong>反编译链</strong><p>jadx 源码 → apktool 资源 → dexdump 校验 → AI 检索</p></div>
+      <span className={toolbox?.running ? 'live-tag' : 'type-tag'}>{toolbox?.running ? '就绪' : toolbox?.configured ? '已配置' : '待配置'}</span>
+    </div>
     {current && <section className="defaults-progress" aria-label="默认项检测安装过程"><p role="status" aria-live="polite"><strong>{current.message}</strong></p>{current.total > 0 && <><progress aria-label="默认项处理进度" max={current.total} value={current.completed} /><span>{current.completed} / {current.total}{current.phase === 'installing' ? ' 项已核对，等待事务提交' : ''}</span></>}<details className="ui-log-disclosure" open={busy || current.phase === 'failed'}><summary>检测过程<Icon name="chevron" size={13} /></summary><ol>{progress.slice(-8).map((item, index) => <li key={`${item.key || item.phase}-${index}`}><span>{item.at ? beijingTime(item.at, 'time') : ''}</span> {item.message}</li>)}</ol></details></section>}
     {missing.length > 0 && <section className="defaults-missing" aria-label="缺失项清单"><h3>缺失项清单</h3><p>本次发现 {missing.length} 个内置缺项：</p><ul>{missing.map(item => <li key={`${item.kind}/${item.id}`}><strong>{item.name}</strong> <code>{item.id}</code> · {items.some(saved => saved.id === item.id && saved.kind === item.kind && saved.installed) ? '已补齐' : '待补齐'}</li>)}</ul></section>}
     <div className="runtime-capability-stats">{[{ label: '总览 Agent', value: items.filter(i => i.kind === 'agents' && i.role === 'orchestrator').length, icon: 'route' }, { label: '专家 Agent', value: items.filter(i => i.kind === 'agents' && i.role !== 'orchestrator').length, icon: 'shield' }, { label: 'Skill 技能', value: items.filter(i => i.kind === 'skills').length, icon: 'book' }, { label: 'MCP 工具', value: items.filter(i => i.kind === 'mcp').length, icon: 'link' }].map(s => <div key={s.label}><Icon name={s.icon} size={17} /><span>{s.label}</span><strong>{s.value}</strong></div>)}</div>

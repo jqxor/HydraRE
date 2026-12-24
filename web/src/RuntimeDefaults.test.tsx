@@ -22,6 +22,7 @@ it('shows the Docker tool environment instead of a host tool directory',()=>{
  mockToolbox()
  render(<RuntimeDefaults status={{...base,tools_directory:'/fixture/work/tools',tools_directory_available:true}} busy={false} onDetect={vi.fn()} onEdit={vi.fn()}/>)
  expect(screen.getByRole('region',{name:'Docker 工具环境'})).toBeVisible()
+ expect(screen.getByLabelText('反编译链')).toBeVisible()
  expect(screen.getByText('hydrare-toolbox:local')).toBeVisible()
  expect(screen.queryByText('/fixture/work/tools')).not.toBeInTheDocument()
  expect(screen.queryByRole('button',{name:'加入系统 PATH'})).not.toBeInTheDocument()
