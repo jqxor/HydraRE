@@ -1,0 +1,28 @@
+[
+  {
+    "id": "pentest-mcp",
+    "name": "Pentest MCP",
+    "transport": "stdio",
+    "command": "/usr/local/bin/pentest-mcp",
+    "args": []
+  },
+  {
+    "id": "rust-asc",
+    "name": "rust_ASC MCP",
+    "transport": "stdio",
+    "command": "/usr/local/bin/rust_ASC",
+    "args": [
+      "mcp"
+    ]
+  },
+  {
+    "id": "jadx-mcp",
+    "name": "JADX Headless MCP",
+    "transport": "stdio",
+    "command": "/usr/local/bin/jadx-mcp",
+    "args": [
+      "--transport",
+      "stdio"
+    ]
+  }
+]

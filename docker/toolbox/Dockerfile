@@ -1,16 +1,49 @@
 # syntax=docker/dockerfile:1
-# 复用 rekiller 运行时镜像中的安全工具层，只替换入口，不把工具装到宿主机。
-ARG REKILLER_IMAGE=mianhuatang11/rekiller:latest
-FROM ${REKILLER_IMAGE}
+# Self-contained HydraRe toolbox. The image is built from Debian packages,
+# pinned public releases, and the repository's vendor/mcp directories; it does
+# not depend on the host's tool directory or a pre-built rekiller image.
+FROM debian:bookworm-slim
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG JADX_VERSION=1.5.7
+ARG NUCLEI_VERSION=3.11.1
+ARG FFUF_VERSION=2.3.0
+ARG ANDROID_BUILD_TOOLS_URL=https://dl.google.com/android/repository/build-tools_r36_linux.zip
+ARG ANDROID_CMDLINE_TOOLS_URL=https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
+ARG ANDROID_PLATFORM_TOOLS_URL=https://dl.google.com/android/repository/platform-tools-latest-linux.zip
 
 USER root
 RUN apt-get update -o Acquire::Retries=5 \
  && apt-get install -y -o Acquire::Retries=5 --no-install-recommends \
-      adb tcpdump file binutils yara sqlmap apktool unzip \
+      ca-certificates curl unzip xz-utils git jq less ripgrep \
+      python3 python3-pip \
+      default-jre-headless \
+      file binutils yara sqlmap apktool binwalk \
+      nmap gcc g++ make cmake clang gdb qemu-user \
  && rm -rf /var/lib/apt/lists/*
-ARG ANDROID_BUILD_TOOLS_URL=https://dl.google.com/android/repository/build-tools_r36_linux.zip
-ARG ANDROID_CMDLINE_TOOLS_URL=https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
-ARG ANDROID_PLATFORM_TOOLS_URL=https://dl.google.com/android/repository/platform-tools-latest-linux.zip
+
+RUN set -eux; \
+    curl -fsSL --retry 5 -o /tmp/jadx.zip \
+      "https://github.com/skylot/jadx/releases/download/v${JADX_VERSION}/jadx-${JADX_VERSION}.zip"; \
+    unzip -q /tmp/jadx.zip -d /opt/jadx; \
+    rm -f /tmp/jadx.zip; \
+    ln -sf /opt/jadx/bin/jadx /usr/local/bin/jadx; \
+    chmod +x /opt/jadx/bin/jadx
+
+RUN set -eux; \
+    curl -fsSL --retry 5 -o /tmp/nuclei.zip \
+      "https://github.com/projectdiscovery/nuclei/releases/download/v${NUCLEI_VERSION}/nuclei_${NUCLEI_VERSION}_linux_amd64.zip"; \
+    unzip -q /tmp/nuclei.zip -d /usr/local/bin; \
+    rm -f /tmp/nuclei.zip; \
+    chmod +x /usr/local/bin/nuclei
+
+RUN set -eux; \
+    curl -fsSL --retry 5 -o /tmp/ffuf.tar.gz \
+      "https://github.com/ffuf/ffuf/releases/download/v${FFUF_VERSION}/ffuf_${FFUF_VERSION}_linux_amd64.tar.gz"; \
+    tar -xzf /tmp/ffuf.tar.gz -C /usr/local/bin ffuf; \
+    rm -f /tmp/ffuf.tar.gz; \
+    chmod +x /usr/local/bin/ffuf
+
 RUN set -eux; \
     curl -fsSL --retry 5 -o /tmp/build-tools.zip "$ANDROID_BUILD_TOOLS_URL"; \
     mkdir -p /opt/android-sdk/build-tools; \
@@ -33,19 +66,32 @@ RUN set -eux; \
     rm -f /tmp/platform-tools.zip; \
     ln -sf /opt/android-sdk/platform-tools/adb /usr/local/bin/adb; \
     aapt version; aapt2 version; apksigner version; dexdump -version 2>&1 | head -1; \
-    apkanalyzer --version 2>&1 | head -1; adb version | head -1
-ENV IDA_HOME=/opt/ida-pro-9.4 \
-    IDAUSR=/opt/ida-pro-9.4/.idapro
+    adb version | head -1
+
+RUN pip install --no-cache-dir --break-system-packages \
+      lief yara-python pefile capstone \
+      "frida==17.27.5" frida-tools
+
+# r2 replaces IDA for decompilation; the deb is vendored so the build does not
+# depend on a host installation or a prebuilt rekiller image.
+COPY vendor/radare2_6.2.6_amd64.deb /tmp/radare2.deb
 RUN set -eux; \
-    if [ -x "$IDA_HOME/idat" ]; then \
-      ln -sf "$IDA_HOME/idat" /usr/local/bin/idat; \
-      ln -sf "$IDA_HOME/idat" /usr/local/bin/ida64; \
-      chmod +x "$IDA_HOME/idat"; \
-      (cd "$IDA_HOME" && ./idapyswitch -a) || true; \
-      python -c "import idapro; print('idalib ready')"; \
-    fi
-RUN pip install --no-cache-dir -i https://mirrors.aliyun.com/pypi/simple/ \
-      lief yara-python pefile capstone
+    apt-get update -o Acquire::Retries=5; \
+    apt-get install -y -o Acquire::Retries=5 --no-install-recommends /tmp/radare2.deb; \
+    rm -f /tmp/radare2.deb; \
+    rm -rf /var/lib/apt/lists/*; \
+    r2 -v | head -1
+
+# MCP servers extracted from rekiller are vendored with this repository so the
+# toolbox has the same tool surface without pulling that image at build time.
+COPY mcp/ /opt/hydrare-mcp/
+RUN set -eux; \
+    chmod +x /opt/hydrare-mcp/pentest-mcp /opt/hydrare-mcp/rust_ASC; \
+    ln -sf /opt/hydrare-mcp/pentest-mcp /usr/local/bin/pentest-mcp; \
+    ln -sf /opt/hydrare-mcp/rust_ASC /usr/local/bin/rust_ASC; \
+    printf '%s\n' '#!/bin/sh' 'exec java -jar /opt/hydrare-mcp/jadx-headless-mcp.jar "$@"' > /usr/local/bin/jadx-mcp; \
+    chmod +x /usr/local/bin/jadx-mcp
+
 RUN mkdir -p /work /tool-cache/home /tool-cache/pip /tool-cache/npm /tool-cache/cargo
 ENV HOME=/tool-cache/home \
     XDG_CACHE_HOME=/tool-cache \

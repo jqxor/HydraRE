@@ -169,7 +169,8 @@ docker compose -f docker/toolbox/compose.yml run --rm toolbox "jadx --version"
 桌面版会自动设置 `HYDRARE_DOCKER_TOOLBOX=1`，并把工作区挂载为 `/work`。设置页的 Docker 工具环境按钮首次点击会自动构建镜像；构建完成后按钮变为「一键启动 + 环境检测」，启动 toolbox 并刷新容器内的工具版本。当前镜像包含：
 
 - `jadx`、`apktool`、`binwalk`
-- IDA Pro 9.4 / `idat` / `idalib`（来自 rekiller 基底镜像；使用前确认 Hex-Rays 许可）
+- `radare2` 6.2.6（`r2`，替代 IDA 做反编译与函数分析）
+- 仓库内自带的 MCP：`pentest-mcp`、`rust_ASC`、`jadx-mcp`
 - `frida` / `frida-tools`、`adb`、`tcpdump`
 - `nmap`、`nuclei`、`ffuf`、`interactsh-client`
 - `sqlmap`、Android platform-tools 与 build-tools（`aapt`、`aapt2`、`apksigner`、`dexdump`、`apkanalyzer`）
@@ -241,7 +242,7 @@ network 默认 bridge
 | `internal/traffic/` | 本地 MITM 代理：HTTP/1.1 明文、TLS、WebSocket 握手记录 |
 | `internal/device/` | ADB、模拟器、VPN 抓包、Frida、界面自动化 |
 | `internal/reportdoc/` | Word（docx）报告排版 |
-| `docker/toolbox/` | 安全工具容器：jadx、Frida、nmap、YARA、LIEF、ADB、tcpdump |
+| `docker/toolbox/` | 安全工具容器：jadx、r2、Frida、nmap、YARA、LIEF、ADB、tcpdump |
 | `android-capture/` | Android 设备助手（Java，AGPL-3.0） |
 | `web/src/` | React + TypeScript 工作台 |
 

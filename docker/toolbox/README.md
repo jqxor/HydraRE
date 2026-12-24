@@ -1,20 +1,20 @@
 # HydraRe 工具容器
 
-把 rekiller 运行时镜像里的安全工具复用到 HydraRe，工具只安装在容器里，宿主机不落工具依赖，下载缓存也保存在 Docker volume。
+工具只安装在容器里，宿主机不落工具依赖，下载缓存也保存在 Docker volume。镜像从 `debian:bookworm-slim` 构建，公开工具按固定版本下载，r2 deb 和三个 MCP 服务直接来自仓库的 `vendor/`、`mcp/`，不依赖 rekiller 镜像或本机工具目录。
 
 ## 包含的工具
 
-镜像基于 `mianhuatang11/rekiller:latest`，已包含：
+镜像包含：
 
 - `jadx`、`binwalk`
-- IDA Pro 9.4、`idat`、`idalib`（来自 rekiller 基底镜像；使用前确认 Hex-Rays 许可）
+- `radare2` 6.2.6（`r2`，替代 IDA）
+- 仓库内 MCP：`pentest-mcp`、`rust_ASC`、`jadx-mcp`
 - `frida` / `frida-tools`
-- `nmap`、`nuclei`、`ffuf`、`interactsh-client`
+- `nmap`、`nuclei`、`ffuf`
 - `sqlmap`、`apktool`、Android platform-tools 与 build-tools（`aapt`、`aapt2`、`apksigner`、`dexdump`、`apkanalyzer`）
 - `file`、`readelf`、`objdump`、YARA、LIEF、pefile、capstone
 - `python`、`node`、`gcc`、`clang`、`gdb`、`qemu`
 - `apktool`、`unzip`、`jq`、`ripgrep` 等常用工具
-- `pentest-mcp`、`rust_ASC`
 
 具体以镜像内 `which` 为准：
 
@@ -28,10 +28,20 @@ Windows：
 
 ```powershell
 .\docker\toolbox\run.ps1 "jadx --version"
-.\docker\toolbox\run.ps1 "idat -A /work/samples/target.i64"
+.\docker\toolbox\run.ps1 "r2 -A -q -c 'aaa; afl' /work/samples/target"
 .\docker\toolbox\run.ps1 "frida-ps -U"
 .\docker\toolbox\run.ps1 "nmap -sT -p 443 example.com"
 ```
+
+MCP 服务也随镜像提供，默认走 stdio：
+
+```text
+pentest-mcp
+rust_ASC mcp
+jadx-mcp
+```
+
+在 HydraRe 的 MCP 配置里把可执行程序填为对应命令即可；`jadx-mcp` 需要的 `jadx-headless-mcp.jar` 已包含在镜像中。
 
 macOS / Linux：
 
@@ -92,9 +102,4 @@ Frida 同理，建议在宿主启动 `frida-server`，容器使用 `-H host.dock
 docker compose -f docker/toolbox/compose.yml build
 ```
 
-基底镜像可替换：
-
-```powershell
-$env:REKILLER_IMAGE = 'mianhuatang11/rekiller:latest'
-docker compose -f docker/toolbox/compose.yml build
-```
+构建上下文会读取仓库内的 `docker/toolbox/vendor/radare2_6.2.6_amd64.deb`、`docker/toolbox/mcp/`。换机器时不需要预先导入旧的 rekiller 镜像。
