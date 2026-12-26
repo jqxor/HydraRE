@@ -1,5 +1,5 @@
 {
-  "version": 36,
+  "version": 38,
   "skills": [
     {
       "id": "jsb-chain-probe",
@@ -12,9 +12,24 @@
       "file": "skills/android-reverse/SKILL.md"
     },
     {
+      "id": "reverse-engineer-anything",
+      "name": "REA 任意目标逆向分析",
+      "file": "skills/reverse-engineer-anything/SKILL.md"
+    },
+    {
       "id": "android-dynamic",
       "name": "Android 动态验证边界",
       "file": "skills/android-dynamic/SKILL.md"
+    },
+    {
+      "id": "harm-assessment",
+      "name": "危害断定与 CVSS 定级",
+      "file": "skills/harm-assessment/SKILL.md"
+    },
+    {
+      "id": "crypto-analysis",
+      "name": "样本加密与编码层分析",
+      "file": "skills/crypto-analysis/SKILL.md"
     },
     {
       "id": "im-zero-click",

@@ -1,10 +1,10 @@
 package platform
 
 import (
-	"hydrare/internal/guard"
 	"context"
 	"database/sql"
 	"fmt"
+	"hydrare/internal/guard"
 	"slices"
 	"sort"
 	"strings"
@@ -127,6 +127,7 @@ func newTask(projectID, name, module, entry, goal, taskID string) Task {
 }
 
 type TaskOptions struct {
+	Platform       string
 	LoginMode      string
 	HTTPSMode      string
 	AutoValidation bool
@@ -148,6 +149,10 @@ func (s *Store) CreateTaskWithOptions(projectID, name, module, entry, goal strin
 	goal = strings.TrimSpace(goal)
 	options.ClientEntry = strings.TrimSpace(options.ClientEntry)
 	options.SampleID = strings.TrimSpace(options.SampleID)
+	platform, platformErr := normalizeTaskPlatform(options.Platform)
+	if platformErr != nil {
+		return out, platformErr
+	}
 	if name == "" || len(name) > 200 || goal == "" || len(goal) > 8000 || len(entry) > 4000 || len(options.ClientEntry) > 4000 || len(options.SampleID) > 128 {
 		return out, bad("任务名称、入口和终点必填，内容不能超过长度限制")
 	}
@@ -175,12 +180,12 @@ func (s *Store) CreateTaskWithOptions(projectID, name, module, entry, goal strin
 				}
 				return nil
 			}
-			if !targetInScope(value, p.Scope) {
-				return bad("入口不匹配项目授权范围，控制面已拒绝越界目标")
-			}
 			return nil
 		}
-		discovery := entry == "" && module == "backend" && options.Mode == "native"
+		discovery := platform == TaskPlatformAndroid && entry == "" && module == "backend" && options.Mode == "native"
+		if !discovery && entry == "" && module == "backend" && options.Mode == "native" && platform != TaskPlatformAndroid {
+			return bad("Windows/Linux 任务需填写服务端入口，未知入口采集仅支持 Android APK")
+		}
 		if discovery {
 			if options.SampleID == "" {
 				return bad("未知服务端入口时，请先选择 Android APK 样本")
@@ -209,6 +214,7 @@ func (s *Store) CreateTaskWithOptions(projectID, name, module, entry, goal strin
 			}
 		}
 		out = newTask(projectID, name, module, entry, goal, id("task"))
+		out.Platform = platform
 		out.ClientEntry = options.ClientEntry
 		out.SampleID = options.SampleID
 		out.SerialQueue = false
@@ -220,18 +226,26 @@ func (s *Store) CreateTaskWithOptions(projectID, name, module, entry, goal strin
 				return bad("login_mode 必须为 skip 或 install")
 			}
 			mode := options.LoginMode
+			if platform != TaskPlatformAndroid {
+				if mode == "install" {
+					return bad("仅 Android 任务支持安装与人工登录")
+				}
+				mode = "skip"
+			}
 			if mode == "" {
 				mode = "unspecified"
 			}
 			out.Login = &TaskLoginPreparation{Mode: mode, Status: "not_requested", SessionState: "not_provided", CredentialIDs: []string{}}
-			serial := strings.TrimSpace(options.DeviceSerial)
-			if serial == "" {
-				serial = p.DeviceSerial
+			if platform == TaskPlatformAndroid {
+				serial := strings.TrimSpace(options.DeviceSerial)
+				if serial == "" {
+					serial = p.DeviceSerial
+				}
+				if e = requireDeviceTx(tx, serial); e != nil {
+					return e
+				}
+				out.DeviceSerial = serial
 			}
-			if e = requireDeviceTx(tx, serial); e != nil {
-				return e
-			}
-			out.DeviceSerial = serial
 			if options.Runtime.ClientAgentID != "" && module != "both" {
 				return bad("client_agent_id 仅适用于服务端与客户端组合任务")
 			}
@@ -278,8 +292,14 @@ func (s *Store) CreateTaskWithOptions(projectID, name, module, entry, goal strin
 				return bad("https_mode 必须是 auto 或 opaque")
 			}
 			out.HTTPSMode = options.HTTPSMode
-			if out.HTTPSMode == "" && options.AutoValidation {
-				out.HTTPSMode = "auto"
+			if out.HTTPSMode == "" {
+				if platform == TaskPlatformAndroid {
+					if options.AutoValidation {
+						out.HTTPSMode = "auto"
+					}
+				} else {
+					out.HTTPSMode = "opaque"
+				}
 			}
 			out.Mode = "native"
 			out.Methodology.ClientAcceptance = taskClientAcceptance
@@ -290,7 +310,7 @@ func (s *Store) CreateTaskWithOptions(projectID, name, module, entry, goal strin
 				if e = initializeValidationTask(tx, &out, options.Runtime); e != nil {
 					return e
 				}
-				out.DeviceTraffic = len(taskSampleIDs(out)) > 0
+				out.DeviceTraffic = platform == TaskPlatformAndroid && len(taskSampleIDs(out)) > 0
 			}
 			out.Events = []Event{}
 			for i := range out.Nodes {

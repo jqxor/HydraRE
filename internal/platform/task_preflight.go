@@ -208,6 +208,7 @@ type TaskPreflightItem struct {
 
 type TaskPreflightReport struct {
 	TaskID         string              `json:"task_id"`
+	Platform       string              `json:"platform,omitempty"`
 	Serial         string              `json:"serial,omitempty"`
 	DeviceOnline   bool                `json:"device_online"`
 	DeviceRequired bool                `json:"device_required"`
@@ -226,8 +227,9 @@ func (rt *RuntimeIntegration) TaskPreflight(parent context.Context, taskID strin
 	}
 	report := TaskPreflightReport{
 		TaskID:         t.ID,
+		Platform:       taskPlatform(t),
 		Serial:         strings.TrimSpace(t.DeviceSerial),
-		DeviceRequired: t.Module != "backend" || t.DeviceTraffic || len(taskSampleIDs(t)) > 0 || strings.TrimSpace(t.DeviceSerial) != "",
+		DeviceRequired: taskPlatform(t) == TaskPlatformAndroid && (t.Module != "backend" || t.DeviceTraffic || len(taskSampleIDs(t)) > 0 || strings.TrimSpace(t.DeviceSerial) != ""),
 		Items:          []TaskPreflightItem{},
 		CheckedAt:      localtime.Stamp(),
 	}
@@ -275,8 +277,16 @@ func (rt *RuntimeIntegration) TaskPreflight(parent context.Context, taskID strin
 		add("provider", "模型连接配置", "ready", "模型与服务商凭证已就绪")
 	}
 
-	// 2. Device connection & ADB online status
-	if !report.DeviceRequired && report.Serial == "" {
+	if dockerToolboxImageAvailable(rt.store.Root) {
+		addOptional("static_analysis", "静态分析环境", "ready", "Docker 工具容器已就绪，静态分析在容器中执行")
+	} else {
+		addOptional("static_analysis", "静态分析环境", "warning", "静态分析应使用 Docker 工具容器；当前工具箱镜像尚未构建或不可用，可在设置页初始化 Docker 工具环境")
+	}
+
+	// 2. Target environment and device connection
+	if taskPlatform(t) != TaskPlatformAndroid {
+		add("device", "执行环境", "ready", taskPlatformSummary(t))
+	} else if !report.DeviceRequired && report.Serial == "" {
 		add("device", "执行设备连接", "ready", "纯服务端接口任务，无需绑定本地 Android 设备")
 	} else if report.Serial == "" {
 		status := "warning"

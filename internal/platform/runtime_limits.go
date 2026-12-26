@@ -10,6 +10,7 @@ type RuntimeLimits struct {
 	SubagentConcurrency    int   `json:"subagent_concurrency"`
 	ToolConcurrency        int   `json:"tool_concurrency"`
 	LightToolConcurrency   int   `json:"light_tool_concurrency"`
+	ShellConcurrency       int   `json:"shell_concurrency"`
 	DelegationDepth        int   `json:"delegation_depth"`
 	DelegationGraceSeconds int   `json:"delegation_grace_seconds"`
 	TaskTokenBudget        int64 `json:"task_token_budget"`
@@ -18,7 +19,7 @@ type RuntimeLimits struct {
 
 func defaultRuntimeLimits() RuntimeLimits {
 	return RuntimeLimits{
-		AgentConcurrency: 6, SubagentConcurrency: 4, ToolConcurrency: 2, LightToolConcurrency: 3,
+		AgentConcurrency: 6, SubagentConcurrency: 6, ToolConcurrency: 2, LightToolConcurrency: 4, ShellConcurrency: 4,
 		DelegationDepth: 4, DelegationGraceSeconds: 600, ToolMemoryMiB: 6144,
 	}
 }
@@ -27,6 +28,9 @@ func normalizedRuntimeLimits(v RuntimeLimits) RuntimeLimits {
 	defaults := defaultRuntimeLimits()
 	if v.LightToolConcurrency == 0 {
 		v.LightToolConcurrency = defaults.LightToolConcurrency
+	}
+	if v.ShellConcurrency == 0 {
+		v.ShellConcurrency = defaults.ShellConcurrency
 	}
 	if v.SubagentConcurrency == 0 {
 		v.SubagentConcurrency = defaults.SubagentConcurrency
@@ -75,8 +79,8 @@ func (s *Store) SaveRuntimeLimits(value RuntimeLimits) (RuntimeLimits, error) {
 	if value.AgentConcurrency < 1 || value.AgentConcurrency > 16 || value.ToolConcurrency < 1 || value.ToolConcurrency > 8 {
 		return RuntimeLimits{}, bad("Agent 并发须为1–16，工具并发须为1–8的整数")
 	}
-	if value.SubagentConcurrency < 1 || value.SubagentConcurrency > 16 || value.DelegationDepth < 1 || value.DelegationDepth > 8 {
-		return RuntimeLimits{}, bad("子 Agent 并发须为1–16，委派深度须为1–8的整数")
+	if value.SubagentConcurrency < 1 || value.SubagentConcurrency > 16 || value.ShellConcurrency < 1 || value.ShellConcurrency > 16 || value.DelegationDepth < 1 || value.DelegationDepth > 8 {
+		return RuntimeLimits{}, bad("子 Agent 并发须为1–16，Shell/外部工具并发须为1–16，委派深度须为1–8的整数")
 	}
 	if value.DelegationGraceSeconds < 30 || value.DelegationGraceSeconds > 3600 {
 		return RuntimeLimits{}, bad("委派等待上限须为30–3600秒")

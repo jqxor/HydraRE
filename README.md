@@ -170,12 +170,13 @@ docker compose -f docker/toolbox/compose.yml run --rm toolbox "jadx --version"
 
 - `jadx`、`apktool`、`binwalk`
 - `radare2` 6.2.6（`r2`，反编译与函数分析）
-- 仓库内自带的 MCP：`pentest-mcp`、`rust_ASC`、`jadx-mcp`
+- 内置 MCP：`pentest-mcp`、`rust_ASC`、`jadx-mcp`、`rea mcp`
+- `rea` / `rea-agents` 7.2.0（https://github.com/morluto/rea ），对应逆向 skill `reverse-engineer-anything`（含 `references/`）同步在默认技能库与镜像 `/opt/hydrare-skills/`
 - `frida` / `frida-tools`、`adb`、`tcpdump`
 - `nmap`、`nuclei`、`ffuf`、`interactsh-client`
 - `sqlmap`、Android platform-tools 与 build-tools（`aapt`、`aapt2`、`apksigner`、`dexdump`、`apkanalyzer`）
 - `file`、`readelf`、`objdump`、YARA、LIEF、pefile、capstone
-- `python`、`node`、`gcc`、`clang`、`gdb`、`qemu`
+- `python`、`node` 24、`default-jdk-headless`（完整 JDK，供 REA Android 静态分析）、`gcc`、`clang`、`gdb`、`qemu`
 
 容器限制：
 

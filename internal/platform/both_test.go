@@ -157,10 +157,13 @@ func TestBothModulesKeepSeparateEvidenceAndGateReport(t *testing.T) {
 func TestBothClientEntryValidationAndDefault(t *testing.T) {
 	s := testStore(t)
 	p := testProject(t, s)
-	for _, options := range []TaskOptions{{ClientEntry: "https://evil.hydrare.test/app"}, {ClientEntry: "https://api.hydrare.test@evil.test/app"}, {ClientEntry: "sample:missing"}} {
+	for _, options := range []TaskOptions{{ClientEntry: "sample:missing"}} {
 		if _, err := s.CreateTaskWithOptions(p.ID, "双端", "both", "https://api.hydrare.test/orders", "验证", options); err == nil {
-			t.Fatal("unauthorized/missing client entry accepted", options.ClientEntry)
+			t.Fatal("missing client sample accepted", options.ClientEntry)
 		}
+	}
+	if _, err := s.CreateTaskWithOptions(p.ID, "双端", "both", "https://api.hydrare.test/orders", "验证", TaskOptions{ClientEntry: "https://evil.hydrare.test/app"}); err != nil {
+		t.Fatalf("project scope must not restrict client entry: %v", err)
 	}
 	if _, err := s.CreateTaskWithOptions(p.ID, "双端", "both", "sample:missing", "验证", TaskOptions{}); err == nil {
 		t.Fatal("both server accepted sample")

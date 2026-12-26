@@ -25,14 +25,18 @@ func TestProjectUnrestrictedAndEditableScope(t *testing.T) {
 	if _, err = s.UpdateProject(p.ID, "已编辑项目", "说明", p.DeviceSerial, []string{"https://restricted.example.test"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.Action(task.ID, "start"); err == nil {
-		t.Fatal("queued a stale out-of-scope entry after scope changed")
+	if _, err = s.Action(task.ID, "start"); err != nil {
+		t.Fatalf("project scope must not block queued task: %v", err)
 	}
 	if _, err = s.UpdateProject(p.ID, p.Name, "", p.DeviceSerial, nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.Action(task.ID, "start"); err != nil {
-		t.Fatal(err)
+	raw, err := s.CreateTask(p.ID, "任意入口", "backend", "nc challenge.example 31337", "验证")
+	if err != nil {
+		t.Fatalf("non-URL target rejected after scope removal: %v", err)
+	}
+	if _, err = s.Action(raw.ID, "start"); err != nil {
+		t.Fatalf("non-URL target blocked at queue admission: %v", err)
 	}
 }
 

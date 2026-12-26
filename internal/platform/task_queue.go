@@ -12,6 +12,7 @@ type TaskQueueEntry struct {
 	ProjectName     string            `json:"project_name"`
 	TaskName        string            `json:"task_name"`
 	Status          string            `json:"status"`
+	Platform        string            `json:"platform,omitempty"`
 	DeviceSerial    string            `json:"device_serial,omitempty"`
 	Scheduling      *TaskSchedule     `json:"scheduling,omitempty"`
 	Modules         []QueueEntry      `json:"modules"`
@@ -55,6 +56,7 @@ func (s *Store) TaskQueue() (TaskQueueState, error) {
 		if group == nil {
 			group = &TaskQueueEntry{ID: v.TaskID, TaskID: v.TaskID, ProjectID: v.ProjectID, ProjectName: v.ProjectName, TaskName: v.TaskName, Status: where, Modules: []QueueEntry{}}
 			group.DeviceSerial, group.Scheduling = v.DeviceSerial, v.Scheduling
+			group.Platform = v.Platform
 			group.TaskSummary, group.ExecutionActive = v.TaskSummary, v.ExecutionActive
 			groups[v.TaskID] = group
 		}

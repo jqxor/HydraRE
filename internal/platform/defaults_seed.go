@@ -6,14 +6,16 @@ import (
 	"embed"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"path"
 	"slices"
 	"sort"
 	"strings"
 )
 
-//go:embed defaults/manifest.json defaults/agents/*.md defaults/skills/*/SKILL.md
+//go:embed defaults/manifest.json defaults/agents/*.md defaults/skills/*/SKILL.md defaults/skills/*/references/*.md
 var defaultAssets embed.FS
 
 type defaultSkillItem struct {
@@ -181,8 +183,46 @@ func defaultItemHashV1(v RuntimeItem) string {
 
 func defaultItemHash(v RuntimeItem) string {
 	payload, _ := json.Marshal([]any{v.ID, v.Name, v.Content, v.Transport, v.Command, v.Args, v.URL, v.MCPIDs, v.OptionalMCPIDs, v.SkillIDs, v.Optional, v.EnvironmentKeys, v.Role, v.SubagentIDs})
+	if len(v.Files) > 0 {
+		extra, _ := json.Marshal([]any{v.ID, v.Name, v.Content, v.Files})
+		sum := sha256.Sum256(extra)
+		return hex.EncodeToString(sum[:])
+	}
 	sum := sha256.Sum256(payload)
 	return hex.EncodeToString(sum[:])
+}
+
+func defaultSkillFiles(id string) (map[string]string, error) {
+	dir := "defaults/skills/" + id + "/references"
+	entries, err := fs.ReadDir(defaultAssets, dir)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		name := entry.Name()
+		if !strings.HasSuffix(strings.ToLower(name), ".md") {
+			continue
+		}
+		raw, err := defaultAssets.ReadFile(dir + "/" + name)
+		if err != nil {
+			return nil, err
+		}
+		if len(raw) == 0 || len(raw) > 1<<20 {
+			return nil, fmt.Errorf("默认 Skill 附件大小无效: %s/%s", id, name)
+		}
+		out["references/"+name] = string(raw)
+	}
+	if len(out) == 0 {
+		return nil, nil
+	}
+	return out, nil
 }
 
 // v1 hashes predate role/subagent fields; unchanged v1 items must stay
@@ -303,6 +343,7 @@ func EnsureRuntimeDefaults(s *Store, tc Toolchain, repair bool, progress ...func
 					}
 					item := existing
 					item.Name, item.Content, item.Role = template.Name, template.Content, template.Role
+					item.Files = template.Files
 					item.SubagentIDs, item.MCPIDs = template.SubagentIDs, template.MCPIDs
 					item.OptionalMCPIDs, item.SkillIDs = template.OptionalMCPIDs, template.SkillIDs
 					item.SubagentOnly = template.SubagentOnly
@@ -368,7 +409,11 @@ func EnsureRuntimeDefaults(s *Store, tc Toolchain, repair bool, progress ...func
 			if e != nil {
 				return e
 			}
-			item := RuntimeItem{ID: v.ID, Name: v.Name, Content: content}
+			files, e := defaultSkillFiles(v.ID)
+			if e != nil {
+				return e
+			}
+			item := RuntimeItem{ID: v.ID, Name: v.Name, Content: content, Files: files}
 			if e = install("skills", v.ID, func() (RuntimeItem, error) { return item, nil }, defaultItemHash(item)); e != nil {
 				return e
 			}
@@ -455,7 +500,11 @@ func RuntimeDefaultsStatus(s *Store, tc Toolchain) (DefaultsStatus, error) {
 			if e != nil {
 				return e
 			}
-			if e = check("skills", v.ID, v.Name, false, RuntimeItem{ID: v.ID, Name: v.Name, Content: content}); e != nil {
+			files, e := defaultSkillFiles(v.ID)
+			if e != nil {
+				return e
+			}
+			if e = check("skills", v.ID, v.Name, false, RuntimeItem{ID: v.ID, Name: v.Name, Content: content, Files: files}); e != nil {
 				return e
 			}
 		}

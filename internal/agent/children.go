@@ -353,6 +353,13 @@ func (e *engine) registerAgents(add func(string, string, map[string]any, bool, b
 		json.Unmarshal(call.Arguments, &a)
 		return e.waitChild(ctx, a.ID, a.Timeout)
 	})
+	add("agent_wait_any", "等待任一未交付的子 Agent 完成并返回其结果（用于 Planner 在 Worker 完成时立即推进下一批）；超时返回 still running。", tool.Object(map[string]any{"timeout_seconds": map[string]any{"type": "integer"}}), true, true, func(ctx context.Context, call contract.Call) (contract.ToolResult, error) {
+		var a struct {
+			Timeout int `json:"timeout_seconds"`
+		}
+		json.Unmarshal(call.Arguments, &a)
+		return e.waitAnyChild(ctx, a.Timeout)
+	})
 	add("agent_answer", "立即读取子Agent的最新状态与结果，不等待。", tool.Object(map[string]any{"id": tool.String()}, "id"), true, true, func(ctx context.Context, call contract.Call) (contract.ToolResult, error) {
 		var a struct{ ID string }
 		json.Unmarshal(call.Arguments, &a)
@@ -527,6 +534,58 @@ func (e *engine) waitChild(ctx context.Context, idOrName string, timeoutSeconds 
 			return contract.ToolResult{Text: c.result + "\n" + c.err.Error(), Error: true}, nil
 		}
 		return contract.ToolResult{Text: c.result}, nil
+	}
+}
+
+// waitAnyChild mirrors the planner wake-up on the first finished worker in an
+// event-driven planner/worker loop: it returns as soon as any undelivered child
+// finishes instead of waiting for the whole batch.
+func (e *engine) waitAnyChild(ctx context.Context, timeoutSeconds int) (contract.ToolResult, error) {
+	if timeoutSeconds <= 0 {
+		timeoutSeconds = 300
+	}
+	timeout := time.Duration(min(timeoutSeconds, 600)) * time.Second
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		e.team.mu.Lock()
+		children := make([]*child, 0, len(e.team.children))
+		for _, c := range e.team.children {
+			if c.parent == e.state.ID && !c.delivered.Load() {
+				children = append(children, c)
+			}
+		}
+		e.team.mu.Unlock()
+		if len(children) == 0 {
+			return contract.ToolResult{Text: "no active child agents"}, nil
+		}
+		for _, c := range children {
+			select {
+			case <-c.done:
+				if !c.delivered.CompareAndSwap(false, true) {
+					continue
+				}
+				e.team.mu.Lock()
+				e.state.Delivered[c.id] = c.generation
+				e.team.mu.Unlock()
+				raw, _ := json.Marshal(e.childView(c))
+				status := "completed"
+				if c.err != nil {
+					status = "failed"
+				}
+				return contract.ToolResult{Text: string(raw), Error: status == "failed"}, nil
+			default:
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return contract.ToolResult{}, ctx.Err()
+		case <-timer.C:
+			return contract.ToolResult{Text: "still running"}, nil
+		case <-ticker.C:
+		}
 	}
 }
 

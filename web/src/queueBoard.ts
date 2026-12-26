@@ -1,5 +1,5 @@
 export type QueueEntry = {
- id:string; project_id:string; task_id:string; status:string; project_name:string; task_name:string; device_serial?:string
+ id:string; project_id:string; task_id:string; status:string; project_name:string; task_name:string; platform?:string; device_serial?:string
  scheduling?:{plan_id:string;mode:string;stage:number};execution_active?:boolean
  task_summary?:{status:string;goal:string;summary:string;updated_at:string;completed_nodes:number;total_nodes:number;findings:number}
  modules:{module:string;status:string}[]

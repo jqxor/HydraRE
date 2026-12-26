@@ -132,6 +132,7 @@ type Task struct {
 	ID                 string         `json:"id"`
 	ProjectID          string         `json:"project_id"`
 	Name               string         `json:"name"`
+	Platform           string         `json:"platform,omitempty"`
 	Module             string         `json:"module"`
 	Entry              string         `json:"entry"`
 	ClientEntry        string         `json:"client_entry,omitempty"`
@@ -217,6 +218,7 @@ type TaskSummary struct {
 	ID        string `json:"id"`
 	ProjectID string `json:"project_id"`
 	Name      string `json:"name"`
+	Platform  string `json:"platform,omitempty"`
 	Module    string `json:"module"`
 	Status    string `json:"status"`
 }

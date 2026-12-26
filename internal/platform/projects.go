@@ -97,8 +97,10 @@ func (s *Store) UpdateProject(projectID, name, description, deviceSerial string,
 				return &Error{409, "项目有流量正在重放，请等待完成后修改配置"}
 			}
 		}
-		if err = requireDeviceTx(tx, deviceSerial); err != nil {
-			return err
+		if deviceSerial != "" {
+			if err = requireDeviceTx(tx, deviceSerial); err != nil {
+				return err
+			}
 		}
 		out.Name = name
 		out.Description = description

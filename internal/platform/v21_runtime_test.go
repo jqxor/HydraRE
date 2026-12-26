@@ -429,7 +429,7 @@ func TestV21UpgradeUpdatesOnlyUntouchedTemplates(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, item := range config["agents"] {
-		if item.ID == "server-lead" && (item.BuiltinVersion != 36 || item.Enabled || !strings.Contains(item.Content, "v21 原值")) {
+		if item.ID == "server-lead" && (item.BuiltinVersion != 38 || item.Enabled || !strings.Contains(item.Content, "v21 原值")) {
 			t.Fatal("unchanged template not upgraded with disabled state preserved")
 		}
 		if item.ID == "client-lead" && (item.BuiltinVersion != 19 || item.Content != "my customized template") {

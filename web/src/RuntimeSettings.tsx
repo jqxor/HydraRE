@@ -7,13 +7,14 @@ import RuntimeDefaults from './RuntimeDefaults'
 import RuntimeLimitsSettings from './RuntimeLimitsSettings'
 import TaskGuardControl from './TaskGuardControl'
 import { ActionButton as Button, ConfirmDeviceDialog, IntegrationEmpty, IntegrationError, IntegrationPanel, navigateTabs } from './IntegrationUI'
-export type RuntimeItem = {token?:string;environment?:Record<string,string>;auth_mode?:string;api_format?:string;vendor?:string;max_output_tokens?:number; id:string;name:string;enabled:boolean;builtin?:boolean;builtin_version?:number;optional?:boolean;base_url?:string;model?:string;context_window?:number;transport?:string;command?:string;args?:string[];url?:string;content?:string;source_path?:string;role?:string;subagent_only?:boolean;subagent_ids?:string[];mcp_ids?:string[];optional_mcp_ids?:string[];skill_ids?:string[];credential_configured?:boolean;environment_keys?:string[] }
+export type RuntimeItem = {token?:string;environment?:Record<string,string>;auth_mode?:string;api_format?:string;vendor?:string;max_output_tokens?:number; id:string;name:string;enabled:boolean;builtin?:boolean;builtin_version?:number;optional?:boolean;base_url?:string;model?:string;context_window?:number;transport?:string;command?:string;args?:string[];url?:string;content?:string;files?:Record<string,string>;source_path?:string;role?:string;subagent_only?:boolean;subagent_ids?:string[];mcp_ids?:string[];optional_mcp_ids?:string[];skill_ids?:string[];credential_configured?:boolean;environment_keys?:string[] }
 export type RuntimeConfig = Record<'providers'|'mcp'|'skills'|'agents',RuntimeItem[]>
 export type ExecutionSelection = {provider_id:string;agent_id:string;client_agent_id?:string;guard_enabled?:boolean;network:boolean}
 type ToolStatus = {id:string;name:string;available:boolean;path?:string;diagnostic?:string}
 export type DefaultsStatus = {tools_directory?:string;tools_directory_available?:boolean;tools_directory_error?:string;custom_tool_paths?:string[];version:number;seeded_at?:string;jadx_cli_ready:boolean;toolchain:{java_home?:string;uv?:string;tools:ToolStatus[]};items:{kind:string;id:string;name:string;role?:string;subagent_only?:boolean;optional?:boolean;installed:boolean;enabled?:boolean;builtin?:boolean;customized?:boolean;status:string;note?:string}[];warnings?:string[]}
 type SeedReport = {version:number;jadx_cli_ready:boolean;retired?:string[];seeded:string[];upgraded?:string[];existing:string[];skipped:string[];warnings?:string[]}
 export type DefaultsSyncResult = {report:SeedReport;status:DefaultsStatus}
+export type RuntimeSettingsView = 'all' | 'runtime' | 'limits' | 'defaults'
 const empty:RuntimeConfig={providers:[],mcp:[],skills:[],agents:[]}
 const labels={providers:'模型 Provider',mcp:'MCP 工具',skills:'Skill 技能',agents:'Agent 角色'}
 type Kind=keyof typeof labels
@@ -24,7 +25,7 @@ function unbound(item:RuntimeItem):RuntimeItem {
  delete result.token;delete result.environment;delete result.subagent_ids;delete result.mcp_ids;delete result.optional_mcp_ids;delete result.skill_ids
  return result
 }
-export default function RuntimeSettings(){
+export default function RuntimeSettings({view='all',onNavigateToRuntime}:{view?:RuntimeSettingsView;onNavigateToRuntime?:()=>void}={}){
  const [config,setConfig]=useState(empty),[kind,setKind]=useState<Kind>('providers'),[draft,setDraft]=useState<RuntimeItem>(fresh),[editing,setEditing]=useState(false)
  const [environment,setEnvironment]=useState(''),[clearEnvironment,setClearEnvironment]=useState(false)
   const [token,setToken]=useState(''),[clearToken,setClearToken]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[importing,setImporting]=useState(false),[remove,setRemove]=useState<RuntimeItem>(),[loading,setLoading]=useState(true),[detecting,setDetecting]=useState(false)
@@ -34,6 +35,7 @@ export default function RuntimeSettings(){
  async function checkEnvironment(){setBusy(true);setChecks(undefined);setError('');try{setChecks(await api<{name:string;result:string;source?:string}[]>('/api/runtime/environment-check',{}))}catch(e){setError('环境检测失败：'+(e as Error).message)}finally{setBusy(false)}}
  const [defaults,setDefaults]=useState<DefaultsStatus>()
  const [detection,setDetection]=useState<DefaultsProgress[]>([]),detectAbort=useRef<AbortController|undefined>(undefined)
+ const scrollToEditor=useRef(false)
  useEffect(()=>()=>detectAbort.current?.abort(),[])
  async function load(){setLoading(true);try{const results=await Promise.allSettled([api<RuntimeConfig>('/api/runtime/config'),api<typeof status>('/api/runtime/status'),api<DefaultsStatus>('/api/runtime/defaults')]);if(results[0].status==='fulfilled'){setConfig(results[0].value);if(!initialized.current){initialized.current=true;const saved=results[0].value.providers[0];if(saved)choose('providers',saved)}}else throw results[0].reason;if(results[1].status==='fulfilled')setStatus(results[1].value);if(results[2].status==='fulfilled')setDefaults(results[2].value)}catch(e){setError((e as Error).message)}finally{setLoading(false)}}
  async function detectDefaults(){
@@ -54,9 +56,23 @@ export default function RuntimeSettings(){
  async function save(event:FormEvent){event.preventDefault();setBusy(true);setError('');setNotice('');try{const saved=await api<RuntimeItem>(`/api/runtime/config/${kind}/${encodeURIComponent(draft.id)}`,{...unbound(draft),token:clearToken?'':token,clear_token:clearToken,...(kind==='mcp'?{...(environment.trim()?{environment:JSON.parse(environment)}:{}),clear_environment:clearEnvironment}:{})},'PUT');setDraft({...unbound(saved),source_path:''});setToken(saved.token||'');setEnvironment(saved.environment?JSON.stringify(saved.environment,null,2):'');setClearEnvironment(false);setClearToken(false);setNotice('配置已保存。新建任务时会固定一份快照。');await load();setEditing(true)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
   async function destroy(){if(!remove)return;setBusy(true);try{await api(`/api/runtime/config/${kind}/${remove.id}`,{},'DELETE');setRemove(undefined);choose(kind);await load()}catch(e){setError((e as Error).message);setRemove(undefined)}finally{setBusy(false)}}
   async function importOpenDesign(){setImporting(true);setError('');setNotice('');try{const item=await api<RuntimeItem>('/api/runtime/providers/import-opendesign',{});await load();choose('providers',item);setNotice('已从 Open Design 导入 AMR Provider 和加密凭证。')}catch(e){setError((e as Error).message)}finally{setImporting(false)}}
- function editDefault(target:'agents'|'skills'|'mcp',id:string){const item=config[target].find(v=>v.id===id);if(!item)return;choose(target,item);requestAnimationFrame(()=>document.getElementById('runtime-config-editor')?.scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'}))}
+ function scrollEditorIntoView(){requestAnimationFrame(()=>document.getElementById('runtime-config-editor')?.scrollIntoView?.({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'}))}
+ useEffect(()=>{
+  if(!scrollToEditor.current||(view!=='all'&&view!=='runtime'))return
+  scrollToEditor.current=false
+  scrollEditorIntoView()
+ },[view,draft.id,editing])
+ function editDefault(target:'agents'|'skills'|'mcp',id:string){const item=config[target].find(v=>v.id===id);if(!item)return;choose(target,item);scrollToEditor.current=true;if(onNavigateToRuntime)onNavigateToRuntime();else scrollEditorIntoView()}
+
+ const showStatus=view==='all'||view==='runtime'
+ const showLimits=view==='all'||view==='limits'
+ const showDefaults=view==='all'||view==='defaults'
+ const showConfig=view==='all'||view==='runtime'
+ const editorSubtitle=kind==='providers'?'多服务商与多 API 协议的模型配置':kind==='mcp'?'启用后加入共享工具目录，由 AI 按需调用':kind==='skills'?'可编辑正文，或导入包含 SKILL.md 的本地目录':'定义职责与方法，AI 自主选择子 Agent、Skill 和 MCP'
+ const runtimeItemList=config[kind].length>0?<div className={`runtime-items ${kind==='providers'?'runtime-provider-items':''}`}>{config[kind].map(item=><button key={item.id} className={`runtime-item ${editing&&draft.id===item.id?'selected':''}`} onClick={()=>choose(kind,item)}><span className="runtime-item-top"><strong>{item.name}</strong><span className={item.enabled?'status-light':'runtime-off'}/></span><code>{kind==='providers'?item.model:item.id}</code>{(item.builtin||kind==='agents'||item.optional)&&<span className="runtime-item-badges">{item.builtin&&<span className="type-tag">内置 v{item.builtin_version||2}</span>}{kind==='agents'&&<span className="type-tag">{(item.role||'specialist')==='orchestrator'?'总览':'专家'}</span>}{kind==='agents'&&<span className="type-tag">{item.subagent_only?'仅任务内子 Agent':'AI 自主选择'}</span>}{item.optional&&<span className="type-tag">可选</span>}</span>}<span className="tiny muted">{item.enabled?'已启用':'已停用'}{item.credential_configured?' · 凭证已加密':''}</span></button>)}</div>:null
 
  return <>
+  {showStatus&&<>
   <IntegrationPanel title="HydraReAgent 执行器" subtitle="新建任务统一使用 HydraReAgent 执行">
    <div className="runtime-status">
     <div className={`square-icon ${status?.available ? 'teal' : 'amber'}`}><Icon name="code"/></div>
@@ -73,16 +89,19 @@ export default function RuntimeSettings(){
   </IntegrationPanel>
   {status?.data_directory&&<p className="field-hint">配置数据库目录：<code>{status.data_directory}</code></p>}
   {checks&&<section aria-label="环境检测结果"><h3>{checks.some(row=>row.source==='docker')?'Docker 工具版本':'本机工具版本'}</h3><ul>{checks.map(row=><li key={row.name}>{row.name}：{row.result}</li>)}</ul><p>{checks.some(row=>row.source==='docker')?'在 hydrare-toolbox 容器内检测，不扫描工作目录，也不调用宿主工具。':'本次仅检测，不安装工具，也不连接设备。'}设备端 Frida Server 版本在任务准备时与本机核对。</p></section>}
-  <RuntimeLimitsSettings/>
-   <RuntimeDefaults progress={detection} status={defaults} busy={loading||busy||detecting} onDetect={()=>void detectDefaults()} onEdit={editDefault} onStatusChange={setDefaults} onEnvironmentCheck={()=>void checkEnvironment()}/>
+  </>}
+  {showLimits&&<RuntimeLimitsSettings defaultOpen={view==='limits'}/>}
+  {showDefaults&&<RuntimeDefaults progress={detection} status={defaults} busy={loading||busy||detecting} onDetect={()=>void detectDefaults()} onEdit={editDefault} onStatusChange={setDefaults} onEnvironmentCheck={()=>void checkEnvironment()}/>}
+  {showConfig&&<>
   <div className="runtime-tabs" role="tablist" aria-label="运行配置">{(Object.keys(labels) as Kind[]).map(key=><button role="tab" onKeyDown={navigateTabs} tabIndex={kind===key?0:-1} disabled={busy} aria-selected={kind===key} key={key} className={kind===key?'selected':''} onClick={()=>choose(key)}>{labels[key]}<span>{config[key].length}</span></button>)}</div>
   {error&&<IntegrationError>{error}</IntegrationError>}{notice&&<div role="status" className="runtime-notice"><Icon name="check"/>{notice}</div>}
-  <div className={`runtime-layout ${kind==='mcp'?'runtime-layout--mcp':''} ${config[kind].length?'':'runtime-layout--empty'}`} id="runtime-config-editor">
-   {config[kind].length&&<IntegrationPanel title={labels[kind]} subtitle="本地工作空间共享的配置模板" action={<Button icon="plus" disabled={busy||importing} onClick={()=>choose(kind)}>新增</Button>}>
-    <div className="runtime-items">{config[kind].map(item=><button key={item.id} className={`runtime-item ${editing&&draft.id===item.id?'selected':''}`} onClick={()=>choose(kind,item)}><span className="runtime-item-top"><strong>{item.name}</strong><span className={item.enabled?'status-light':'runtime-off'}/></span><code>{kind==='providers'?item.model:item.id}</code>{(item.builtin||kind==='agents'||item.optional)&&<span className="runtime-item-badges">{item.builtin&&<span className="type-tag">内置 v{item.builtin_version||2}</span>}{kind==='agents'&&<span className="type-tag">{(item.role||'specialist')==='orchestrator'?'总览':'专家'}</span>}{kind==='agents'&&<span className="type-tag">{item.subagent_only?'仅任务内子 Agent':'AI 自主选择'}</span>}{item.optional&&<span className="type-tag">可选</span>}</span>}<span className="tiny muted">{item.enabled?'已启用':'已停用'}{item.credential_configured?' · 凭证已加密':''}</span></button>)}</div>
-
+  <div className={`runtime-layout ${kind==='mcp'?'runtime-layout--mcp':''} ${kind==='providers'?'runtime-layout--merged':''} ${config[kind].length?'':'runtime-layout--empty'}`} id="runtime-config-editor">
+   {kind!=='providers'&&runtimeItemList&&<IntegrationPanel title={labels[kind]} subtitle="本地工作空间共享的配置模板" action={<Button icon="plus" disabled={busy||importing} onClick={()=>choose(kind)}>新增</Button>}>
+    {runtimeItemList}
    </IntegrationPanel>}
-  <IntegrationPanel title={`${editing?'编辑':'新增'}${labels[kind]}`} subtitle={kind==='providers'?'多服务商与多 API 协议的模型配置':kind==='mcp'?'启用后加入共享工具目录，由 AI 按需调用':kind==='skills'?'可编辑正文，或导入包含 SKILL.md 的本地目录':'定义职责与方法，AI 自主选择子 Agent、Skill 和 MCP'}>
+  <IntegrationPanel title={kind==='providers'?labels[kind]:`${editing?'编辑':'新增'}${labels[kind]}`} subtitle={kind==='providers'?'本地工作空间共享的配置模板':editorSubtitle} action={kind==='providers'?<Button icon="plus" disabled={busy||importing} onClick={()=>choose(kind)}>新增</Button>:undefined}>
+  {kind==='providers'&&runtimeItemList}
+  {kind==='providers'&&<div className="runtime-merged-heading"><h3>{editing?'编辑':'新增'}{labels[kind]}</h3><p>{editorSubtitle}</p></div>}
   <form className={`runtime-form ${kind==='mcp'?'runtime-form--mcp':''}`} onSubmit={e=>void save(e)}><div className="runtime-two"><label>配置 ID<input value={draft.id} required disabled={editing||busy} pattern="[a-z](?:[a-z0-9_]|-){0,63}" placeholder="例如 mobile-audit" onChange={e=>update({id:e.target.value})}/></label><label>显示名称<input value={draft.name} required maxLength={160} onChange={e=>update({name:e.target.value})}/></label></div>
    {kind==='providers'&&<ProviderFields existingIds={config.providers.map(item=>item.id)} draft={draft} onChange={update} token={token} onToken={setToken} editing={editing} clearToken={clearToken} onClearToken={setClearToken}/>}
    {kind==='mcp'&&<div className="runtime-mcp-fields">
@@ -100,6 +119,7 @@ export default function RuntimeSettings(){
    <label className="runtime-check"><input type="checkbox" checked={draft.enabled} onChange={e=>update({enabled:e.target.checked})}/>启用此配置</label><div className="runtime-form-actions">{editing&&<Button type="button" disabled={busy} icon="trash" onClick={()=>setRemove(draft)}>删除</Button>}<Button type="submit" className="primary" disabled={busy} icon={busy?'clock':'check'}>{busy?'保存中…':'保存配置'}</Button></div>
   </form></IntegrationPanel></div>
   {remove&&<ConfirmDeviceDialog title="删除此配置？" label="确认删除" busy={busy} onCancel={()=>setRemove(undefined)} onConfirm={()=>void destroy()}><p>{remove.name} 将从配置列表中移除。已有任务保留创建时的配置快照，后续任务不能再选择它。</p></ConfirmDeviceDialog>}
+  </>}
  </>
 }
 export function TaskRuntimeFields({module,selection,onSelection,discovery=false}:{module:'backend'|'reverse'|'both';selection:ExecutionSelection;onSelection:(selection:ExecutionSelection)=>void;discovery?:boolean}){

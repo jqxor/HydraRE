@@ -23,6 +23,7 @@ type QueueEntry struct {
 	AutoResumeCount     int               `json:"auto_resume_count,omitempty"`
 	ContractResumeCount int               `json:"contract_resume_count,omitempty"`
 	ResearchFollowups   int               `json:"research_followups,omitempty"`
+	Platform            string            `json:"platform,omitempty"`
 	DeviceSerial        string            `json:"device_serial,omitempty"`
 	Scheduling          *TaskSchedule     `json:"scheduling,omitempty"`
 	TaskSummary         *QueueTaskSummary `json:"task_summary,omitempty"`
@@ -117,7 +118,7 @@ func enqueueModuleTx(tx *sql.Tx, t *Task, module string) error {
 	if t.PackingReview != "" {
 		return &Error{409, "任务发现疑似加固标记，请先在任务详情确认是否按原包继续"}
 	}
-	project, _, err := contextInTx(tx, t.ProjectID, t.ID, true)
+	_, _, err := contextInTx(tx, t.ProjectID, t.ID, true)
 	if err != nil {
 		return err
 	}
@@ -125,8 +126,10 @@ func enqueueModuleTx(tx *sql.Tx, t *Task, module string) error {
 		if err := requireTaskLoginReady(*t); err != nil {
 			return err
 		}
-		if err = requireDeviceTx(tx, t.DeviceSerial); err != nil {
-			return err
+		if taskPlatform(*t) == TaskPlatformAndroid {
+			if err = requireDeviceTx(tx, t.DeviceSerial); err != nil {
+				return err
+			}
 		}
 	}
 	if err = requireTaskSamplesTx(tx, *t); err != nil {
@@ -139,8 +142,6 @@ func enqueueModuleTx(tx *sql.Tx, t *Task, module string) error {
 			return e
 		}
 		_ = sample
-	} else if !targetInScope(entry, project.Scope) {
-		return &Error{403, "入口已不匹配当前项目目标范围"}
 	}
 	valid := false
 	for _, m := range queueModules(*t) {
@@ -169,7 +170,7 @@ func enqueueModuleTx(tx *sql.Tx, t *Task, module string) error {
 	if e != nil {
 		return e
 	}
-	item := QueueEntry{ID: key, ProjectID: t.ProjectID, TaskID: t.ID, Module: module, Status: "queued", Order: order, CreatedAt: now(), UpdatedAt: now(), ResearchFollowups: previous.ResearchFollowups}
+	item := QueueEntry{ID: key, ProjectID: t.ProjectID, TaskID: t.ID, Module: module, Status: "queued", Order: order, Platform: taskPlatform(*t), CreatedAt: now(), UpdatedAt: now(), ResearchFollowups: previous.ResearchFollowups}
 	item.DispatchReason = "首次入队"
 	if previous.ID != "" {
 		item.DispatchReason = "模块重新入队"
@@ -616,6 +617,7 @@ func (s *Store) Queue() (QueueState, error) {
 				}
 				v.ProjectName = names[t.ProjectID]
 				v.TaskName = t.Name
+				v.Platform = taskPlatform(t)
 				v.DeviceSerial, v.Scheduling = t.DeviceSerial, t.Scheduling
 				v.TaskSummary, v.ExecutionActive = queueTaskSummary(t), executing[t.ID]
 				switch v.Status {

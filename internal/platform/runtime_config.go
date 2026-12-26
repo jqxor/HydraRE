@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -41,6 +42,7 @@ type RuntimeItem struct {
 	Args            []string          `json:"args,omitempty"`
 	URL             string            `json:"url,omitempty"`
 	Content         string            `json:"content,omitempty"`
+	Files           map[string]string `json:"files,omitempty"`
 	SourcePath      string            `json:"source_path,omitempty"`
 	Role            string            `json:"role,omitempty"`
 	SubagentOnly    bool              `json:"subagent_only,omitempty"`
@@ -314,6 +316,24 @@ func (s *Store) SaveRuntime(kind string, input RuntimeInput) (RuntimeItem, error
 		if strings.TrimSpace(v.Content) == "" || len(v.Content) > 1<<20 {
 			return v, bad("Skill / Agent 正文必填，最大 1 MiB")
 		}
+		if kind != "skills" || len(v.Files) == 0 {
+			v.Files = nil
+		} else {
+			total := 0
+			for rel, content := range v.Files {
+				clean := path.Clean(strings.ReplaceAll(rel, "\\", "/"))
+				if clean != rel || clean == "." || strings.HasPrefix(clean, "../") || path.IsAbs(clean) || strings.ContainsRune(rel, 0) {
+					return v, bad("Skill 附加文件路径无效")
+				}
+				total += len(content)
+				if len(v.Files) > 64 || len(content) > 1<<20 || total > 8<<20 {
+					return v, bad("Skill 附加文件过大")
+				}
+			}
+			if kind == "skills" && v.SourcePath != "" {
+				v.Files = nil
+			}
+		}
 		if kind == "skills" && v.SourcePath != "" {
 			root := filepath.Join(s.Root, "managed-skills", id("bundle"))
 			if e := copySkill(v.SourcePath, root); e != nil {
@@ -343,6 +363,9 @@ func (s *Store) SaveRuntime(kind string, input RuntimeInput) (RuntimeItem, error
 		}
 		if kind == "skills" && v.SourcePath == "" {
 			v.SourcePath = prev.SourcePath
+			if len(v.Files) == 0 && v.SourcePath == "" {
+				v.Files = prev.Files
+			}
 		}
 		v.CredentialRef = prev.CredentialRef
 		if kind == "mcp" {

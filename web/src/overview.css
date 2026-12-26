@@ -57,8 +57,12 @@
 .folio-metric h2 { font: 500 13px/1.55 var(--font-sans); margin: 0; color: var(--text); }
 .folio-metric strong { display: block; width: 100%; color: var(--text); font: 500 clamp(30px, 4cqw, 49px)/1.1 var(--font-mono); letter-spacing: -.07em; margin: 7px 0 5px; overflow-wrap: anywhere; }
 .folio-metric > span { font: 400 12px/1.6 var(--font-sans); color: var(--muted); }
-.folio-columns { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(225px, 1fr); column-gap: clamp(24px, 4cqw, 56px); align-items: start; }
+.folio-columns { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(225px, 1fr); column-gap: clamp(24px, 4cqw, 56px); align-items: stretch; }
 .folio-primary, .folio-secondary { display: grid; gap: 26px; min-width: 0; }
+.folio-primary { grid-template-rows: auto 1fr; }
+.folio-primary > .folio-sheet:last-child { display: flex; flex-direction: column; min-height: 0; }
+.folio-primary > .folio-sheet:last-child .folio-finding-list { max-height: none; flex: 1; min-height: 0; overflow: auto; }
+.folio-primary > .folio-sheet:last-child .folio-empty { flex: 1; }
 .folio-secondary { padding-left: clamp(18px, 2.65cqw, 38px); border-left: 1px solid var(--border); }
 .folio-sheet { min-width: 0; }
 .folio-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; min-height: 40px; padding: 0 0 8px; border-bottom: 1px solid var(--folio-rule); }
@@ -112,7 +116,9 @@
 :root[data-theme=dark] .folio-contours canvas { filter: grayscale(1) invert(1); }
 
 @container audit-folio (max-width: 690px) {
-  .folio-columns { grid-template-columns: 1fr; gap: 29px; }
+  .folio-columns { grid-template-columns: 1fr; gap: 29px; align-items: start; }
+  .folio-primary { grid-template-rows: none; }
+  .folio-primary > .folio-sheet:last-child .folio-finding-list { max-height: 360px; }
   .folio-secondary { border-left: 0; padding: 0; }
   .folio-lead { max-width: 70%; }
   .folio-contours { width: 51%; }

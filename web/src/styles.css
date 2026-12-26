@@ -24,7 +24,7 @@
 .direction-picker>label.selected{background:var(--primary-subtle);border-color:var(--primary)}
 .direction-picker>label>svg{color:var(--muted)}
 .direction-picker>label.selected>svg{color:var(--primary)}
-.task-goal-field{display:grid;gap:8px;min-width:0}.task-goal-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.task-goal-heading>label{font-size:13px;font-weight:500}.task-goal-heading>.button{min-height:36px;padding:7px 10px;font-size:12px;margin:0}.task-goal-field>textarea{min-height:240px;max-height:480px;line-height:1.8;font-size:13px}.task-contract p{white-space:pre-line;overflow-wrap:anywhere}
+.task-goal-field{display:grid;gap:8px;min-width:0}.task-goal-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.task-goal-heading>label,.task-goal-heading>.task-goal-label{font-size:13px;font-weight:500}.task-goal-heading>.button{min-height:36px;padding:7px 10px;font-size:12px;margin:0}.task-goal-sections{display:grid;gap:12px;min-width:0}.task-goal-section{display:grid;gap:7px;min-width:0}.task-goal-section>label{font-size:13px;font-weight:500;color:var(--text)}.task-goal-section>textarea{min-height:140px;max-height:320px;line-height:1.75;font-size:13px;resize:vertical}.task-goal-section:first-child>textarea{min-height:190px}.task-contract p{white-space:pre-line;overflow-wrap:anywhere}
 .direction-picker input,.modal-fields>.queue-option>input{width:16px;height:16px;min-height:16px;padding:0;flex-shrink:0;accent-color:var(--primary);border-radius:4px}
 .direction-picker input:focus-visible,.modal-fields>.queue-option>input:focus-visible{outline:2px solid var(--primary);outline-offset:3px;box-shadow:none}
 .direction-picker strong{display:block;font-size:13px;font-weight:500}
@@ -196,3 +196,4 @@
 .capture-samples{display:grid;gap:0}
 .capture-samples .resource-file:first-child{border-top:0;margin-top:0;padding-top:0}
 @media(max-width:760px){.task-capture-picker{padding:14px}}
+.defaults-group-items>.quiet-empty{grid-column:1/-1}

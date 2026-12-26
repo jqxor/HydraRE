@@ -24,5 +24,14 @@
       "--transport",
       "stdio"
     ]
+  },
+  {
+    "id": "rea-mcp",
+    "name": "REA MCP",
+    "transport": "stdio",
+    "command": "/usr/local/bin/rea",
+    "args": [
+      "mcp"
+    ]
   }
 ]

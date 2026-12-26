@@ -53,8 +53,16 @@ func TestHTTPActualRoutesAndEmptyLists(t *testing.T) {
 			t.Fatalf("%s is not an empty array: %v", key, decoded[key])
 		}
 	}
-	if w := call(h, "POST", "/api/projects", `{"name":"missing device","scope":[]}`); w.Code != 400 {
-		t.Fatal("missing project device accepted", w.Code)
+	created := call(h, "POST", "/api/projects", `{"name":"no device","scope":[]}`)
+	if created.Code != 201 {
+		t.Fatal("project without device rejected", created.Code, created.Body)
+	}
+	var noDevice Project
+	if e := json.Unmarshal(created.Body.Bytes(), &noDevice); e != nil || noDevice.DeviceSerial != "" {
+		t.Fatal("unexpected project without device", e, noDevice.DeviceSerial)
+	}
+	if w := call(h, "PUT", "/api/projects/"+noDevice.ID, `{"name":"updated without device","scope":[]}`); w.Code != 200 {
+		t.Fatal("project update without device rejected", w.Code, w.Body)
 	}
 	s.transaction(func(tx *sql.Tx) error {
 		return save(tx, "device", "android:emulator-test", map[string]any{"serial": "emulator-test", "platform": "android", "registered": true})
@@ -156,6 +164,18 @@ func TestHTTPUploadAndSampleReference(t *testing.T) {
 	}
 	if sample.Name != "escape.apk" || sample.Size != int64(len(data)) || len(sample.SHA256) != 64 || sample.Platform != "android" {
 		t.Fatal("bad metadata", sample)
+	}
+	binBody, binType := multipartBody(t, "windows-binary.bin", data, p.ID)
+	binRequest := httptest.NewRequest("POST", "http://127.0.0.1:39190/api/samples", bytes.NewReader(binBody))
+	binRequest.Header.Set("Content-Type", binType)
+	binResponse := httptest.NewRecorder()
+	h.ServeHTTP(binResponse, binRequest)
+	if binResponse.Code != 201 {
+		t.Fatal(binResponse.Code, binResponse.Body)
+	}
+	var binarySample Sample
+	if e := json.Unmarshal(binResponse.Body.Bytes(), &binarySample); e != nil || binarySample.Platform != "binary" {
+		t.Fatal("binary upload platform", e, binarySample.Platform)
 	}
 	disk, e := os.ReadFile(filepath.Join(s.Root, "samples", sample.ID+".blob"))
 	if e != nil || !bytes.Equal(disk, data) {

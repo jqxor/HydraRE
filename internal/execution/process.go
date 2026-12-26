@@ -79,6 +79,32 @@ func dockerShellCommand(ctx context.Context, root, command string, env []string)
 	return cmd, func() {}, nil
 }
 
+func envValue(env []string, key string) string {
+	for _, item := range env {
+		name, value, ok := strings.Cut(item, "=")
+		if ok && strings.EqualFold(name, key) {
+			return strings.TrimSpace(value)
+		}
+	}
+	return ""
+}
+
+func wslShellCommand(ctx context.Context, command string, env []string) (*exec.Cmd, func(), error) {
+	bin, err := exec.LookPath("wsl.exe")
+	if err != nil {
+		bin, err = exec.LookPath("wsl")
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("WSL Linux 环境不可用：%w", err)
+	}
+	args := []string{}
+	if distro := envValue(env, "HYDRARE_WSL_DISTRO"); distro != "" {
+		args = append(args, "-d", distro)
+	}
+	args = append(args, "--", "bash", "-lc", command)
+	return exec.CommandContext(ctx, bin, args...), func() {}, nil
+}
+
 func Shell(ctx context.Context, root, command string, env []string, id string) (string, int, error) {
 	if err := os.MkdirAll(filepath.Join(root, "artifacts", "commands"), 0700); err != nil {
 		return "", -1, err
@@ -96,10 +122,19 @@ func Shell(ctx context.Context, root, command string, env []string, id string) (
 	w := &bounded{file: f}
 	var cmd *exec.Cmd
 	closeShell := func() {}
-	if os.Getenv("HYDRARE_DOCKER_TOOLBOX") == "1" {
+	switch strings.ToLower(envValue(env, "HYDRARE_SHELL_BACKEND")) {
+	case "docker":
 		cmd, closeShell, err = dockerShellCommand(ctx, root, command, env)
-	} else {
+	case "wsl":
+		cmd, closeShell, err = wslShellCommand(ctx, command, env)
+	case "host":
 		cmd, closeShell, err = shellCommand(ctx, command)
+	default:
+		if os.Getenv("HYDRARE_DOCKER_TOOLBOX") == "1" {
+			cmd, closeShell, err = dockerShellCommand(ctx, root, command, env)
+		} else {
+			cmd, closeShell, err = shellCommand(ctx, command)
+		}
 	}
 	if err != nil {
 		return "", -1, err

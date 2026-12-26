@@ -7,7 +7,7 @@ const json=(body:unknown)=>({ok:true,status:200,json:async()=>body}) as Response
 const projects=[{id:'a',name:'项目 A',description:'',scope:[],created_at:'2026-10-19T00:00:00Z'},{id:'b',name:'项目 B',description:'',scope:[],created_at:'2026-10-19T00:00:00Z'}]
 const state={...emptyState,projects,samples:projects.map(p=>({id:p.id,name:`${p.name}.apk`,project_id:p.id,platform:'android',size:128,sha256:'synthetic',created_at:p.created_at})),knowledge:projects.map(p=>({id:p.id,project_id:p.id,task_id:'source',title:`${p.name}经验`,category:'移动',topic:'审计',content:'合成知识',created_at:p.created_at}))}
 describe('global catalogs and navigation',()=>{
- for(const [page,heading] of [['overview','工作总览'],['queue','执行队列'],['guard','护栏审计'],['audit','日志审计'],['samples','样本库'],['knowledge','知识库'],['devices','设备与模拟器'],['store','应用商店']]){
+ for(const [page,heading] of [['overview','工作总览'],['outcomes','成果总结'],['queue','执行队列'],['guard','护栏审计'],['audit','日志审计'],['samples','样本库'],['knowledge','知识库'],['devices','设备与模拟器'],['store','应用商店']]){
   it(`${page} ignores remembered project and task filters`,async()=>{
    history.replaceState(null,'',`/?project=a&task=old#${page}`)
    const fetcher=vi.fn(async(path:string)=>json(path==='/api/projects'?{projects}:path==='/api/queue/tasks'?{revision:0,running:[],waiting:[],available:[]}:path==='/api/devices'?{devices:[],adb_available:true,updated_at:''}:path==='/api/devices/local-emulators'?{available:true,emulators:[]}:path==='/api/appstore/downloads'?{jobs:[]}:path==='/api/resources'?[]:state));vi.stubGlobal('fetch',fetcher)

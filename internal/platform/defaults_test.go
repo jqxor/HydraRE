@@ -35,7 +35,7 @@ func TestDefaultManifestValid(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if m.Version != 36 || len(m.Skills) != 21 || len(m.Agents) != 20 || len(m.MCP) != 0 {
+	if m.Version != 38 || len(m.Skills) != 24 || len(m.Agents) != 20 || len(m.MCP) != 0 {
 		t.Fatalf("unexpected manifest shape: %+v", m)
 	}
 	for _, a := range m.Agents {
@@ -133,14 +133,14 @@ func TestEnsureRuntimeDefaultsSeedsWithoutOverwriting(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if len(report.Seeded) != 41 {
+	if len(report.Seeded) != 44 {
 		t.Fatalf("seeded %v", report.Seeded)
 	}
 	cfg, e := s.RuntimeConfig()
 	if e != nil {
 		t.Fatal(e)
 	}
-	if len(cfg["mcp"]) != 0 || len(cfg["skills"]) != 21 || len(cfg["agents"]) != 20 {
+	if len(cfg["mcp"]) != 0 || len(cfg["skills"]) != 24 || len(cfg["agents"]) != 20 {
 		t.Fatalf("unexpected config counts: %d/%d/%d", len(cfg["mcp"]), len(cfg["skills"]), len(cfg["agents"]))
 	}
 
@@ -159,7 +159,7 @@ func TestEnsureRuntimeDefaultsSeedsWithoutOverwriting(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if len(again.Seeded) != 0 || len(again.Existing) != 41 {
+	if len(again.Seeded) != 0 || len(again.Existing) != 44 {
 		t.Fatalf("second seed not idempotent: %+v", again)
 	}
 
@@ -170,7 +170,7 @@ func TestEnsureRuntimeDefaultsSeedsWithoutOverwriting(t *testing.T) {
 	}
 	updated, _ := s.RuntimeConfig()
 	got, _ := runtimeItemByID(updated["skills"], "android-reverse")
-	if !got.Builtin || got.BuiltinVersion != 36 || got.Enabled || got.Name != "自定义名称" || got.Content != edited {
+	if !got.Builtin || got.BuiltinVersion != 38 || got.Enabled || got.Name != "自定义名称" || got.Content != edited {
 		t.Fatalf("user edit or builtin provenance lost: %+v", got)
 	}
 	if _, e = EnsureRuntimeDefaults(s, tc, false); e != nil {
@@ -225,7 +225,7 @@ func mustRuntimeItems(t *testing.T, s *Store, kind string) []RuntimeItem {
 func TestJadxCLIReportsMissingDependenciesWithoutGUI(t *testing.T) {
 	s := testStore(t)
 	report, e := EnsureRuntimeDefaults(s, Toolchain{}, false)
-	if e != nil || report.JadxCLIReady || len(report.Seeded) != 41 {
+	if e != nil || report.JadxCLIReady || len(report.Seeded) != 44 {
 		t.Fatalf("unexpected CLI defaults report: %+v %v", report, e)
 	}
 	cfg, _ := s.RuntimeConfig()
@@ -256,7 +256,7 @@ func TestRuntimeDefaultsStatusTracksCustomization(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if status.Version != 36 || len(status.Items) != 41 || !status.JadxCLIReady {
+	if status.Version != 38 || len(status.Items) != 44 || !status.JadxCLIReady {
 		t.Fatalf("unexpected status: %+v", status)
 	}
 	if len(status.Warnings) != 0 {

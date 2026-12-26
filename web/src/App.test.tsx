@@ -36,10 +36,9 @@ describe('HydraRe workspace', () => {
     const dialog = screen.getByRole('dialog')
     fireEvent.change(within(dialog).getByLabelText('项目名称'), { target: { value: ' 项目 A ' } })
     fireEvent.change(within(dialog).getByLabelText(/授权范围/), { target: { value: ' https://a.example.test\nhttps://b.example.test ' } })
-    await waitFor(()=>expect(within(dialog).getByLabelText('项目执行设备 / 模拟器')).toBeEnabled())
-    fireEvent.change(within(dialog).getByLabelText('项目执行设备 / 模拟器'),{target:{value:'emulator-5554'}})
+    expect(within(dialog).queryByLabelText('项目执行设备 / 模拟器')).not.toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: '创建项目' }))
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/projects', expect.objectContaining({ body: JSON.stringify({ name: '项目 A', description: '', device_serial:'emulator-5554', scope: ['https://a.example.test', 'https://b.example.test'] }) })))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/projects', expect.objectContaining({ body: JSON.stringify({ name: '项目 A', description: '', scope: ['https://a.example.test', 'https://b.example.test'] }) })))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 

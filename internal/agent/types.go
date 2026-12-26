@@ -48,8 +48,12 @@ type Spec struct {
 	Servers                                                []MCPServer
 	Roles                                                  []Role
 	ContextWindow, MaxOutput, Concurrency, ToolConcurrency int
-	ParentID                                               string
-	Depth                                                  int
+	// ShellConcurrency bounds concurrent shell and external MCP calls across the
+	// whole task team. Workspace writes and mutating in-process tools remain
+	// serialized separately.
+	ShellConcurrency int
+	ParentID         string
+	Depth            int
 	// ToolAllowlist, when set, keeps only these tools. Delegation tools are kept
 	// only if they are listed as well.
 	ToolAllowlist []string

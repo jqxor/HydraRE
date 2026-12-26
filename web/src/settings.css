@@ -1,0 +1,16 @@
+.settings-page{display:grid;gap:22px;min-width:0}
+.settings-tabs{display:flex;align-items:stretch;gap:2px;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;border-bottom:1px solid var(--border-strong);scrollbar-width:thin}
+.settings-tab-group{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.settings-tab-divider{width:1px;height:20px;margin-inline:8px;background:var(--border)}
+.settings-tab{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:10px 11px;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--muted);font-size:12px;line-height:1.5;text-decoration:none;white-space:nowrap;transition:color .16s ease,border-color .16s ease,background .16s ease}
+.settings-tab:hover{color:var(--text);background:var(--surface-hover)}
+.settings-tab[aria-current]{border-bottom-color:var(--primary);color:var(--text);font-weight:650}
+.settings-tab[aria-current] svg{color:var(--primary)}
+.settings-tab:focus-visible{outline:2px solid var(--primary);outline-offset:-3px;border-radius:4px}
+.settings-view{min-width:0}
+.settings-view>.panel:last-child,.settings-view>.workbench-section:last-child{margin-bottom:0}
+@media(max-width:760px){
+  .settings-page{gap:16px}
+  .settings-tab{padding-inline:9px;font-size:12px}
+  .settings-tab-divider{margin-inline:5px}
+}

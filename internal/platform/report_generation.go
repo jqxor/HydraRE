@@ -1,13 +1,13 @@
 package platform
 
 import (
-	"hydrare/internal/appidentity"
 	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"hydrare/internal/appidentity"
 	"io"
 	"net/http"
 	"os"
@@ -633,7 +633,7 @@ func (rt *RuntimeIntegration) runReportWriter(ctx context.Context, t Task, facts
 		if spec.Provider == nil {
 			spec.Provider = provider.New(providerConfig(bundle.Provider, providerToken))
 			spec.Env = append([]string(nil), os.Environ()...)
-			spec.Env = append(spec.Env, "TZ=Asia/Shanghai")
+			spec.Env = append(spec.Env, "TZ=Asia/Shanghai", "HYDRARE_WORKSPACE="+root)
 			spec.GuardDisabled = !bundle.Selection.guardEnabled()
 			spec.RequireToolGuard = bundle.Selection.guardEnabled()
 			spec.Network = bundle.Selection.Network
@@ -689,7 +689,7 @@ func (rt *RuntimeIntegration) runReportWriter(ctx context.Context, t Task, facts
 	if err != nil {
 		return empty, err
 	}
-	spec.Concurrency, spec.ToolConcurrency = limits.AgentConcurrency, limits.LightToolConcurrency
+	spec.Concurrency, spec.ToolConcurrency, spec.ShellConcurrency = limits.AgentConcurrency, limits.LightToolConcurrency, limits.ShellConcurrency
 	callbacks := agent.Callbacks{Usage: func(sid string, u agent.TokenUsage) error {
 		return rt.store.recordTokenUsage(t.ID, sid, tokenCounters(u), "report_writer")
 	}, Operation: func(op agent.OperationObservation) error {

@@ -1,9 +1,9 @@
 package platform
 
 import (
-	"hydrare/internal/appidentity"
 	"context"
 	"database/sql"
+	"hydrare/internal/appidentity"
 	"path/filepath"
 	"time"
 
@@ -83,7 +83,7 @@ func (rt *RuntimeIntegration) auxiliarySpec(t Task, roleID string, modules ...st
 	if err != nil {
 		return agent.Spec{}, err
 	}
-	return agent.Spec{RoleID: roleID, TaskID: t.ID, Workspace: root, Home: appidentity.AgentHome(root), Database: filepath.Join(rt.store.Root, "agent.sqlite"), Model: b.Provider.Model, Provider: provider.New(providerConfig(b.Provider, token)), ContextWindow: b.Provider.ContextWindow, MaxOutput: b.Provider.MaxOutputTokens, Concurrency: limits.AgentConcurrency, ToolConcurrency: limits.LightToolConcurrency, MaxDepth: -1}, nil
+	return agent.Spec{RoleID: roleID, TaskID: t.ID, Workspace: root, Home: appidentity.AgentHome(root), Database: filepath.Join(rt.store.Root, "agent.sqlite"), Model: b.Provider.Model, Provider: provider.New(providerConfig(b.Provider, token)), ContextWindow: b.Provider.ContextWindow, MaxOutput: b.Provider.MaxOutputTokens, Concurrency: limits.AgentConcurrency, ToolConcurrency: limits.LightToolConcurrency, ShellConcurrency: limits.ShellConcurrency, MaxDepth: -1}, nil
 }
 func (rt *RuntimeIntegration) recoverAuxiliary() {
 	if db, err := storage.Open(filepath.Join(rt.store.Root, "agent.sqlite")); err == nil {

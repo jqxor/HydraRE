@@ -4,7 +4,7 @@ import App from './App'
 import DevicesPage, { type Device, type Inventory } from './DevicesPage'
 import StorePage, { type DownloadJob } from './StorePage'
 import { emptyState, type Sample, type State } from './types'
-import { defaultTaskGoals } from './taskGoals'
+import { defaultTaskGoals, splitTaskGoal } from './taskGoals'
 
 const emulator: Device = { serial: 'emulator-5554', platform: 'android', state: 'online', model: 'Pixel Synthetic', android_version: '15', emulator: true, root_status: 'shell', registered: true }
 const inventory = (devices: Device[]): Inventory => ({ adb_available: true, devices, updated_at: '2026-10-19T00:00:00Z' })
@@ -212,10 +212,14 @@ describe('download-to-task handoff', () => {
     expect(dialog.getByRole('group', { name: '测试样本' })).toBeInTheDocument()
     expect(dialog.getByText('synthetic.apk')).toBeInTheDocument()
     expect(dialog.getByLabelText('所属项目')).toHaveValue(project.id)
-    expect(dialog.getByLabelText('终点 / 验收目标')).toHaveValue(defaultTaskGoals.reverse)
-    fireEvent.change(dialog.getByLabelText('终点 / 验收目标'), { target: { value: '完成合成客户端分析' } })
+    expect(dialog.getByLabelText('目的')).toHaveValue(splitTaskGoal(defaultTaskGoals.reverse).purpose)
+    expect(dialog.getByLabelText('共同验收')).toHaveValue(splitTaskGoal(defaultTaskGoals.reverse).acceptance)
+    fireEvent.change(dialog.getByLabelText('目的'), { target: { value: '完成合成客户端分析' } })
     await dialog.findByRole('option', {name:'合成 Provider · test-model'})
     fireEvent.change(dialog.getByLabelText('模型 Provider'), {target:{value:'provider'}})
+    const picker = dialog.getByLabelText('执行设备 / 模拟器')
+    await waitFor(() => expect(picker).toBeEnabled())
+    fireEvent.change(picker, { target: { value: 'emulator-5554' } })
     fireEvent.click(dialog.getByRole('button', { name: '创建 HydraReAgent 任务' }))
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/tasks', expect.objectContaining({ body: expect.stringContaining('"module":"reverse"') })))
     const request = fetchMock.mock.calls.find(([path]) => path === '/api/tasks')!
@@ -225,7 +229,7 @@ describe('download-to-task handoff', () => {
   it('opens the store globally, then creates a project only when turning a sample into a task',async()=>{
     appAPI(false);render(<App/>);expect(screen.queryByLabelText('当前项目')).not.toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button',{name:'以此样本创建任务'}))
-    let dialog=within(screen.getByRole('dialog'));fireEvent.change(dialog.getByLabelText('项目名称'),{target:{value:project.name}});await waitFor(()=>expect(dialog.getByLabelText('项目执行设备 / 模拟器')).toBeEnabled());fireEvent.change(dialog.getByLabelText('项目执行设备 / 模拟器'),{target:{value:'emulator-5554'}});fireEvent.click(dialog.getByRole('button',{name:'创建项目'}))
+    let dialog=within(screen.getByRole('dialog'));expect(dialog.queryByLabelText('项目执行设备 / 模拟器')).not.toBeInTheDocument();fireEvent.change(dialog.getByLabelText('项目名称'),{target:{value:project.name}});fireEvent.click(dialog.getByRole('button',{name:'创建项目'}))
     await screen.findByRole('heading',{name:'创建安全任务'});dialog=within(screen.getByRole('dialog'))
     expect(dialog.getByRole('group', { name: '测试样本' })).toBeInTheDocument();expect(dialog.getByText('synthetic.apk')).toBeInTheDocument();expect(dialog.getByLabelText('所属项目')).toHaveValue(project.id);expect(dialog.getByRole('checkbox',{name:'客户端'})).toBeChecked()
   })

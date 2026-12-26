@@ -130,7 +130,7 @@ func TestAcceptanceDefaultsUpgradeWithoutChangingCustomizedOrDisabledRoles(t *te
 				if role.Content != "生产验收必须非Root；用户自定义要求" || role.BuiltinVersion != 27 {
 					t.Fatal("customized role overwritten")
 				}
-			} else if role.BuiltinVersion != 36 || !strings.Contains(role.Content, "不追加非Root真机") {
+			} else if role.BuiltinVersion != 38 || !strings.Contains(role.Content, "不追加非Root真机") {
 				t.Fatal("builtin role did not upgrade", role.BuiltinVersion)
 			}
 		})

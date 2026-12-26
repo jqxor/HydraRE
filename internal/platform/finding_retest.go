@@ -1,12 +1,12 @@
 package platform
 
 import (
-	"hydrare/internal/localtime"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"hydrare/internal/localtime"
 	"net/http"
 	"path/filepath"
 	"slices"
@@ -127,6 +127,7 @@ func (s *Store) startFindingRetest(taskID, findingID, requestID, instructions st
 		}
 		t := newTask(source.ProjectID, "复测 · "+truncateText(f.Title, 100), module, entry, "仅复测原漏洞："+f.Title+"。核对触发与实际影响，执行独立正常对照，不开展全量探索。\n"+instructions, id("task"))
 		t.Mode = "native"
+		t.Platform = taskPlatform(source)
 		t.Runtime = &frozen
 		t.SampleID = source.SampleID
 		t.DeviceSerial = source.DeviceSerial

@@ -166,6 +166,7 @@ func certificateRenewalDue(expiresAt string) bool {
 // An older failure has no certificate fingerprint. Show current device metadata
 // separately in the response, without rewriting or reclassifying that failure.
 func (s *Store) presentTask(task *Task) {
+	task.Platform = taskPlatform(*task)
 	presentClosure(task)
 	const legacyError = "流量采集准备失败：任务 CA 缺失、无效或过期"
 	if task.DeviceSerial == "" || !((task.Login != nil && task.Login.Error == legacyError) ||

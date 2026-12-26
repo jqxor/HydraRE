@@ -7,7 +7,7 @@ import (
 
 // toolboxMCPItems are built-in MCP entries for the bundled Docker toolbox.
 // They are seeded only in desktop/Docker mode so the MCP tab and the capability
-// counter reflect the three servers that ship with the repository.
+// counter reflect the servers that ship with the repository.
 func toolboxMCPItems(root string) []RuntimeItem {
 	command := "docker"
 	prefix := []string{"compose"}
@@ -26,6 +26,7 @@ func toolboxMCPItems(root string) []RuntimeItem {
 		entry("pentest-mcp", "Pentest MCP", "pentest-mcp"),
 		entry("rust-asc", "rust_ASC MCP", "rust_ASC mcp"),
 		entry("jadx-mcp", "JADX Headless MCP", "jadx-mcp --transport stdio"),
+		entry("rea-mcp", "REA MCP", "rea mcp"),
 	}
 }
 

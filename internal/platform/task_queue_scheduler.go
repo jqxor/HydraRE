@@ -129,7 +129,7 @@ func (s *Store) dispatchPlannedQueue(tx *sql.Tx) error {
 		if _, err = get[Project](tx, "project", entry.ProjectID); err != nil {
 			return err
 		}
-		if task.Mode == "native" && len(taskSampleIDs(task)) > 0 {
+		if task.Mode == "native" && taskPlatform(task) == TaskPlatformAndroid && len(taskSampleIDs(task)) > 0 {
 			if environment, e := get[DeviceEnvironment](tx, "device_environment", "environment:"+task.DeviceSerial); e == nil && environment.Config.Enabled && environment.Status != "ready" {
 				entry.Status, entry.UpdatedAt = "waiting_device", now()
 				setTaskStatus(&task, "waiting_device")

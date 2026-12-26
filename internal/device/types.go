@@ -1,8 +1,8 @@
 package device
 
 import (
-	"hydrare/internal/downloads"
 	"context"
+	"hydrare/internal/downloads"
 	"net/http"
 	"time"
 )
@@ -12,6 +12,7 @@ type Device struct {
 	DeviceName     string `json:"device_name,omitempty"`
 	Name           string `json:"name,omitempty"`
 	Serial         string `json:"serial"`
+	Fingerprint    string `json:"fingerprint,omitempty"`
 	Platform       string `json:"platform"`
 	State          string `json:"state"`
 	Model          string `json:"model"`

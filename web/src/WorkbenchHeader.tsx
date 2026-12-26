@@ -4,6 +4,7 @@ import {Icon} from './Icon'
 const sections = [
   {title: '工作空间', pages: [
     {id: 'overview', title: '工作总览', icon: 'grid'},
+    {id: 'outcomes', title: '成果总结', icon: 'file'},
     {id: 'projects', title: '项目空间', icon: 'folder'},
     {id: 'tasks', title: '任务工作台', icon: 'route'},
     {id: 'queue', title: '执行队列', icon: 'clock'},
@@ -63,7 +64,7 @@ export default function WorkbenchHeader({page, workspaceLabel, running, online, 
             <Icon name="search" size={16}/><span>快速导航</span><kbd>{/Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'}</kbd>
           </button>
           {availableUpdate && (
-            <a className="desk-update-pill" href="#settings" aria-label={`发现新版本 ${availableUpdate}，前往设置更新`}>
+            <a className="desk-update-pill" href="#settings/updates" aria-label={`发现新版本 ${availableUpdate}，前往设置更新`}>
               <i aria-hidden="true"/>新版本 {availableUpdate}
             </a>
           )}

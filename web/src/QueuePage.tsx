@@ -5,6 +5,7 @@ import {WorkbenchSection} from './WorkbenchSection'
 import {ActionButton,IntegrationEmpty,IntegrationError,IntegrationHeading} from './IntegrationUI'
 import {ExpandableText} from './UIDisclosure'
 import {beijingTime} from './time'
+import {taskPlatformLabel} from './taskPlatform'
 import {emptyQueue,moduleName,moveQueueTasks,queueDeviceConflict,queueStages,type QueueDrop,type QueueEntry,type QueueState} from './queueBoard'
 import './queue-plans.css'
 export type {QueueEntry,QueueState} from './queueBoard'
@@ -74,12 +75,38 @@ export default function QueuePage({onOpenTask}:{onOpenTask:(entry:QueueEntry)=>v
   if(index!==undefined&&rect.height>0){if(event.clientY<rect.top+edge)return{kind:'insert',index};if(event.clientY>rect.bottom-edge)return{kind:'insert',index:index+1}}
   return{kind:'merge',taskId:entry.task_id}
  }
+ function pendingInsertIndex(pending:Element,y:number){
+  const stageElements=Array.from(pending.querySelectorAll<HTMLElement>('.queue-stage-slot > .queue-stage'))
+  let index=0
+  for(const stage of stageElements){const rect=stage.getBoundingClientRect();if(y>rect.top+rect.height/2)index++}
+  return index
+ }
+ function boardTarget(event:DragEvent<HTMLDivElement>):QueueDrop|null{
+  if(!drag.current)return null
+  const element=event.target instanceof Element?event.target:null
+  if(!element)return{kind:'insert',index:stages.length}
+  const shelf=element.closest<HTMLElement>('[data-drop-shelf]')
+  if(shelf&&hasQueuedSource())return{kind:'shelf'}
+  const insert=element.closest<HTMLElement>('[data-drop-insert]')
+  if(insert)return{kind:'insert',index:Number(insert.dataset.dropInsert)}
+  const card=element.closest<HTMLElement>('[data-drop-task]'),id=card?.dataset.dropTask,entry=id?byId.get(id):undefined
+  if(card&&id&&entry&&movable(entry)){
+   const index=stages.findIndex(stage=>stage.includes(id)),rect=card.getBoundingClientRect(),edge=Math.min(18,rect.height/4)
+   if(index>=0&&event.clientY<rect.top+edge)return{kind:'insert',index}
+   if(index>=0&&event.clientY>rect.bottom-edge)return{kind:'insert',index:index+1}
+   return{kind:'merge',taskId:id}
+  }
+  if(shelf)return null
+  const pending=element.closest<HTMLElement>('.queue-pending')
+  if(pending)return{kind:'insert',index:pendingInsertIndex(pending,event.clientY)}
+  return{kind:'insert',index:stages.length}
+ }
  function pointerTarget(x:number,y:number):QueueDrop|null{
   const element=document.elementFromPoint(x,y),shelf=element?.closest<HTMLElement>('[data-drop-shelf]'),insert=element?.closest<HTMLElement>('[data-drop-insert]')
   if(shelf&&hasQueuedSource())return{kind:'shelf'}
   if(insert)return{kind:'insert',index:Number(insert.dataset.dropInsert)}
   const card=element?.closest<HTMLElement>('[data-drop-task]'),id=card?.dataset.dropTask,entry=id?byId.get(id):undefined
-  if(!card||!id||!entry||!movable(entry))return null
+  if(!card||!id||!entry||!movable(entry))return shelf?null:{kind:'insert',index:(element?.closest('.queue-pending')?pendingInsertIndex(element.closest('.queue-pending')!,y):stages.length)}
   const index=stages.findIndex(stage=>stage.includes(id)),rect=card.getBoundingClientRect(),edge=Math.min(18,rect.height/4)
   if(index>=0&&y<rect.top+edge)return{kind:'insert',index}
   if(index>=0&&y>rect.bottom-edge)return{kind:'insert',index:index+1}
@@ -108,7 +135,7 @@ export default function QueuePage({onOpenTask}:{onOpenTask:(entry:QueueEntry)=>v
    <button type="button" className="queue-card-grip" aria-label={`拖动 ${entry.task_name}`} disabled={!canMove||busy} {...grips([entry.task_id])}><Icon name={locked?'lock':'menu'} size={15}/></button>
    <button type="button" className="queue-card-main" aria-label={`查看任务摘要 ${entry.task_name}`} aria-pressed={chosen} onClick={()=>select(entry)} onKeyDown={event=>{if(event.altKey&&index!==undefined&&['ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();move(entry,event.key==='ArrowUp'?-1:1)}}}>
     <span className="queue-card-title"><strong>{entry.task_name}</strong><span className={`queue-card-state ${locked?'is-active':''}`}>{stateNames[status]||status}</span></span>
-    <span className="queue-card-project">{entry.project_name}</span><span className="queue-card-device"><Icon name="phone" size={12}/>{entry.device_serial||'未绑定设备'}</span>
+    <span className="queue-card-project">{entry.project_name}</span><span className="queue-card-device"><Icon name={entry.platform==='windows'?'grid':entry.platform==='linux'?'code':'phone'} size={12}/>{entry.device_serial||taskPlatformLabel(entry.platform)}</span>
     <span className="queue-card-directions">{entry.modules.map(module=>moduleName(module.module)).join(' / ')}</span>
    </button>
   </article>
@@ -128,7 +155,9 @@ export default function QueuePage({onOpenTask}:{onOpenTask:(entry:QueueEntry)=>v
   <div className="queue-workbench">
    <WorkbenchSection className="queue-board" title="执行顺序" description="拖动调整顺序，拖到卡片上组成并行组" ariaLabel="拖动任务队列">
     <header className="queue-board-heading"><div><h2>执行顺序 <span>{queue.waiting.length} 项等待</span></h2><p>{busy?'正在保存…':queue.dispatch_paused?'编排已保存 · 等待开始执行':'队列按顺序派发'}<span aria-live="polite">{notice&&' · 已同步'}</span></p></div><div>{queue.dispatch_paused||!queue.waiting.length?<ActionButton className="primary" icon="play" disabled={busy||!supported||!queue.waiting.length} onClick={()=>void perform('/api/queue/tasks/start',{revision:queue.revision},'POST','队列已开始派发。')}>开始执行</ActionButton>:<ActionButton icon="pause" disabled={busy||!supported} onClick={()=>void perform('/api/queue/tasks/hold',{revision:queue.revision},'POST','已暂停后续派发，当前回合继续运行。')}>暂停派发</ActionButton>}</div></header>
-    <div className="queue-board-content">
+    <div className="queue-board-content"
+     onDragOver={event=>{if(!drag.current)return;const target=boardTarget(event);if(!target)return;event.preventDefault();updateHover(target)}}
+     onDrop={event=>{if(!drag.current)return;const target=boardTarget(event);if(!target){end();return}event.preventDefault();drop(target)}}>
      {runningStages.length>0&&<div className="queue-running-groups">{runningStages.map((ids,index)=>stageGroup(ids,index,true))}<p className="queue-board-note">运行中的回合保持原状态；可在右侧暂停任务后调整。</p></div>}
      <div className="queue-pending" aria-label="等待执行的任务">
       {stages.length===0&&<div className="queue-board-empty"><Icon name="route" size={24}/><strong>{loading?'正在读取队列…':'把任务拖到这里排队'}</strong><p>放在间隙中串行，放在卡片上并行。</p></div>}
@@ -146,7 +175,7 @@ export default function QueuePage({onOpenTask}:{onOpenTask:(entry:QueueEntry)=>v
     <header className="queue-detail-heading"><h2>任务情况</h2><span>{selected?'点击卡片切换':'选择一个任务'}</span></header>
     {selected?<>
      <div className="queue-detail-body"><span className={`queue-detail-status ${selected.status==='running'?'is-active':''}`}>{selected.execution_active&&status!=='running'?'回合收尾':stateNames[status]||status}</span><h3>{selected.task_name}</h3><p className="queue-detail-project">{selected.project_name}</p>
-      <dl className="queue-detail-facts"><div><dt>执行设备</dt><dd>{selected.device_serial||'未绑定设备'}</dd></div><div><dt>测试方向</dt><dd>{selected.modules.map(module=>moduleName(module.module)).join(' / ')}</dd></div><div><dt>队列位置</dt><dd>{selected.status==='running'?'正在执行':chosenStage>=0?`第 ${chosenStage+1} 组${chosenParallel?' · 并行':' · 串行'}`:'未排队'}</dd></div>{selected.task_summary&&<><div><dt>阶段进度</dt><dd>{selected.task_summary.completed_nodes} / {selected.task_summary.total_nodes}</dd></div><div><dt>发现记录</dt><dd>{selected.task_summary.findings}</dd></div><div><dt>最近更新</dt><dd>{beijingTime(selected.task_summary.updated_at,'short')}</dd></div></>}</dl>
+      <dl className="queue-detail-facts"><div><dt>{selected.platform&&selected.platform!=='android'?'执行平台':'执行设备'}</dt><dd>{selected.device_serial||taskPlatformLabel(selected.platform)}</dd></div><div><dt>测试方向</dt><dd>{selected.modules.map(module=>moduleName(module.module)).join(' / ')}</dd></div><div><dt>队列位置</dt><dd>{selected.status==='running'?'正在执行':chosenStage>=0?`第 ${chosenStage+1} 组${chosenParallel?' · 并行':' · 串行'}`:'未排队'}</dd></div>{selected.task_summary&&<><div><dt>阶段进度</dt><dd>{selected.task_summary.completed_nodes} / {selected.task_summary.total_nodes}</dd></div><div><dt>发现记录</dt><dd>{selected.task_summary.findings}</dd></div><div><dt>最近更新</dt><dd>{beijingTime(selected.task_summary.updated_at,'short')}</dd></div></>}</dl>
       {selected.task_summary?.goal&&<div className="queue-detail-text"><h4>任务目标</h4><ExpandableText value={selected.task_summary.goal} limit={200}/></div>}
       {selected.task_summary?.summary&&<div className="queue-detail-text"><h4>当前进展</h4><ExpandableText value={selected.task_summary.summary} limit={220}/></div>}
       <ActionButton icon="arrow" onClick={()=>onOpenTask(selected)}>打开任务详情</ActionButton>

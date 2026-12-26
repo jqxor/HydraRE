@@ -42,7 +42,7 @@ var manifestTokens = []struct{ token, label string }{
 }
 
 func needsPackingCheck(task Task) bool {
-	if task.Discovery != nil {
+	if task.Discovery != nil || taskPlatform(task) != TaskPlatformAndroid {
 		return false
 	}
 	return task.Mode == "native" && !task.PackingChecked && task.PackingReview == "" && len(taskSampleIDs(task)) > 0 && (task.Status == "draft" || task.Status == "cancelled" && task.StartedAt == "")

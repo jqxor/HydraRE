@@ -1,7 +1,7 @@
 import {fireEvent,render,screen,waitFor,within} from '@testing-library/react'
 import {afterEach,expect,it,vi} from 'vitest'
 import TaskGoalEditor from './TaskGoalEditor'
-import {defaultTaskGoals} from './taskGoals'
+import {defaultTaskGoals,splitTaskGoal,taskGoalDefaults} from './taskGoals'
 import type {Task} from './types'
 
 afterEach(()=>vi.unstubAllGlobals())
@@ -15,8 +15,11 @@ it('changes an old target only after an explicit save and sends its current fing
  fireEvent.click(screen.getByRole('button',{name:'调整验收目标'}))
  const field=await screen.findByDisplayValue(task.goal)
  expect(field).toHaveValue('必须非Root生产复验')
+ expect(screen.getByLabelText('共同验收')).toHaveValue('')
+ const defaults=splitTaskGoal(defaultTaskGoals.reverse)
  fireEvent.click(screen.getByRole('button',{name:'恢复默认目标'}))
- expect(field).toHaveValue(defaultTaskGoals.reverse)
+ expect(field).toHaveValue(defaults.purpose)
+ expect(screen.getByLabelText('共同验收')).toHaveValue(defaults.acceptance)
  expect(fetcher).toHaveBeenCalledTimes(1)
  fireEvent.click(screen.getByRole('button',{name:'保存目标'}))
  await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -34,7 +37,7 @@ it('keeps the edit open on a stale fingerprint and never weakens a goal without 
  fireEvent.click(screen.getByRole('button',{name:'调整验收目标'}));await screen.findByDisplayValue(task.goal)
  fireEvent.click(screen.getByRole('button',{name:'保存目标'}))
  expect(await screen.findByRole('alert')).toHaveTextContent('验收目标已变化')
- expect(within(screen.getByRole('dialog')).getByLabelText('终点 / 验收目标')).toHaveValue(task.goal)
+ expect(within(screen.getByRole('dialog')).getByLabelText('目的')).toHaveValue(task.goal)
 })
 
 it('requires an inactive task before editing',()=>{
@@ -53,4 +56,32 @@ it('makes production retesting optional in the default client and joint goals',(
   expect(defaultTaskGoals[module]).toContain('不得把直接读取私有文件')
   expect(defaultTaskGoals[module]).not.toContain('在无 root、无 adb、关闭 USB 调试的设备上')
  }
+})
+
+it('uses Windows and Linux specific client goals without Android-only wording',()=>{
+ for(const platform of ['windows','linux'] as const){
+  const defaults=taskGoalDefaults(platform)
+  const label=platform==='windows'?'Windows':'Linux'
+  for(const module of ['reverse','both'] as const){
+   expect(defaults[module]).toContain(`${label} 客户端目标`)
+   expect(defaults[module]).toContain(`${label} 客户端漏洞分类`)
+   expect(defaults[module]).not.toMatch(/Android|APK|ADB|Frida|App UID|WebView|设备、模拟器|非 Root 真机/)
+  }
+  for(const goal of Object.values(defaults)){
+   expect(goal.length).toBeLessThanOrEqual(4000)
+   expect(new TextEncoder().encode(goal).length).toBeLessThanOrEqual(8000)
+  }
+ }
+})
+
+it('restores the platform-specific default when editing a non-Android task',async()=>{
+ const fetcher=vi.fn(async(_path:string,init?:RequestInit)=>({ok:true,json:async()=>init?.method==='PUT'?{}:{goal:'自定义目标',goal_hash:hash}}))
+ vi.stubGlobal('fetch',fetcher)
+ render(<TaskGoalEditor task={{...task,platform:'windows',goal:'自定义目标'}}/>)
+ fireEvent.click(screen.getByRole('button',{name:'调整验收目标'}))
+ const field=await screen.findByDisplayValue('自定义目标')
+ fireEvent.click(screen.getByRole('button',{name:'恢复默认目标'}))
+ const defaults=splitTaskGoal(taskGoalDefaults('windows').reverse)
+ expect(field).toHaveValue(defaults.purpose)
+ expect(screen.getByLabelText('共同验收')).toHaveValue(defaults.acceptance)
 })

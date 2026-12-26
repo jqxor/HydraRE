@@ -85,7 +85,7 @@ func (rt *RuntimeIntegration) readTaskContext(session *intelSession, input taskC
 		module = q.Module
 		// Large command bodies and frozen role catalogs never enter this Go projection.
 		var raw []byte
-		err = tx.QueryRow(`SELECT json_object('id',id,'project_id',json_extract(body,'$.project_id'),'module',json_extract(body,'$.module'),'status',json_extract(body,'$.status'),'storage_root',coalesce(json_extract(body,'$.storage_root'),''),'work_directory',coalesce(json_extract(body,'$.work_directory'),''),'device_serial',coalesce(json_extract(body,'$.device_serial'),'')) FROM records WHERE kind='task' AND id=? AND json_extract(body,'$.project_id')=?`, session.taskID, session.projectID).Scan(&raw)
+		err = tx.QueryRow(`SELECT json_object('id',id,'project_id',json_extract(body,'$.project_id'),'platform',coalesce(nullif(json_extract(body,'$.platform'),''),'android'),'module',json_extract(body,'$.module'),'status',json_extract(body,'$.status'),'storage_root',coalesce(json_extract(body,'$.storage_root'),''),'work_directory',coalesce(json_extract(body,'$.work_directory'),''),'device_serial',coalesce(json_extract(body,'$.device_serial'),'')) FROM records WHERE kind='task' AND id=? AND json_extract(body,'$.project_id')=?`, session.taskID, session.projectID).Scan(&raw)
 		if err != nil {
 			return err
 		}

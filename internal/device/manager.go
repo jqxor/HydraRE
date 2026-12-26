@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -204,6 +205,163 @@ func parseProperties(output []byte) map[string]string {
 	}
 	return result
 }
+
+var placeholderSerial = map[string]bool{
+	"unknown": true, "none": true, "null": true, "0123456789abcdef": true,
+	"1234567890": true, "0000000000000000": true,
+}
+
+// hardwareFingerprint identifies the physical phone independently of the ADB
+// transport serial. A phone connected by USB and by wireless debugging exposes
+// two different transport serials but the same ro.serialno value.
+func hardwareFingerprint(props map[string]string) string {
+	for _, key := range []string{"ro.serialno", "ro.boot.serialno"} {
+		value := strings.TrimSpace(props[key])
+		if value == "" || len(value) > 128 || strings.ContainsAny(value, " \t\r\n\x00") {
+			continue
+		}
+		lower := strings.ToLower(value)
+		if placeholderSerial[lower] || strings.Trim(lower, "0-") == "" {
+			continue
+		}
+		return value
+	}
+	return ""
+}
+
+func isNetworkSerial(serial string) bool {
+	if _, _, err := net.SplitHostPort(serial); err == nil {
+		return true
+	}
+	lower := strings.ToLower(serial)
+	return strings.Contains(lower, "._adb-tls-") || strings.HasSuffix(lower, "._tcp")
+}
+
+func sameDeviceModel(a, b Device) bool {
+	if a.Model == "" || a.Model != b.Model || a.Emulator != b.Emulator {
+		return false
+	}
+	for _, pair := range [][2]string{
+		{a.DeviceName, b.DeviceName}, {a.AndroidVersion, b.AndroidVersion},
+		{a.SDKLevel, b.SDKLevel}, {a.ABI, b.ABI},
+	} {
+		if pair[0] != "" && pair[1] != "" && pair[0] != pair[1] {
+			return false
+		}
+	}
+	return true
+}
+
+// attachLegacyFingerprints links old registered wireless transports that were
+// saved before fingerprints were persisted. Only an unambiguous match against a
+// single online hardware-serial device of the same model is linked.
+func attachLegacyFingerprints(devices []Device) {
+	online := make([]Device, 0, len(devices))
+	for _, d := range devices {
+		if d.State == "online" && !d.Emulator && d.Fingerprint != "" && !isNetworkSerial(d.Serial) {
+			online = append(online, d)
+		}
+	}
+	for i := range devices {
+		d := &devices[i]
+		if d.Fingerprint != "" || d.State == "online" || !d.Registered || !isNetworkSerial(d.Serial) || d.Model == "" {
+			continue
+		}
+		var match *Device
+		for j := range online {
+			if !sameDeviceModel(*d, online[j]) {
+				continue
+			}
+			if match != nil {
+				match = nil
+				break
+			}
+			match = &online[j]
+		}
+		if match != nil {
+			d.Fingerprint = match.Fingerprint
+		}
+	}
+}
+
+func dedupeDevices(devices []Device) []Device {
+	attachLegacyFingerprints(devices)
+	groups := map[string][]Device{}
+	order := []string{}
+	for _, d := range devices {
+		key := d.Fingerprint
+		if key == "" {
+			key = "serial:" + d.Serial
+		}
+		if _, ok := groups[key]; !ok {
+			order = append(order, key)
+		}
+		groups[key] = append(groups[key], d)
+	}
+	out := make([]Device, 0, len(order))
+	for _, key := range order {
+		group := groups[key]
+		if len(group) == 1 {
+			out = append(out, group[0])
+			continue
+		}
+		sort.SliceStable(group, func(i, j int) bool {
+			a, b := group[i], group[j]
+			pa, pb := 0, 0
+			if a.State == "online" {
+				pa += 2
+			}
+			if b.State == "online" {
+				pb += 2
+			}
+			if a.Registered {
+				pa++
+			}
+			if b.Registered {
+				pb++
+			}
+			if pa != pb {
+				return pa > pb
+			}
+			aHardware, bHardware := a.Serial == a.Fingerprint, b.Serial == b.Fingerprint
+			if aHardware != bHardware {
+				return aHardware
+			}
+			aNetwork, bNetwork := isNetworkSerial(a.Serial), isNetworkSerial(b.Serial)
+			if aNetwork != bNetwork {
+				return !aNetwork
+			}
+			return a.Serial < b.Serial
+		})
+		canonical := group[0]
+		for _, alias := range group[1:] {
+			if canonical.Name == "" {
+				canonical.Name = alias.Name
+			}
+			if canonical.DeviceName == "" {
+				canonical.DeviceName = alias.DeviceName
+			}
+			if canonical.Model == "" {
+				canonical.Model = alias.Model
+			}
+			if canonical.AndroidVersion == "" {
+				canonical.AndroidVersion = alias.AndroidVersion
+			}
+			if canonical.SDKLevel == "" {
+				canonical.SDKLevel = alias.SDKLevel
+			}
+			if canonical.ABI == "" {
+				canonical.ABI = alias.ABI
+			}
+			if canonical.Fingerprint == "" {
+				canonical.Fingerprint = alias.Fingerprint
+			}
+		}
+		out = append(out, canonical)
+	}
+	return out
+}
+
 func identity(output []byte) string {
 	match := uidPattern.FindStringSubmatch(strings.TrimSpace(string(output)))
 	if len(match) != 2 {
@@ -258,6 +416,13 @@ func (m *Manager) probe(ctx context.Context, binary string, d Device) (Device, e
 		return d, commandFailure("读取 adbd 身份", output, err)
 	}
 	d.RootStatus = identity(output)
+	if d.Emulator {
+		// Emulator serials are already unique per instance; generic emulator
+		// images can share build/serial values and must not be merged.
+		d.Fingerprint = ""
+	} else if fingerprint := hardwareFingerprint(props); fingerprint != "" {
+		d.Fingerprint = fingerprint
+	}
 	return d, nil
 }
 func (m *Manager) Inventory(parent context.Context) (Inventory, error) {
@@ -293,24 +458,35 @@ func (m *Manager) Inventory(parent context.Context) (Inventory, error) {
 	}
 	inventory.ADBAvailable = true
 	for _, current := range parseDevices(output) {
-		if stored, ok := registered[current.Serial]; ok {
+		var stored Device
+		wasRegistered := false
+		if found, ok := registered[current.Serial]; ok {
+			stored, wasRegistered = found, true
 			current.Registered = true
-			current.Name = stored.Name
-			current.AVDName = stored.AVDName
-			current.DeviceName = stored.DeviceName
+			current.Name = found.Name
+			current.AVDName = found.AVDName
+			current.DeviceName = found.DeviceName
 			if current.Model == "" {
-				current.Model = stored.Model
+				current.Model = found.Model
 			}
-			current.AndroidVersion = stored.AndroidVersion
-			current.SDKLevel = stored.SDKLevel
-			current.ABI = stored.ABI
-			current.Emulator = stored.Emulator
+			current.AndroidVersion = found.AndroidVersion
+			current.SDKLevel = found.SDKLevel
+			current.ABI = found.ABI
+			current.Emulator = found.Emulator
+			current.Fingerprint = found.Fingerprint
 			delete(registered, current.Serial)
 		}
 		if ctx.Err() == nil {
 			current, err = m.probe(ctx, binary, current)
 			if err != nil {
 				inventory.ADBError = err.Error()
+			}
+		}
+		if wasRegistered && ctx.Err() == nil && current.Fingerprint != "" && current.Fingerprint != stored.Fingerprint {
+			// Keep the registered snapshot's fingerprint current so an offline
+			// transport alias can be recognized as the same phone later.
+			if saveErr := m.registry.Save(ctx, current); saveErr == nil {
+				stored.Fingerprint = current.Fingerprint
 			}
 		}
 		inventory.Devices = append(inventory.Devices, current)
@@ -320,6 +496,13 @@ func (m *Manager) Inventory(parent context.Context) (Inventory, error) {
 		d.RootStatus = "unknown"
 		inventory.Devices = append(inventory.Devices, d)
 	}
+	attachLegacyFingerprints(inventory.Devices)
+	for _, d := range inventory.Devices {
+		if stored, ok := registered[d.Serial]; ok && d.Registered && d.Fingerprint != "" && stored.Fingerprint != d.Fingerprint {
+			_ = m.registry.Save(ctx, d)
+		}
+	}
+	inventory.Devices = dedupeDevices(inventory.Devices)
 	sort.SliceStable(inventory.Devices, func(i, j int) bool { return inventory.Devices[i].Serial < inventory.Devices[j].Serial })
 	return inventory, nil
 }

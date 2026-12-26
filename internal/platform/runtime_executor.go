@@ -451,7 +451,7 @@ func (rt *RuntimeIntegration) execute(ctx context.Context, t Task, q QueueEntry,
 	}
 	if err == nil && !platformValidation && !reviewOnly {
 		deviceRun = rt.startDevice(ctx, t, q, run, capture)
-		if deviceRun == nil && q.Module == "backend" && ctx.Err() == nil {
+		if deviceRun == nil && q.Module == "backend" && ctx.Err() == nil && taskPlatform(t) == TaskPlatformAndroid {
 			err = rt.noteAbsentDeviceCapture(t)
 		}
 	}

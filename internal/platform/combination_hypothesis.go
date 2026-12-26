@@ -31,7 +31,7 @@ type CombinationHypothesis struct {
 }
 
 func mobileValidation(t Task) bool {
-	return len(taskSampleIDs(t)) > 0 && (t.Module == "reverse" || t.Module == "both")
+	return taskPlatform(t) == TaskPlatformAndroid && len(taskSampleIDs(t)) > 0 && (t.Module == "reverse" || t.Module == "both")
 }
 func hypothesisMissing(h *CombinationHypothesis) []string {
 	if h == nil {

@@ -42,14 +42,14 @@ type child struct {
 	cancel                 context.CancelFunc
 }
 type team struct {
-	resources             *scheduler.Resources
-	life                  *lifecycle.Group
-	budget                *delegationBudget
-	models, reads, writes *scheduler.Pool
-	grace                 time.Duration
-	maxChildren           int
-	mu                    sync.Mutex
-	children              map[string]*child
+	resources                       *scheduler.Resources
+	life                            *lifecycle.Group
+	budget                          *delegationBudget
+	models, reads, writes, parallel *scheduler.Pool
+	grace                           time.Duration
+	maxChildren                     int
+	mu                              sync.Mutex
+	children                        map[string]*child
 }
 type engine struct {
 	lastActivity atomic.Int64
@@ -120,7 +120,11 @@ func Run(ctx context.Context, s Spec, cb Callbacks) (string, error) {
 	if maxChildren <= 0 {
 		maxChildren = 16
 	}
-	g := &team{resources: scheduler.NewResources(), life: lifecycle.New(ctx), budget: &delegationBudget{tokens: s.DelegationTokens}, models: models, reads: scheduler.New(max(1, s.ToolConcurrency)), writes: scheduler.New(1), grace: grace, maxChildren: maxChildren, children: map[string]*child{}}
+	shellConcurrency := s.ShellConcurrency
+	if shellConcurrency <= 0 {
+		shellConcurrency = 4
+	}
+	g := &team{resources: scheduler.NewResources(), life: lifecycle.New(ctx), budget: &delegationBudget{tokens: s.DelegationTokens}, models: models, reads: scheduler.New(max(1, s.ToolConcurrency)), writes: scheduler.New(1), parallel: scheduler.New(shellConcurrency), grace: grace, maxChildren: maxChildren, children: map[string]*child{}}
 	defer g.life.Close()
 	return run(ctx, s, cb, g)
 }

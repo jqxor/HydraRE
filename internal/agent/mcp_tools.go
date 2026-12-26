@@ -84,12 +84,22 @@ func (e *engine) loadMCPTools(ctx context.Context, server MCPServer, client *mcp
 				return nil, fmt.Errorf("invalid or duplicate MCP tool definition")
 			}
 			names[remote] = true
-			def := contract.Tool{Name: mcpToolAlias(server.ID, remote), Description: "MCP " + server.ID + " / " + remote + "\n" + t.Description, Schema: t.Schema, ReadOnly: t.Annotations.ReadOnly && server.Transport == "inprocess", ConcurrentSafe: false}
+			readOnly := t.Annotations.ReadOnly && server.Transport == "inprocess"
+			lane := laneWrite
+			if readOnly {
+				lane = laneRead
+			} else if server.Transport != "inprocess" {
+				// External analysis servers (REA, JADX, pentest tools) own their
+				// process and workspace paths; let independent calls run in the
+				// parallel lane instead of blocking the whole team.
+				lane = laneParallel
+			}
+			def := contract.Tool{Name: mcpToolAlias(server.ID, remote), Description: "MCP " + server.ID + " / " + remote + "\n" + t.Description, Schema: t.Schema, ReadOnly: readOnly, ConcurrentSafe: readOnly}
 			if e.toolSources == nil {
 				e.toolSources = map[string]toolSource{}
 			}
 			e.toolSources[def.Name] = toolSource{Server: server.ID, Tool: remote, Platform: server.Transport == "inprocess"}
-			result = append(result, runtimeTool{definition: def, run: func(callctx context.Context, c contract.Call) (contract.ToolResult, error) {
+			result = append(result, runtimeTool{definition: def, lane: lane, run: func(callctx context.Context, c contract.Call) (contract.ToolResult, error) {
 				raw, err := client.Call(callctx, "tools/call", map[string]any{"name": remote, "arguments": c.Arguments})
 				if err != nil {
 					return contract.ToolResult{}, err

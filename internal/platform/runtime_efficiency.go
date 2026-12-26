@@ -33,7 +33,7 @@ func runtimeEfficiencyPolicy(child bool) string {
 	if child {
 		return text + "当前子 Agent 围绕简报中的独立问题工作，可继续委派具体缺口，继承相同能力目录，不重复基础测绘；复用主线程给出的材料。没有新证据则返回明确断点，避免循环等待。\n"
 	}
-	return text + "主 Agent 先建立共享材料索引，再决定自己完成还是委派一个专家；仅在材料已就绪且问题互不重叠时，按设置中的 Agent 并发上限并行。上限不是必须创建的线程数，不要按角色数量扇出，不与专家重复扫描。agent_spawn 指定 fork_context:false，使用紧凑简报，不传完整历史；不为第三方模型臆设 reasoning_effort。复用已有线程继续同一问题，完成后及时关闭。派发前确认没有同职责未完成线程；主线程等待时只做独立工作，阶段结束核对覆盖与证据门。\n"
+	return text + "主 Agent 按 Planner/Worker 框架工作：先快速分诊并维护 handoff/<模块>/plan.json，再把互不依赖的 intent 用 agent_spawn_batch 并行派发，不等所有线程才开始独立工作；不要为了省 token 把可并行工作串行单发。agent_spawn 指定 fork_context:false，使用紧凑简报，不传完整历史；不为第三方模型臆设 reasoning_effort。复用已有线程继续同一问题，完成后及时关闭。派发前确认没有同职责未完成线程，不与 Worker 重复扫描；主线程等待时只做独立协调/整合工作，阶段结束核对覆盖与证据门。\n"
 }
 
 // Startup context is an index, not another copy of the frozen role catalog,

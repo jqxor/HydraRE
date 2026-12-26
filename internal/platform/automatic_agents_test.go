@@ -42,7 +42,7 @@ func TestAutomaticAgentsResolveEachDirectionAndKeepCatalog(t *testing.T) {
 					t.Fatal("automatic selection lost builtin expert", required)
 				}
 			}
-			if len(bundle.Skills) != 21 || bundle.CapabilityMode != "auto" {
+			if len(bundle.Skills) != 24 || bundle.CapabilityMode != "auto" {
 				t.Fatal("automatic capabilities lost")
 			}
 		}

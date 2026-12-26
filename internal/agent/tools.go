@@ -18,10 +18,19 @@ import (
 	"time"
 )
 
+type toolLane uint8
+
+const (
+	laneWrite toolLane = iota
+	laneRead
+	laneParallel
+)
+
 type runtimeTool struct {
 	definition contract.Tool
 	run        func(context.Context, contract.Call) (contract.ToolResult, error)
 	control    bool
+	lane       toolLane
 }
 
 func (e *engine) add(t runtimeTool) error {
@@ -73,7 +82,11 @@ func (e *engine) registerTools(ctx context.Context) (func(), error) {
 	}
 	root := e.spec.Workspace
 	add := func(name, description string, schema map[string]any, read, control bool, fn func(context.Context, contract.Call) (contract.ToolResult, error)) {
-		e.tools[name] = runtimeTool{contract.Tool{Name: name, Description: description, Schema: schema, ReadOnly: read, ConcurrentSafe: read}, fn, control}
+		lane := laneWrite
+		if read {
+			lane = laneRead
+		}
+		e.tools[name] = runtimeTool{contract.Tool{Name: name, Description: description, Schema: schema, ReadOnly: read, ConcurrentSafe: read}, fn, control, lane}
 	}
 	e.registerFileTools(add)
 	if e.spec.Reply != nil {
@@ -94,11 +107,12 @@ func (e *engine) registerTools(ctx context.Context) (func(), error) {
 	add("current_time", "返回当前北京时间（Asia/Shanghai）及带 +08:00 时区的标准时间。", tool.Object(map[string]any{}), true, false, func(ctx context.Context, c contract.Call) (contract.ToolResult, error) {
 		return jsonTool(map[string]string{"timezone": "Asia/Shanghai", "time": time.Now().In(localtime.Beijing).Format(time.RFC3339), "display": localtime.Display(time.Now().Format(time.RFC3339))})
 	})
-	add("shell", "在任务工作区运行Shell命令。支持rg/文件处理/已安装工具；默认120秒，最多600秒，保留完整输出文件。", tool.Object(map[string]any{"command": tool.String(), "timeout_seconds": map[string]any{"type": "integer"}, "max_output_tokens": map[string]any{"type": "integer", "minimum": 1, "maximum": 20000}}, "command"), false, false, func(ctx context.Context, c contract.Call) (contract.ToolResult, error) {
+	add("shell", "在任务工作区运行Shell命令。支持rg/文件处理/已安装工具；默认120秒，最多600秒，保留完整输出文件。可用 backend=host|docker|wsl 临时选择执行环境。", tool.Object(map[string]any{"command": tool.String(), "timeout_seconds": map[string]any{"type": "integer"}, "max_output_tokens": map[string]any{"type": "integer", "minimum": 1, "maximum": 20000}, "backend": map[string]any{"type": "string", "enum": []string{"host", "docker", "wsl"}}}, "command"), false, false, func(ctx context.Context, c contract.Call) (contract.ToolResult, error) {
 		var a struct {
 			Command         string
-			Timeout         int `json:"timeout_seconds"`
-			MaxOutputTokens int `json:"max_output_tokens"`
+			Timeout         int    `json:"timeout_seconds"`
+			MaxOutputTokens int    `json:"max_output_tokens"`
+			Backend         string `json:"backend"`
 		}
 		json.Unmarshal(c.Arguments, &a)
 		if a.Timeout <= 0 {
@@ -106,7 +120,17 @@ func (e *engine) registerTools(ctx context.Context) (func(), error) {
 		}
 		tctx, cancel := context.WithTimeout(ctx, time.Duration(min(a.Timeout, 600))*time.Second)
 		defer cancel()
-		text, code, err := execution.Shell(tctx, root, a.Command, e.spec.Env, e.state.ID+"-"+c.ID)
+		shellEnv := e.spec.Env
+		if a.Backend == "host" || a.Backend == "docker" || a.Backend == "wsl" {
+			shellEnv = make([]string, 0, len(e.spec.Env)+1)
+			for _, item := range e.spec.Env {
+				if name, _, ok := strings.Cut(item, "="); !ok || !strings.EqualFold(name, "HYDRARE_SHELL_BACKEND") {
+					shellEnv = append(shellEnv, item)
+				}
+			}
+			shellEnv = append(shellEnv, "HYDRARE_SHELL_BACKEND="+a.Backend)
+		}
+		text, code, err := execution.Shell(tctx, root, a.Command, shellEnv, e.state.ID+"-"+c.ID)
 		if e.cb.Command != nil {
 			if ce := e.cb.Command(CommandObservation{ID: c.ID, ThreadID: e.state.ID, Command: a.Command, CWD: root, Output: text, ExitCode: &code}); ce != nil {
 				return contract.ToolResult{}, ce
@@ -127,6 +151,12 @@ func (e *engine) registerTools(ctx context.Context) (func(), error) {
 		}
 		return contract.ToolResult{Text: text, Error: err != nil}, nil
 	})
+	// Shell commands run in independent processes and write unique command logs,
+	// so parallel workers can decompile/unpack/scan at the same time. Workspace
+	// writes and mutating in-process tools keep their own exclusive lane.
+	shellTool := e.tools["shell"]
+	shellTool.lane = laneParallel
+	e.tools["shell"] = shellTool
 	add("session_history", "读取当前会话持久化事件，每次最多500条，返回正文有界摘要。", tool.Object(map[string]any{"after": map[string]any{"type": "integer"}, "query": tool.String()}), true, false, func(ctx context.Context, c contract.Call) (contract.ToolResult, error) {
 		var a struct {
 			After int64
@@ -281,20 +311,40 @@ func (e *engine) execute(ctx context.Context, call contract.Call) (contract.Tool
 	var release func()
 	var err error
 	if !t.control {
-		pool := e.team.writes
-		if t.definition.ReadOnly && t.definition.ConcurrentSafe {
-			pool = e.team.reads
+		switch t.lane {
+		case laneRead:
+			release, err = e.team.reads.Acquire(ctx)
+			if err != nil {
+				return contract.ToolResult{}, err
+			}
+			defer release()
+			releaseResource, resourceErr := e.team.resources.Acquire(ctx, true)
+			if resourceErr != nil {
+				return contract.ToolResult{}, resourceErr
+			}
+			defer releaseResource()
+		case laneParallel:
+			pool := e.team.parallel
+			if pool == nil {
+				pool = e.team.writes
+			}
+			release, err = pool.Acquire(ctx)
+			if err != nil {
+				return contract.ToolResult{}, err
+			}
+			defer release()
+		default:
+			release, err = e.team.writes.Acquire(ctx)
+			if err != nil {
+				return contract.ToolResult{}, err
+			}
+			defer release()
+			releaseResource, resourceErr := e.team.resources.Acquire(ctx, false)
+			if resourceErr != nil {
+				return contract.ToolResult{}, resourceErr
+			}
+			defer releaseResource()
 		}
-		release, err = pool.Acquire(ctx)
-		if err != nil {
-			return contract.ToolResult{}, err
-		}
-		defer release()
-		releaseResource, resourceErr := e.team.resources.Acquire(ctx, t.definition.ReadOnly && t.definition.ConcurrentSafe)
-		if resourceErr != nil {
-			return contract.ToolResult{}, resourceErr
-		}
-		defer releaseResource()
 	}
 	e.state.Dispatching = call.ID
 	if err = e.store.Commit(&e.state, "tool.started", call); err != nil {

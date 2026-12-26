@@ -137,10 +137,6 @@ func NewHandlerWithIntegrations(store *Store, webDir, addr string, integrations 
 		if !jsonBody(w, r, &body) {
 			return
 		}
-		if strings.TrimSpace(body.DeviceSerial) == "" {
-			respond(w, 400, nil, bad("请选择项目执行设备或模拟器"))
-			return
-		}
 		v, e := store.createProject(body.Name, body.Description, body.Scope, strings.TrimSpace(body.DeviceSerial))
 		respond(w, 201, v, e)
 	})
@@ -148,6 +144,7 @@ func NewHandlerWithIntegrations(store *Store, webDir, addr string, integrations 
 		var body struct {
 			HTTPSMode    string             `json:"https_mode"`
 			ProjectID    string             `json:"project_id"`
+			Platform     string             `json:"platform"`
 			DeviceSerial string             `json:"device_serial"`
 			Name         string             `json:"name"`
 			Module       string             `json:"module"`
@@ -163,7 +160,7 @@ func NewHandlerWithIntegrations(store *Store, webDir, addr string, integrations 
 		if !jsonBody(w, r, &body) {
 			return
 		}
-		v, e := store.CreateTaskWithOptions(body.ProjectID, body.Name, body.Module, body.Entry, body.Goal, TaskOptions{LoginMode: body.LoginMode, HTTPSMode: body.HTTPSMode, AutoValidation: body.Mode == "native", DeviceSerial: body.DeviceSerial, ClientEntry: body.ClientEntry, SampleID: body.SampleID, SerialQueue: body.SerialQueue, Mode: body.Mode, Runtime: body.Runtime})
+		v, e := store.CreateTaskWithOptions(body.ProjectID, body.Name, body.Module, body.Entry, body.Goal, TaskOptions{Platform: body.Platform, LoginMode: body.LoginMode, HTTPSMode: body.HTTPSMode, AutoValidation: body.Mode == "native", DeviceSerial: body.DeviceSerial, ClientEntry: body.ClientEntry, SampleID: body.SampleID, SerialQueue: body.SerialQueue, Mode: body.Mode, Runtime: body.Runtime})
 		if e == nil && v.Discovery == nil && body.LoginMode == "install" && integrations.Runtime != nil {
 			if prepared, prepareErr := integrations.Runtime.startTaskLogin(v.ID); prepareErr == nil {
 				v = prepared
@@ -490,7 +487,13 @@ func (h *HTTP) upload(w http.ResponseWriter, r *http.Request) {
 			platform = "android"
 		case ".ipa":
 			platform = "ios"
-		case ".bin", ".img", ".fw":
+		case ".exe", ".dll", ".sys", ".msi", ".scr", ".com", ".cpl", ".ocx", ".ps1", ".bat", ".cmd":
+			platform = "windows"
+		case ".elf", ".so", ".sh", ".deb", ".rpm":
+			platform = "linux"
+		case ".bin":
+			platform = "binary"
+		case ".img", ".fw":
 			platform = "firmware"
 		}
 		metadata = Sample{StorageRoot: uploadRoot, ID: sampleID, Name: name, Platform: platform, Size: size, SHA256: hex.EncodeToString(hash.Sum(nil)), CreatedAt: now()}

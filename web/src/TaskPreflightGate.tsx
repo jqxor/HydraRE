@@ -52,7 +52,7 @@ export default function TaskPreflightGate({task,busy,confirmPending,onCancelConf
    <div className="task-preflight-actions">
     {canPrepare&&<button type="button" className="button primary" disabled={busy||preparing||checking} onClick={()=>void prepareDevice()}><Icon name="shield" size={14}/>{preparing?'正在准备设备…':'一键准备设备环境'}</button>}
     {report?.blocking&&!providerBlocked&&<a className="button" href="#devices">前往设备管理</a>}
-    {providerBlocked&&<a className="button" href="#settings">前往设置配置模型</a>}
+    {providerBlocked&&<a className="button" href="#settings/runtime">前往设置配置模型</a>}
     <button type="button" className="button" disabled={checking||preparing} onClick={()=>void check()}><Icon name="refresh" size={14}/>{checking?'检测中…':'重新体检'}</button>
    </div>
   </header>

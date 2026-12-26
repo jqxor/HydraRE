@@ -16,8 +16,8 @@ describe('project workspaces and module queue',()=>{
     const fetchMock=vi.fn(async(path:string,init?:RequestInit)=>path==='/api/projects'&&init?.method ? response(a,201) : response(path==='/api/devices'?{devices:[{serial:'emulator-5554',registered:true,state:'online'}]}:path==='/api/projects'?{projects:[]}:emptyState))
     vi.stubGlobal('fetch',fetchMock);render(<App/>);await screen.findByRole('heading',{name:'工作总览'})
     fireEvent.click(screen.getByRole('button',{name:'创建项目'}));const modal=within(screen.getByRole('dialog'));fireEvent.change(modal.getByLabelText('项目名称'),{target:{value:'无范围项目'}})
-    expect(modal.getByLabelText(/授权范围/)).not.toBeRequired();await waitFor(()=>expect(modal.getByLabelText('项目执行设备 / 模拟器')).toBeEnabled());fireEvent.change(modal.getByLabelText('项目执行设备 / 模拟器'),{target:{value:'emulator-5554'}});fireEvent.click(modal.getByRole('button',{name:'创建项目'}))
-    await waitFor(()=>expect(fetchMock).toHaveBeenCalledWith('/api/projects',expect.objectContaining({body:JSON.stringify({name:'无范围项目',description:'',device_serial:'emulator-5554',scope:[]})})))
+    expect(modal.getByLabelText(/授权范围/)).not.toBeRequired();expect(modal.queryByLabelText('项目执行设备 / 模拟器')).not.toBeInTheDocument();fireEvent.click(modal.getByRole('button',{name:'创建项目'}))
+    await waitFor(()=>expect(fetchMock).toHaveBeenCalledWith('/api/projects',expect.objectContaining({body:JSON.stringify({name:'无范围项目',description:'',scope:[]})})))
   })
   it('switches project and task context without showing another project intelligence',async()=>{
     window.location.hash='#intelligence'
@@ -34,18 +34,18 @@ describe('project workspaces and module queue',()=>{
     const changed=vi.fn(async()=>{}),fetchMock=vi.fn(async(path:string)=>path==='/api/devices'?response({adb_available:true,devices:[],updated_at:''}):response({...a,name:'新项目名称'}));vi.stubGlobal('fetch',fetchMock)
     render(<ProjectManager projects={[a]} currentProjectId="a" onSelect={vi.fn()} onCreate={vi.fn()} onCreateTask={vi.fn()} onChanged={changed} onDeleted={vi.fn()}/>)
     fireEvent.click(screen.getByRole('button',{name:'编辑'}));const dialog=within(screen.getByRole('dialog'));fireEvent.change(dialog.getByLabelText('项目名称'),{target:{value:'新项目名称'}});fireEvent.click(dialog.getByRole('button',{name:'保存项目'}))
-    await waitFor(()=>expect(fetchMock).toHaveBeenCalledWith('/api/projects/a',expect.objectContaining({method:'PUT',body:JSON.stringify({name:'新项目名称',description:'',scope:[],device_serial:'emulator-5554'})})))
+    await waitFor(()=>expect(fetchMock).toHaveBeenCalledWith('/api/projects/a',expect.objectContaining({method:'PUT',body:JSON.stringify({name:'新项目名称',description:'',scope:[]})})))
     await waitFor(()=>expect(changed).toHaveBeenCalledTimes(1))
   })
-  it('sets a default capture device in the project editor',async()=>{
-    const withDevice={...a,device_serial:'emulator-5554'}
-    const changed=vi.fn(async()=>{}),fetchMock=vi.fn(async(path:string)=>path==='/api/devices'?response({adb_available:true,devices:[{serial:'emulator-5554',platform:'android',state:'online',model:'Pixel Demo',android_version:'16',emulator:true,root_status:'shell',registered:true},{serial:'phone-1',platform:'android',state:'offline',model:'Phone',android_version:'',emulator:false,root_status:'unknown',registered:true}],updated_at:''}):response(withDevice));vi.stubGlobal('fetch',fetchMock)
-    render(<ProjectManager projects={[withDevice]} currentProjectId="a" onSelect={vi.fn()} onCreate={vi.fn()} onCreateTask={vi.fn()} onChanged={changed} onDeleted={vi.fn()}/>)
+  it('does not expose project-level device selection and saves without a device',async()=>{
+    const changed=vi.fn(async()=>{}),fetchMock=vi.fn(async()=>response(a));vi.stubGlobal('fetch',fetchMock)
+    render(<ProjectManager projects={[a]} currentProjectId="a" onSelect={vi.fn()} onCreate={vi.fn()} onCreateTask={vi.fn()} onChanged={changed} onDeleted={vi.fn()}/>)
+    expect(screen.queryByRole('button',{name:'资源采集'})).not.toBeInTheDocument()
+    expect(screen.queryByText('执行设备')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button',{name:'编辑'}));const dialog=within(screen.getByRole('dialog'))
-    await waitFor(()=>expect(dialog.getByLabelText(/项目执行设备/)).toHaveValue('emulator-5554'))
-    fireEvent.change(dialog.getByLabelText(/项目执行设备/),{target:{value:'phone-1'}})
+    expect(dialog.queryByLabelText(/项目执行设备/)).not.toBeInTheDocument()
     fireEvent.click(dialog.getByRole('button',{name:'保存项目'}))
-    await waitFor(()=>expect(fetchMock).toHaveBeenCalledWith('/api/projects/a',expect.objectContaining({method:'PUT',body:JSON.stringify({name:'项目 A',description:'',scope:[],device_serial:'phone-1'})})))
+    await waitFor(()=>expect(fetchMock).toHaveBeenCalledWith('/api/projects/a',expect.objectContaining({method:'PUT',body:JSON.stringify({name:'项目 A',description:'',scope:[]})})))
   })
   it('offers project deletion after confirmation without archive controls',async()=>{
     const changed=vi.fn(async()=>{}),deleted=vi.fn(),fetchMock=vi.fn(async()=>response({deleted:true}));vi.stubGlobal('fetch',fetchMock)

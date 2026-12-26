@@ -68,6 +68,15 @@ it('keeps a rejected revision visible and never shows an uncommitted folder',asy
  expect(await screen.findByRole('alert')).toHaveTextContent('队列已变化');await waitFor(()=>expect(fetcher.mock.calls.filter(([path])=>path==='/api/queue/tasks')).toHaveLength(2))
  expect(screen.queryByRole('region',{name:/并行组/})).not.toBeInTheDocument();expect(screen.getByRole('alert')).toHaveTextContent('队列已变化')
 })
+
+it('accepts dropping a task onto the empty queue board content',async()=>{
+ const {fetcher,container}=setup()
+ await waitFor(()=>expect(container.querySelector('[data-queue-target="C"]')).not.toBeNull())
+ const source=container.querySelector('[data-queue-target="C"]')!,target=container.querySelector('.queue-board-empty')!,dataTransfer={setData:vi.fn(),effectAllowed:'move'}
+ fireEvent.dragStart(source,{dataTransfer});fireEvent.dragOver(target,{dataTransfer});fireEvent.drop(target,{dataTransfer})
+ await waitFor(()=>expect(fetcher).toHaveBeenCalledWith('/api/queue/tasks/layout',expect.objectContaining({method:'PUT',body:JSON.stringify({revision:7,stages:[['C']]})})))
+})
+
 it('supports touch dragging on the handle and cancels a gesture without writing',async()=>{
  const {fetcher,container}=setup();const handle=await screen.findByRole('button',{name:'拖动 任务 A'}),target=container.querySelector('[data-queue-target="C"]')!
  const previous=document.elementFromPoint;Object.defineProperty(document,'elementFromPoint',{configurable:true,value:()=>target})

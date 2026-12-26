@@ -1,13 +1,13 @@
 package agent
 
 import (
-	"hydrare/internal/agent/contract"
-	"hydrare/internal/modelapi"
-	"hydrare/internal/storage"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/modelapi"
+	"hydrare/internal/storage"
 	"os"
 	"path/filepath"
 	"strings"
@@ -150,6 +150,49 @@ func TestChildUsesIndependentContextAndOneModelSlot(t *testing.T) {
 	defer cancel()
 	if _, err := Run(ctx, s, Callbacks{}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestAgentWaitAnyReturnsFirstCompletedChild(t *testing.T) {
+	var parentSteps atomic.Int32
+	p := modelFunc(func(ctx context.Context, r contract.Request, d func(string) error) (contract.Response, error) {
+		if r.System == "worker rules" {
+			if strings.Contains(r.Messages[len(r.Messages)-1].Text, "slow") {
+				select {
+				case <-time.After(250 * time.Millisecond):
+				case <-ctx.Done():
+					return contract.Response{}, ctx.Err()
+				}
+				return contract.Response{Text: "slow worker result"}, nil
+			}
+			return contract.Response{Text: "fast worker result"}, nil
+		}
+		switch parentSteps.Add(1) {
+		case 1:
+			return contract.Response{Calls: []contract.Call{
+				{ID: "spawn_fast", Name: "agent_spawn", Arguments: json.RawMessage(`{"role":"worker","prompt":"fast job"}`)},
+				{ID: "spawn_slow", Name: "agent_spawn", Arguments: json.RawMessage(`{"role":"worker","prompt":"slow job"}`)},
+			}}, nil
+		case 2:
+			return contract.Response{Calls: []contract.Call{{ID: "wait_any", Name: "agent_wait_any", Arguments: json.RawMessage(`{"timeout_seconds":2}`)}}}, nil
+		case 3:
+			last := r.Messages[len(r.Messages)-1]
+			if last.Role != "tool" || !strings.Contains(last.Text, "fast worker result") || strings.Contains(last.Text, "slow worker result") {
+				t.Fatalf("wait_any did not return the first finished child: %+v", last)
+			}
+			// A text-only response triggers joinChildren for the still-running
+			// slow worker, so the next step is the final completion.
+			return contract.Response{Text: "received"}, nil
+		default:
+			return contract.Response{Text: "parent done"}, nil
+		}
+	})
+	s := testSpec(t, p)
+	s.Roles = []Role{{ID: "worker", Name: "Worker", Instructions: "worker rules"}}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if out, err := Run(ctx, s, Callbacks{}); err != nil || out != "parent done" {
+		t.Fatal(out, err)
 	}
 }
 

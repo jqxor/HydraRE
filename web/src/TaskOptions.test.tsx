@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { defaultTaskGoals } from './taskGoals'
+import { defaultTaskGoals, splitTaskGoal, taskGoalDefaults } from './taskGoals'
 import { emptyState, type State, type Task } from './types'
 
 const project = { device_serial:'emulator-5554', id: 'project-options', name: '方向与队列测试', description: '合成数据', scope: ['https://api.example.test'], created_at: '2026-10-19T00:00:00Z' }
@@ -43,17 +43,24 @@ async function openCreate() {
   return within(screen.getByRole('dialog'))
 }
 async function pickSample(dialog: ReturnType<typeof within>) {
-  fireEvent.click(dialog.getByRole('button', { name: '从样本库选择 APK' }))
+  fireEvent.click(dialog.getByRole('button', { name: '从样本库选择样本' }))
   fireEvent.click(await dialog.findByRole('option', { name: /synthetic\.apk/ }))
 }
+async function chooseDevice(dialog: ReturnType<typeof within>) {
+  const picker = dialog.queryByLabelText('执行设备 / 模拟器')
+  if (!picker) return
+  await waitFor(() => expect(picker).toBeEnabled())
+  fireEvent.change(picker, { target: { value: 'emulator-5554' } })
+}
 async function fillTask(dialog: ReturnType<typeof within>, entry = 'https://api.example.test', goal: string | null = '保存动态验证证据') {
+  await chooseDevice(dialog)
   const serverInput = dialog.queryByLabelText(/^服务端入口/)
   if (serverInput) fireEvent.change(serverInput, { target: { value: entry } })
   await dialog.findByRole('option', {name:'合成 Provider · test-model'})
   fireEvent.change(dialog.getByLabelText('模型 Provider'), {target:{value:'provider'}})
   fireEvent.change(dialog.getByLabelText('任务名称'), { target: { value: '新安全任务' } })
   await pickSample(dialog)
-  if (goal !== null) fireEvent.change(dialog.getByLabelText('终点 / 验收目标'), { target: { value: goal } })
+  if (goal !== null) fireEvent.change(dialog.getByLabelText('目的'), { target: { value: goal } })
 }
 async function submitted(fetchMock: ReturnType<typeof vi.fn>) {
   await waitFor(() => expect(fetchMock.mock.calls.some(([path]) => path === '/api/tasks')).toBe(true))
@@ -76,6 +83,7 @@ describe('task directions and queue options', () => {
     const {fetchMock}=mockAPI();const dialog=await openCreate()
     expect(dialog.getByLabelText(/^服务端入口/)).not.toBeRequired()
     fireEvent.change(dialog.getByLabelText('任务名称'),{target:{value:'接口采集'}})
+    await chooseDevice(dialog)
     await pickSample(dialog);fireEvent.click(dialog.getByRole('button',{name:'创建 HydraReAgent 任务'}))
     expect(await submitted(fetchMock)).toMatchObject({module:'backend',entry:'',sample_id:'client-apk',runtime:{network:true}})
   })
@@ -113,7 +121,9 @@ describe('task directions and queue options', () => {
     const dialog = await openCreate()
     if (module !== 'backend') fireEvent.click(dialog.getByRole('checkbox', { name: '客户端' }))
     if (module === 'reverse') fireEvent.click(dialog.getByRole('checkbox', { name: '服务端' }))
-    expect(dialog.getByLabelText('终点 / 验收目标')).toHaveValue(defaultTaskGoals[module])
+    const goalDefaults = splitTaskGoal(defaultTaskGoals[module])
+    expect(dialog.getByLabelText('目的')).toHaveValue(goalDefaults.purpose)
+    expect(dialog.getByLabelText('共同验收')).toHaveValue(goalDefaults.acceptance)
     expect(dialog.getByRole('button', { name: '恢复默认目标' })).toBeDisabled()
     // Form character limits and the server's UTF-8 byte limit must both accept each full template.
     expect(defaultTaskGoals[module].length).toBeLessThanOrEqual(4000)
@@ -127,30 +137,35 @@ describe('task directions and queue options', () => {
   it('keeps independent direction drafts and restores only the current goal', async () => {
     mockAPI()
     const dialog = await openCreate()
-    const goal = dialog.getByLabelText('终点 / 验收目标')
-    fireEvent.change(goal, { target: { value: '服务端专项验收' } })
+    const purpose = dialog.getByLabelText('目的')
+    const acceptance = dialog.getByLabelText('共同验收')
+    fireEvent.change(purpose, { target: { value: '服务端专项验收' } })
     fireEvent.click(dialog.getByRole('checkbox', { name: '客户端' }))
-    expect(goal).toHaveValue(defaultTaskGoals.both)
-    fireEvent.change(goal, { target: { value: '双方向专项验收' } })
+    expect(purpose).toHaveValue(splitTaskGoal(defaultTaskGoals.both).purpose)
+    expect(acceptance).toHaveValue(splitTaskGoal(defaultTaskGoals.both).acceptance)
+    fireEvent.change(purpose, { target: { value: '双方向专项验收' } })
     fireEvent.click(dialog.getByRole('checkbox', { name: '服务端' }))
-    expect(goal).toHaveValue(defaultTaskGoals.reverse)
-    fireEvent.change(goal, { target: { value: '客户端专项验收' } })
+    expect(purpose).toHaveValue(splitTaskGoal(defaultTaskGoals.reverse).purpose)
+    fireEvent.change(purpose, { target: { value: '客户端专项验收' } })
     fireEvent.click(dialog.getByRole('checkbox', { name: '客户端' }))
-    expect(goal).toHaveValue('')
-    expect(goal).toBeDisabled()
+    expect(purpose).toHaveValue('')
+    expect(acceptance).toHaveValue('')
+    expect(purpose).toBeDisabled()
     expect(dialog.getByRole('button', { name: '恢复默认目标' })).toBeDisabled()
     fireEvent.click(dialog.getByRole('checkbox', { name: '客户端' }))
-    expect(goal).toHaveValue('客户端专项验收')
+    expect(purpose).toHaveValue('客户端专项验收')
     fireEvent.click(dialog.getByRole('button', { name: '恢复默认目标' }))
-    expect(goal).toHaveValue(defaultTaskGoals.reverse)
+    expect(purpose).toHaveValue(splitTaskGoal(defaultTaskGoals.reverse).purpose)
+    expect(acceptance).toHaveValue(splitTaskGoal(defaultTaskGoals.reverse).acceptance)
     fireEvent.click(dialog.getByRole('checkbox', { name: '服务端' }))
-    expect(goal).toHaveValue('双方向专项验收')
+    expect(purpose).toHaveValue('双方向专项验收')
     fireEvent.click(dialog.getByRole('checkbox', { name: '客户端' }))
-    expect(goal).toHaveValue('服务端专项验收')
+    expect(purpose).toHaveValue('服务端专项验收')
     await fillTask(dialog, 'https://api.example.test', null)
     fireEvent.click(dialog.getByRole('button', { name: '取消' }))
     fireEvent.click(screen.getByRole('button', { name: '创建任务' }))
-    expect(within(screen.getByRole('dialog')).getByLabelText('终点 / 验收目标')).toHaveValue(defaultTaskGoals.backend)
+    expect(within(screen.getByRole('dialog')).getByLabelText('目的')).toHaveValue(splitTaskGoal(defaultTaskGoals.backend).purpose)
+    expect(within(screen.getByRole('dialog')).getByLabelText('共同验收')).toHaveValue(splitTaskGoal(defaultTaskGoals.backend).acceptance)
   })
 
   it('defaults to server only and sends explicit ordinary execution without a client entry', async () => {
@@ -195,14 +210,15 @@ describe('task directions and queue options', () => {
     const { fetchMock } = mockAPI()
     const dialog = await openCreate()
     fireEvent.click(dialog.getByRole('checkbox', { name: '客户端' }))
+    await chooseDevice(dialog)
     await dialog.findByRole('option', {name:'合成 Provider · test-model'})
     fireEvent.change(dialog.getByLabelText('模型 Provider'), {target:{value:'provider'}})
     fireEvent.change(dialog.getByLabelText('任务名称'), { target: { value: '新安全任务' } })
     fireEvent.change(dialog.getByLabelText(/^服务端入口/), { target: { value: 'https://api.example.test' } })
-    fireEvent.change(dialog.getByLabelText('终点 / 验收目标'), { target: { value: '保存动态验证证据' } })
+    fireEvent.change(dialog.getByLabelText('目的'), { target: { value: '保存动态验证证据' } })
     fireEvent.click(dialog.getByRole('button', { name: '创建 HydraReAgent 任务' }))
     expect(fetchMock.mock.calls.some(([path]) => path === '/api/tasks')).toBe(false)
-    expect(dialog.getByRole('alert')).toHaveTextContent('请从样本库选择测试 APK 样本')
+    expect(dialog.getByRole('alert')).toHaveTextContent('请从样本库选择测试样本')
     await pickSample(dialog)
     fireEvent.click(dialog.getByRole('button', { name: '创建 HydraReAgent 任务' }))
     expect(await submitted(fetchMock)).toMatchObject({ module: 'both', entry: 'https://api.example.test', client_entry: 'sample:client-apk' })
@@ -257,14 +273,13 @@ describe('task directions and queue options', () => {
     expect(screen.queryByText('仅服务端任务',{selector:'.task-row-body strong'})).not.toBeInTheDocument()
   })
 
-  it('identifies both entry points, per-node module origin and the combined report', async () => {
+  it('identifies per-node module origin and the combined report', async () => {
     mockAPI([{ ...baseTask, status: 'completed', report: '# 合成联合报告', nodes: [{ id: 'server-dynamic', title: '服务端动态复核', module: 'backend', kind: 'dynamic', status: 'completed', depends_on: [], evidence_ids: [], summary: '模拟' }, { id: 'client-dynamic', title: '客户端动态复核', module: 'reverse', kind: 'dynamic', status: 'completed', depends_on: [], evidence_ids: [], summary: '模拟' }, { id: 'summary', title: '汇总报告', kind: 'report', status: 'completed', depends_on: ['server-dynamic', 'client-dynamic'], evidence_ids: [], summary: '模拟汇总' }] }])
     window.location.hash = '#tasks/options-task'
     render(<App/>)
     await screen.findByRole('heading', { name: baseTask.name })
-    expect(screen.getByText('服务端入口')).toBeInTheDocument()
-    expect(screen.getByText('客户端入口')).toBeInTheDocument()
-    expect(screen.getByText('sample:client-apk')).toBeInTheDocument()
+    expect(screen.queryByText('服务端入口')).not.toBeInTheDocument()
+    expect(screen.queryByText('客户端入口')).not.toBeInTheDocument()
     expect(screen.getByText('服务端', { selector: '.module-origin' })).toBeInTheDocument()
     expect(screen.getByText('客户端', { selector: '.module-origin' })).toBeInTheDocument()
     expect(screen.getByText('两端汇总', { selector: '.module-origin' })).toBeInTheDocument()
@@ -325,30 +340,6 @@ describe('task directions and queue options', () => {
     expect(dialog.queryByLabelText(/最长执行时间/)).not.toBeInTheDocument()
   })
 
-  it('lets existing codex drafts change the guard before starting', async () => {
-    const task:Task = {...baseTask,mode:'native',runtime:{provider:{name:'Provider',model:'model'},selection:{provider_id:'provider',agent_id:'server-lead',network:false,timeout_seconds:60}}}
-    const {fetchMock} = mockAPI([task])
-    window.location.hash = '#tasks/options-task'
-    render(<App/>)
-    const toggle = await screen.findByRole('checkbox', {name:'启用任务护栏'})
-    expect(toggle).toBeChecked()
-    fireEvent.click(toggle)
-    expect(toggle).not.toBeChecked()
-    await waitFor(()=>expect(fetchMock).toHaveBeenCalledWith('/api/tasks/options-task/guard',expect.objectContaining({method:'POST',body:'{"enabled":false}'})))
-    await waitFor(()=>expect(screen.getByRole('checkbox', {name:'启用任务护栏'})).not.toBeChecked())
-    expect(screen.getByRole('button',{name:'启动 HydraReAgent 任务'})).toBeEnabled()
-  })
-
-  it('shows a fixed guard choice after queueing', async () => {
-    const task:Task = {...baseTask,mode:'native',status:'queued',runtime:{provider:{name:'Provider',model:'model'},selection:{provider_id:'provider',agent_id:'server-lead',guard_enabled:false,network:false,timeout_seconds:60}}}
-    mockAPI([task])
-    window.location.hash = '#tasks/options-task'
-    render(<App/>)
-    expect(await screen.findByText('任务护栏已关闭')).toBeInTheDocument()
-    expect(screen.queryByRole('checkbox',{name:'启用任务护栏'})).not.toBeInTheDocument()
-    expect(screen.getByText(/关闭风险复核/)).toBeInTheDocument()
-  })
-
   it('omits the client selector and clears client_agent_id for single-direction codex tasks', async () => {
     const { fetchMock } = mockAPI()
     const dialog = await openCreate()
@@ -362,24 +353,114 @@ describe('task directions and queue options', () => {
     expect((await submitted(fetchMock)).runtime).toMatchObject({ agent_id: '', client_agent_id: '' })
   })
 
-  it('shows both direction agents, degraded warnings, and subagent activity', async () => {
+  it('keeps result views and removes the extra agent, traffic, guard, and contract section', async () => {
     const codexTask: Task = { ...baseTask, mode: 'native', status: 'completed', runtime: { provider: { name: '合成 Provider', model: 'test-model' }, selection: { provider_id: 'provider', agent_id: 'server-lead', network: false, timeout_seconds: 60 }, agent: { id: 'server-lead', name: '服务端总览', role: 'orchestrator', subagent_ids: ['web', 'evidence'] }, warnings: ['服务端子 Agent 已停用'] }, client_runtime: { provider: { name: '合成 Provider', model: 'test-model' }, selection: { provider_id: 'provider', agent_id: 'client-lead', network: false, timeout_seconds: 60 }, agent: { id: 'client-lead', name: '客户端总览', role: 'orchestrator', subagent_ids: ['mobile'] }, warnings: ['客户端子 Agent 已停用'] }, events: [{ id: 'ev-sub', task_id: baseTask.id, kind: 'agent_subagent', message: 'specialist · 完成静态线索整理', created_at: project.created_at }, { id: 'ev-guard', task_id: baseTask.id, kind: 'guard', message: '护栏复核后拦截（delete_method/curl_request_flag）：使用 curl 指定 DELETE 方法', created_at: project.created_at }] }
     mockAPI([codexTask])
     window.location.hash = '#tasks/options-task'
     render(<App/>)
     await screen.findByRole('heading', { name: baseTask.name })
-    const strip = document.querySelector('.runtime-agent-strip') as HTMLElement
-    expect(within(strip).getByText('服务端总览')).toBeInTheDocument()
-    expect(within(strip).getByText('总览 · 2 子 Agent')).toBeInTheDocument()
-    expect(within(strip).getByText('客户端总览')).toBeInTheDocument()
-    expect(within(strip).getByText('总览 · 1 子 Agent')).toBeInTheDocument()
-    expect(screen.getByText('运行时配置降级')).toBeInTheDocument()
-    expect(screen.getByText('服务端子 Agent 已停用')).toBeInTheDocument()
-    expect(screen.getByText('客户端方向：客户端子 Agent 已停用')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: '任务设置与验收目标' })).not.toBeInTheDocument()
+    expect(document.querySelector('.runtime-agent-strip')).toBeNull()
+    expect(document.querySelector('.task-traffic-link')).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: '启用任务护栏' })).not.toBeInTheDocument()
+    expect(screen.queryByText('运行时配置降级')).not.toBeInTheDocument()
+    expect(screen.queryByText(/查看本任务流量/)).not.toBeInTheDocument()
     expect(screen.getByText('specialist · 完成静态线索整理')).toBeInTheDocument()
     expect(document.querySelector('.event-marker.subagent')).not.toBeNull()
     expect(screen.getByText(/护栏复核后拦截/)).toBeInTheDocument()
     expect(document.querySelector('.event-marker.guard')).not.toBeNull()
+  })
+
+  it('switches the client purpose to platform-specific Windows and Linux wording while keeping shared acceptance', async () => {
+    mockAPI()
+    const dialog = await openCreate()
+    fireEvent.click(dialog.getByRole('checkbox', { name: '客户端' }))
+    fireEvent.click(dialog.getByRole('checkbox', { name: '服务端' }))
+    const purpose = dialog.getByLabelText('目的')
+    const acceptance = dialog.getByLabelText('共同验收')
+    expect(purpose).toHaveValue(splitTaskGoal(defaultTaskGoals.reverse).purpose)
+    expect(acceptance).toHaveValue(splitTaskGoal(defaultTaskGoals.reverse).acceptance)
+    expect((purpose as HTMLTextAreaElement).value).toContain('【客户端目标】')
+    fireEvent.click(dialog.getByRole('radio', { name: 'Windows' }))
+    expect(purpose).toHaveValue(splitTaskGoal(taskGoalDefaults('windows').reverse).purpose)
+    expect((purpose as HTMLTextAreaElement).value).not.toMatch(/Android|APK|ADB|Frida|App UID|WebView/)
+    expect((purpose as HTMLTextAreaElement).value).toContain('Windows 客户端目标')
+    expect((purpose as HTMLTextAreaElement).value).not.toContain('【共同验收与交付】')
+    expect(acceptance).toHaveValue(splitTaskGoal(taskGoalDefaults('windows').reverse).acceptance)
+    expect(dialog.getByRole('button', { name: '恢复默认目标' })).toBeDisabled()
+    fireEvent.click(dialog.getByRole('radio', { name: 'Linux' }))
+    expect(purpose).toHaveValue(splitTaskGoal(taskGoalDefaults('linux').reverse).purpose)
+    expect((purpose as HTMLTextAreaElement).value).toContain('Linux 客户端目标')
+    expect((purpose as HTMLTextAreaElement).value).not.toMatch(/Android|APK|ADB|Frida|App UID|WebView/)
+    expect(acceptance).toHaveValue(splitTaskGoal(taskGoalDefaults('linux').reverse).acceptance)
+  })
+
+  it('keeps a custom purpose draft when switching platform', async () => {
+    mockAPI()
+    const dialog = await openCreate()
+    fireEvent.click(dialog.getByRole('checkbox', { name: '客户端' }))
+    fireEvent.click(dialog.getByRole('checkbox', { name: '服务端' }))
+    const purpose = dialog.getByLabelText('目的')
+    fireEvent.change(purpose, { target: { value: '自定义 Windows 验收目标' } })
+    fireEvent.click(dialog.getByRole('radio', { name: 'Windows' }))
+    expect(purpose).toHaveValue('自定义 Windows 验收目标')
+  })
+
+  it('keeps independent purpose and acceptance text with newlines, then combines them only on create', async () => {
+    const { fetchMock } = mockAPI()
+    const dialog = await openCreate()
+    await fillTask(dialog, 'https://api.example.test', null)
+    fireEvent.change(dialog.getByLabelText('任务名称'), { target: { value: '双文本框任务' } })
+    const purpose = dialog.getByLabelText('目的')
+    const acceptance = dialog.getByLabelText('共同验收')
+    fireEvent.change(purpose, { target: { value: '自定义目的第一行\n自定义目的第二行\n' } })
+    expect(purpose).toHaveValue('自定义目的第一行\n自定义目的第二行\n')
+    expect(acceptance).toHaveValue(splitTaskGoal(defaultTaskGoals.backend).acceptance)
+    fireEvent.change(acceptance, { target: { value: '验收第一行\n\n验收第二行' } })
+    expect(purpose).toHaveValue('自定义目的第一行\n自定义目的第二行\n')
+    fireEvent.click(dialog.getByRole('button', { name: '创建 HydraReAgent 任务' }))
+    expect((await submitted(fetchMock)).goal).toBe('自定义目的第一行\n自定义目的第二行\n\n验收第一行\n\n验收第二行')
+  })
+
+  it('creates a Windows task without requiring an Android device and submits platform classification', async () => {
+    const { fetchMock } = mockAPI()
+    const dialog = await openCreate()
+    expect(dialog.getByRole('radio', { name: 'Android' })).toBeChecked()
+    fireEvent.click(dialog.getByRole('radio', { name: 'Windows' }))
+    expect(dialog.getByLabelText('目的')).toHaveValue(splitTaskGoal(taskGoalDefaults('windows').backend).purpose)
+    expect(dialog.getByLabelText('共同验收')).toHaveValue(splitTaskGoal(taskGoalDefaults('windows').backend).acceptance)
+    expect(dialog.queryByLabelText('执行设备 / 模拟器')).not.toBeInTheDocument()
+    expect(dialog.getByText('Windows 执行环境')).toBeInTheDocument()
+    expect(dialog.getByLabelText(/^服务端入口/)).toBeRequired()
+    fireEvent.change(dialog.getByLabelText('任务名称'), { target: { value: 'Windows 任务' } })
+    fireEvent.change(dialog.getByLabelText(/^服务端入口/), { target: { value: 'https://api.example.test' } })
+    fireEvent.change(dialog.getByLabelText('目的'), { target: { value: '验证 Windows 任务' } })
+    await dialog.findByRole('option', { name: '合成 Provider · test-model' })
+    fireEvent.change(dialog.getByLabelText('模型 Provider'), { target: { value: 'provider' } })
+    fireEvent.click(dialog.getByRole('button', { name: '创建 HydraReAgent 任务' }))
+    const body = await submitted(fetchMock)
+    expect(body).toMatchObject({ platform: 'windows', module: 'backend', login_mode: 'skip', entry: 'https://api.example.test' })
+    expect(body).not.toHaveProperty('device_serial')
+  })
+
+  it('creates a Linux task through the container/WSL environment without Android device fields', async () => {
+    const { fetchMock } = mockAPI()
+    const dialog = await openCreate()
+    fireEvent.click(dialog.getByRole('radio', { name: 'Linux' }))
+    expect(dialog.getByLabelText('目的')).toHaveValue(splitTaskGoal(taskGoalDefaults('linux').backend).purpose)
+    expect(dialog.getByLabelText('共同验收')).toHaveValue(splitTaskGoal(taskGoalDefaults('linux').backend).acceptance)
+    expect(dialog.queryByLabelText('执行设备 / 模拟器')).not.toBeInTheDocument()
+    expect(dialog.getByText('Linux 执行环境')).toBeInTheDocument()
+    expect(dialog.queryByLabelText('任务开始前安装与登录')).not.toBeInTheDocument()
+    fireEvent.change(dialog.getByLabelText('任务名称'), { target: { value: 'Linux 任务' } })
+    fireEvent.change(dialog.getByLabelText(/^服务端入口/), { target: { value: 'https://api.example.test' } })
+    fireEvent.change(dialog.getByLabelText('目的'), { target: { value: '验证 Linux 任务' } })
+    await dialog.findByRole('option', { name: '合成 Provider · test-model' })
+    fireEvent.change(dialog.getByLabelText('模型 Provider'), { target: { value: 'provider' } })
+    fireEvent.click(dialog.getByRole('button', { name: '创建 HydraReAgent 任务' }))
+    const body = await submitted(fetchMock)
+    expect(body).toMatchObject({ platform: 'linux', module: 'backend', login_mode: 'skip' })
+    expect(body).not.toHaveProperty('device_serial')
   })
 })
 
