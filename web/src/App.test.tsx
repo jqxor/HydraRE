@@ -130,6 +130,50 @@ describe('HydraRe workspace', () => {
     expect(within(screen.getByRole('article', { name: 'Token' })).getByText('待评估')).toBeInTheDocument()
   })
 
+  it('shows a small popup when a CTF task newly produces a flag without popping existing results', async () => {
+    vi.useFakeTimers()
+    window.location.hash = '#overview'
+    const base: Task = { ...task, id: 'ctf-1', name: 'CTF 测试题', module: 'ctf', platform: 'ctf', status: 'running', flag: '', findings: [] }
+    let currentTasks = [base]
+    mockAPI({ projects: [projectA], tasks: currentTasks }, path => path === '/api/state' ? { ...emptyState, projects: [projectA], tasks: currentTasks } : undefined)
+    await act(async () => { render(<App/>); await Promise.resolve(); await Promise.resolve(); await Promise.resolve() })
+    expect(screen.queryByText('CTF flag 产出')).not.toBeInTheDocument()
+    currentTasks = [{ ...base, flag: 'flag{popup_result}' }]
+    await act(async () => { await vi.advanceTimersByTimeAsync(1900) })
+    expect(screen.getByText('CTF flag 产出')).toBeInTheDocument()
+    expect(screen.getByText('flag{popup_result}')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '查看任务' })).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it('shows flag popups from the global CTF feed on global pages', async () => {
+    vi.useFakeTimers()
+    window.location.hash = '#overview'
+    let items: { task_id: string; project_id: string; task_name: string; flag: string }[] = [{ task_id: 'ctf-global', project_id: projectA.id, task_name: '全局题目', flag: '' }]
+    mockAPI({ projects: [projectA], tasks: [] }, path => {
+      if (path === '/api/state') return { ...emptyState, projects: [projectA], tasks: [] }
+      if (path === '/api/ctf/flags') return { items }
+      return undefined
+    })
+    await act(async () => { render(<App/>); await Promise.resolve(); await Promise.resolve(); await Promise.resolve() })
+    expect(screen.queryByText('CTF flag 产出')).not.toBeInTheDocument()
+    items = [{ task_id: 'ctf-global', project_id: projectA.id, task_name: '全局题目', flag: 'NSSCTF{from_feed}' }]
+    await act(async () => { await vi.advanceTimersByTimeAsync(1900) })
+    expect(screen.getByText('CTF flag 产出')).toBeInTheDocument()
+    expect(screen.getByText('NSSCTF{from_feed}')).toBeInTheDocument()
+    expect(screen.getByText('全局题目')).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it('does not pop up flags that already existed when the application opened', async () => {
+    window.location.hash = '#overview'
+    const existing: Task = { ...task, id: 'ctf-old', name: '已有结果', module: 'ctf', platform: 'ctf', status: 'completed', flag: 'flag{existing_result}', findings: [] }
+    mockAPI({ projects: [projectA], tasks: [existing] })
+    render(<App/>)
+    await screen.findByRole('heading', { name: '工作总览' })
+    await waitFor(() => expect(screen.queryByText('CTF flag 产出')).not.toBeInTheDocument())
+  })
+
   it('never converts an unverified verdict into a verified conclusion', () => {
     render(<Badge value="unverified"/>)
     expect(screen.getByText('未验证')).toBeInTheDocument()

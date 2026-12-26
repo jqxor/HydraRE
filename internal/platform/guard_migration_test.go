@@ -51,7 +51,7 @@ func TestAuditorUpgradePreservesDisabledStateAndUserEdits(t *testing.T) {
 					if customized && (role.Content != "legacy auditor with user edits" || role.BuiltinVersion != 7) {
 						t.Fatal("user edits overwritten", role)
 					}
-					if !customized && (role.Content == "legacy auditor" || role.BuiltinVersion != 38) {
+					if !customized && (role.Content == "legacy auditor" || role.BuiltinVersion != 40) {
 						t.Fatal("untouched auditor not migrated", role)
 					}
 				}

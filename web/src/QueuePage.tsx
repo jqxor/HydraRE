@@ -135,7 +135,7 @@ export default function QueuePage({onOpenTask}:{onOpenTask:(entry:QueueEntry)=>v
    <button type="button" className="queue-card-grip" aria-label={`拖动 ${entry.task_name}`} disabled={!canMove||busy} {...grips([entry.task_id])}><Icon name={locked?'lock':'menu'} size={15}/></button>
    <button type="button" className="queue-card-main" aria-label={`查看任务摘要 ${entry.task_name}`} aria-pressed={chosen} onClick={()=>select(entry)} onKeyDown={event=>{if(event.altKey&&index!==undefined&&['ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();move(entry,event.key==='ArrowUp'?-1:1)}}}>
     <span className="queue-card-title"><strong>{entry.task_name}</strong><span className={`queue-card-state ${locked?'is-active':''}`}>{stateNames[status]||status}</span></span>
-    <span className="queue-card-project">{entry.project_name}</span><span className="queue-card-device"><Icon name={entry.platform==='windows'?'grid':entry.platform==='linux'?'code':'phone'} size={12}/>{entry.device_serial||taskPlatformLabel(entry.platform)}</span>
+    <span className="queue-card-project">{entry.project_name}</span><span className="queue-card-device"><Icon name={entry.platform==='windows'?'grid':entry.platform==='linux'?'code':entry.platform==='ctf'?'bolt':'phone'} size={12}/>{entry.device_serial||taskPlatformLabel(entry.platform)}</span>
     <span className="queue-card-directions">{entry.modules.map(module=>moduleName(module.module)).join(' / ')}</span>
    </button>
   </article>

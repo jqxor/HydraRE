@@ -8,13 +8,14 @@
 
 - `jadx`、`binwalk`
 - `radare2` 6.2.6（`r2`）
-- 内置 MCP：`pentest-mcp`、`rust_ASC`、`jadx-mcp`、`rea mcp`
+- 内置 MCP：`pentest-mcp`、`rust_ASC`、`jadx-mcp`、`rea mcp`、`ctf-mcp`（CTF 编解码/哈希/flag 扫描/HTTP 辅助）
 - `rea` / `rea-agents` 7.2.0（CLI + MCP，https://github.com/morluto/rea ），逆向 skills 同步在 `/opt/hydrare-skills/reverse-engineer-anything/`（含 `references/` 下的 Android、native/artifacts、JavaScript、runtime 等指南；HydraRe 默认技能库也同步了同一份）
 - `frida` / `frida-tools`
 - `nmap`、`nuclei`、`ffuf`
 - `sqlmap`、`apktool`、Android platform-tools 与 build-tools（`aapt`、`aapt2`、`apksigner`、`dexdump`、`apkanalyzer`）
 - `default-jdk-headless`（完整 JDK，供 REA 的 JADX 静态分析使用；`REA_JADX_MCP_JAR` 指向镜像内 `jadx-headless-mcp.jar`）
 - `file`、`readelf`、`objdump`、YARA、LIEF、pefile、capstone
+- CTF 工具：`pwntools`、`pycryptodome`、`gmpy2`、`z3-solver`、`requests`、`unicorn`、`tshark`、`binwalk`、`foremost`、`steghide`、`exiftool`、`zbarimg`、`socat`、`netcat`
 - `python`、`node` 24、`gcc`、`clang`、`gdb`、`qemu`
 - `apktool`、`unzip`、`jq`、`ripgrep` 等常用工具
 
@@ -44,11 +45,12 @@ pentest-mcp
 rust_ASC mcp
 jadx-mcp
 rea mcp
+ctf-mcp
 ```
 
 在 HydraRe 的 MCP 配置里把可执行程序填为对应命令即可；`jadx-mcp` 需要的 `jadx-headless-mcp.jar` 已包含在镜像中。HydraRe 桌面模式下会把 `rea-mcp` 作为内置工具箱 MCP 注入任务；REA 在容器内看到的 `/work` 对应当前任务工作区。
 
-REA 的 `reverse-engineer-anything` skill（含 `references/`）同时放在镜像 `/opt/hydrare-skills/` 和 HydraRe 默认 skill 库；任务工作区会自动物化到 `.agents/skills/reverse-engineer-anything/`。镜像不含 Hopper / Ghidra / IDA 桌面引擎，也没有额外安装 TShark、sigrok-cli、pwntools 等可选外部依赖；依赖这些工具的 REA 路径会报告 provider 不可用，其余内置静态路径（Android APK（JADX + 完整 JDK）、JavaScript/Electron、.NET、Go、EFI/固件（binwalk）等）可在容器内使用。
+REA 的 `reverse-engineer-anything` skill（含 `references/`）同时放在镜像 `/opt/hydrare-skills/` 和 HydraRe 默认 skill 库；任务工作区会自动物化到 `.agents/skills/reverse-engineer-anything/`。镜像不含 Hopper / Ghidra / IDA 桌面引擎，也不包含 sigrok-cli 等可选外设依赖；TShark、pwntools、pycryptodome、gmpy2、z3-solver 等 CTF 常用工具已随「CTF 工具环境」安装。REA 依赖缺失可选 provider 的路径会报告不可用，其余内置静态路径（Android APK（JADX + 完整 JDK）、JavaScript/Electron、.NET、Go、EFI/固件（binwalk）等）可在容器内使用。
 
 国内网络构建时可指定 Debian 镜像源与 GitHub 下载镜像，例如：
 

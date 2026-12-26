@@ -27,6 +27,7 @@ func toolboxMCPItems(root string) []RuntimeItem {
 		entry("rust-asc", "rust_ASC MCP", "rust_ASC mcp"),
 		entry("jadx-mcp", "JADX Headless MCP", "jadx-mcp --transport stdio"),
 		entry("rea-mcp", "REA MCP", "rea mcp"),
+		entry("ctf-mcp", "CTF MCP", "ctf-mcp"),
 	}
 }
 
@@ -46,8 +47,12 @@ func ensureToolboxMCP(s *Store) error {
 	})
 }
 
+func toolboxMCPConfigured(root string) bool {
+	return dockerToolboxEnabled() || dockerToolboxCompose(root) != ""
+}
+
 func toolboxMCPStatus(s *Store) []DefaultItemState {
-	if !dockerToolboxEnabled() {
+	if !toolboxMCPConfigured(s.Root) {
 		return nil
 	}
 	out := []DefaultItemState{}

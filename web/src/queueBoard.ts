@@ -7,7 +7,7 @@ export type QueueEntry = {
 export type QueueState={revision:number;running:QueueEntry[];waiting:QueueEntry[];available:QueueEntry[];scheduling_supported?:boolean;layout_supported?:boolean;dispatch_paused?:boolean}
 export type QueueDrop={kind:'insert';index:number}|{kind:'merge';taskId:string}|{kind:'shelf'}
 export const emptyQueue:QueueState={revision:0,running:[],waiting:[],available:[]}
-export const moduleName=(module:string)=>module==='validation'?'动态验证':module==='backend'?'服务端':'客户端'
+export const moduleName=(module:string)=>module==='validation'?'动态验证':module==='backend'?'服务端':module==='ctf'?'CTF':'客户端'
 
 export function queueStages(entries:QueueEntry[]):string[][]{
  const stages:string[][]=[],groups=new Map<string,number>()

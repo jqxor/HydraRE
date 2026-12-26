@@ -33,5 +33,12 @@
     "args": [
       "mcp"
     ]
+  },
+  {
+    "id": "ctf-mcp",
+    "name": "CTF MCP",
+    "transport": "stdio",
+    "command": "/usr/local/bin/ctf-mcp",
+    "args": []
   }
 ]

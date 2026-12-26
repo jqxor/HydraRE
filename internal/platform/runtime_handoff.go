@@ -361,6 +361,9 @@ func endpointResumeText(module string, items []EndpointRecord, summary EndpointS
 }
 
 func runtimeBootstrapPrompt(module string) string {
+	if module == TaskModuleCTF {
+		return ctfBootstrapPrompt() + ctfTaskAcceptanceReminder(Task{})
+	}
 	planHint := ""
 	if module != validationModule {
 		planHint = "、handoff/" + module + "/plan.json"

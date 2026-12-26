@@ -42,6 +42,9 @@ func moduleName(module string) string {
 	if module == "reverse" {
 		return "客户端"
 	}
+	if module == TaskModuleCTF {
+		return "CTF"
+	}
 	return "服务端与客户端"
 }
 func moduleEntry(t Task, module string) string {
@@ -97,6 +100,11 @@ func moduleNodes(t Task, module string) []Node {
 		analyzeTitle = "分析凭证流、私有数据与 App UID 执行候选"
 		dynamicTitle = "客户端运行时动态复核（模拟）"
 	}
+	if module == TaskModuleCTF {
+		discoverTitle = "读取题目描述与附件，识别题型与入口"
+		analyzeTitle = "按所选 CTF 方向求解并验证 flag"
+		dynamicTitle = "复现解题过程并核验 flag"
+	}
 	nodes := []Node{node(prefix, "discover", discoverTitle, "discovery"), node(prefix, "analyze", analyzeTitle, "analysis", prefix+"_discover"), node(prefix, "dynamic", dynamicTitle, "dynamic", prefix+"_analyze")}
 	for i := range nodes {
 		nodes[i].Module = module
@@ -121,22 +129,28 @@ func newTask(projectID, name, module, entry, goal, taskID string) Task {
 		t.Nodes = append(t.Nodes, nodes...)
 		deps = append(deps, nodes[2].ID)
 	}
-	t.Nodes = append(t.Nodes, node(t.ID, "report", "核对证据、覆盖限制并生成报告", "report", deps...))
+	reportTitle := "核对证据、覆盖限制并生成报告"
+	if module == TaskModuleCTF {
+		reportTitle = "整理 flag、解题过程与证据"
+	}
+	t.Nodes = append(t.Nodes, node(t.ID, "report", reportTitle, "report", deps...))
 	event(&t, "planner", "模拟 Planner 已根据起点与终点创建任务图 v1；尚未调用模型或真实测试工具。")
 	return t
 }
 
 type TaskOptions struct {
-	Platform       string
-	LoginMode      string
-	HTTPSMode      string
-	AutoValidation bool
-	DeviceSerial   string
-	ClientEntry    string
-	SampleID       string
-	SerialQueue    bool
-	Mode           string
-	Runtime        ExecutionSelection
+	Platform             string
+	LoginMode            string
+	HTTPSMode            string
+	AutoValidation       bool
+	DeviceSerial         string
+	ClientEntry          string
+	SampleID             string
+	CTFDirections        []string
+	ChallengeDescription string
+	SerialQueue          bool
+	Mode                 string
+	Runtime              ExecutionSelection
 }
 
 func (s *Store) CreateTask(projectID, name, module, entry, goal string) (Task, error) {
@@ -149,15 +163,32 @@ func (s *Store) CreateTaskWithOptions(projectID, name, module, entry, goal strin
 	goal = strings.TrimSpace(goal)
 	options.ClientEntry = strings.TrimSpace(options.ClientEntry)
 	options.SampleID = strings.TrimSpace(options.SampleID)
+	options.ChallengeDescription = strings.TrimSpace(options.ChallengeDescription)
 	platform, platformErr := normalizeTaskPlatform(options.Platform)
 	if platformErr != nil {
 		return out, platformErr
 	}
-	if name == "" || len(name) > 200 || goal == "" || len(goal) > 8000 || len(entry) > 4000 || len(options.ClientEntry) > 4000 || len(options.SampleID) > 128 {
+	if name == "" || len(name) > 200 || goal == "" || len(goal) > 8000 || len(entry) > 4000 || len(options.ClientEntry) > 4000 || len(options.SampleID) > 128 || len(options.ChallengeDescription) > 16000 {
 		return out, bad("任务名称、入口和终点必填，内容不能超过长度限制")
 	}
-	if module != "backend" && module != "reverse" && module != "both" {
-		return out, bad("module 仅支持 backend、reverse 或 both")
+	if module != "backend" && module != "reverse" && module != "both" && module != TaskModuleCTF {
+		return out, bad("module 仅支持 backend、reverse、both 或 ctf")
+	}
+	if platform == TaskPlatformCTF && module != TaskModuleCTF {
+		return out, bad("CTF 平台仅支持 ctf 模块")
+	}
+	if platform != TaskPlatformCTF && module == TaskModuleCTF {
+		return out, bad("ctf 模块仅适用于 CTF 平台")
+	}
+	var ctfDirections []string
+	if platform == TaskPlatformCTF {
+		var directionErr error
+		ctfDirections, directionErr = normalizeCTFDirections(options.CTFDirections)
+		if directionErr != nil {
+			return out, directionErr
+		}
+	} else if len(options.CTFDirections) > 0 {
+		return out, bad("ctf_directions 仅适用于 CTF 任务")
 	}
 	if module != "both" && options.ClientEntry != "" {
 		return out, bad("client_entry 仅适用于服务端与客户端组合任务")
@@ -186,7 +217,16 @@ func (s *Store) CreateTaskWithOptions(projectID, name, module, entry, goal strin
 		if !discovery && entry == "" && module == "backend" && options.Mode == "native" && platform != TaskPlatformAndroid {
 			return bad("Windows/Linux 任务需填写服务端入口，未知入口采集仅支持 Android APK")
 		}
-		if discovery {
+		if platform == TaskPlatformCTF {
+			if entry == "" && options.SampleID == "" {
+				return bad("CTF 任务需填写靶机地址或选择测试样本")
+			}
+			if entry != "" {
+				if e = validateEntry(entry, true); e != nil {
+					return e
+				}
+			}
+		} else if discovery {
 			if options.SampleID == "" {
 				return bad("未知服务端入口时，请先选择 Android APK 样本")
 			}
@@ -217,6 +257,8 @@ func (s *Store) CreateTaskWithOptions(projectID, name, module, entry, goal strin
 		out.Platform = platform
 		out.ClientEntry = options.ClientEntry
 		out.SampleID = options.SampleID
+		out.CTFDirections = ctfDirections
+		out.ChallengeDescription = options.ChallengeDescription
 		out.SerialQueue = false
 		if options.Mode != "" && options.Mode != "simulation" && options.Mode != "native" {
 			return bad("执行模式无效")
@@ -269,6 +311,9 @@ func (s *Store) CreateTaskWithOptions(projectID, name, module, entry, goal strin
 			if e != nil {
 				return e
 			}
+			if platform == TaskPlatformCTF {
+				augmentCTFToolboxMCP(out.Runtime, s.Root)
+			}
 			if module == "both" {
 				clientSelection := options.Runtime
 				clientSelection.AgentID = options.Runtime.ClientAgentID
@@ -306,7 +351,7 @@ func (s *Store) CreateTaskWithOptions(projectID, name, module, entry, goal strin
 			if discovery {
 				out.HTTPSMode = "opaque"
 				out.DeviceTraffic = true
-			} else if options.AutoValidation {
+			} else if options.AutoValidation && module != TaskModuleCTF {
 				if e = initializeValidationTask(tx, &out, options.Runtime); e != nil {
 					return e
 				}
@@ -318,6 +363,8 @@ func (s *Store) CreateTaskWithOptions(projectID, name, module, entry, goal strin
 			}
 			if discovery {
 				event(&out, "discovery", "服务端入口未知；启动后仅观察选定 App 的流量，不启动主动测试。")
+			} else if platform == TaskPlatformCTF {
+				event(&out, "planner", "已创建 CTF 任务；启动后由 HydraReAgent 按所选方向求解并获取 flag。")
 			} else {
 				event(&out, "planner", "已创建 HydraReAgent 任务；启动后由模型在模块目标内自主规划，动态验证须如实记录限制。")
 			}

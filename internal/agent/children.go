@@ -93,13 +93,20 @@ func (e *engine) restoreChildren() error {
 			}
 		}
 		if full.Phase != "completed" {
-			c.err = fmt.Errorf("child interrupted; use agent_resume after reconciling unknown tools")
+			c.err = childInterruptedError(full)
 		}
 		c.delivered.Store(e.state.Delivered[c.id] >= c.generation)
 		close(c.done)
 		e.team.children[c.id] = c
 	}
 	return nil
+}
+
+func childInterruptedError(state contract.State) error {
+	if state.Dispatching != "" && !recoverableUnknownTool(state) {
+		return fmt.Errorf("child interrupted; use agent_resume after reconciling unknown tool %s", state.Dispatching)
+	}
+	return fmt.Errorf("child interrupted; use agent_resume to continue")
 }
 
 func (e *engine) launchChild(ctx context.Context, id, roleID, prompt, assignment string, generation int64, opts childOptions) (contract.ToolResult, error) {

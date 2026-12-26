@@ -9,6 +9,14 @@ const criterionStates:Record<string,string>={met:'已满足',gap:'待补证',blo
 export default function TaskOutcomeSummary({task,onViewFindings}:{task:Task;onViewFindings?:()=>void}){
  const [expanded,setExpanded]=useState(false)
  const findings=confirmedTaskFindings(task)
+ if(task.module==='ctf'){
+  const dynamic=task.nodes?.find(n=>n.kind==='dynamic'&&(!n.module||n.module==='ctf'))?.summary||''
+  return <section className="task-outcome-summary ctf-outcome-summary" aria-label="CTF 解题结果">
+   <header><div><Icon name="bolt" size={16}/><strong>{task.flag?'已获取 Flag':'尚未获取 Flag'}</strong></div><span>{task.status==='completed'?'求解完成':'求解进行中'}</span></header>
+   {task.flag&&<p className="ctf-outcome-flag"><code>{task.flag}</code></p>}
+   <p className="task-outcome-empty">{dynamic?shortOutcomeText(dynamic,260):(task.status==='completed'?'模型结果未提供 flag 核验说明，请查看证据与解题记录。':'正在求解，完成后会在这里展示 flag 与核验说明。')}</p>
+  </section>
+ }
  return <section className="task-outcome-summary" aria-label="任务结果摘要">
   <header><div><Icon name="check" size={16}/><strong>{findings.length?`已确认 ${findings.length} 项漏洞`:'本次验收已完成'}</strong></div><span>{task.goal_review?.status==='achieved'?'验收目标已达成':'剩余验收待完成'}</span></header>
   {findings.length?<ul className="task-outcome-findings">{findings.slice(0,2).map(f=>{const text=findingOutcomeText(task,f);return <li key={f.id}><div className="task-outcome-title"><span>{levels[f.severity]||f.severity}</span><h3>{f.title}</h3></div>{text?<p>{shortOutcomeText(text)}</p>:<p className="task-outcome-missing">触发方式与危害详见该发现的原始记录。</p>}</li>})}</ul>:<p className="task-outcome-empty">{task.mode==='simulation'?'当前为模拟结果，不代表真实目标存在漏洞。':'暂无已确认漏洞登记，完整验收结论见下方详情。'}</p>}

@@ -53,4 +53,12 @@ describe('concise achieved task outcome',()=>{
   fireEvent.click(screen.getByText('完整验收与后续建议'))
   expect(await screen.findByText(task.goal_review!.summary)).toBeInTheDocument()
  })
+ it('shows the captured flag and verification instead of vulnerability wording for CTF tasks',()=>{
+  const ctf={...task,module:'ctf' as const,flag:'flag{synthetic}',nodes:[{id:'dynamic',title:'解题过程与 flag 核验',kind:'dynamic',module:'ctf' as const,status:'completed',depends_on:[],evidence_ids:['proof'],summary:'performed · 联合查询返回 flag{synthetic}'}],findings:[]}
+  render(<TaskOutcomeSummary task={ctf}/>)
+  expect(screen.getByText('已获取 Flag')).toBeInTheDocument()
+  expect(screen.getByText('flag{synthetic}')).toBeInTheDocument()
+  expect(screen.getByText(/联合查询返回 flag/)).toBeInTheDocument()
+  expect(screen.queryByText('已确认 1 项漏洞')).not.toBeInTheDocument()
+ })
 })

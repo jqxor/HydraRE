@@ -115,6 +115,69 @@ func TestConcurrentSessionWriterRejectedAndCancelSettles(t *testing.T) {
 		t.Fatal(state.Phase)
 	}
 }
+
+// RecoverableUnknownToolDoesNotNeedManualReconcile verifies that local
+// read-only and wait/query tools interrupted mid-dispatch (including the
+// agent_wait_any call that repeatedly blocked pwn2 with needs_evidence) are
+// settled as not dispatched so the session can resume automatically.
+func TestRecoverableUnknownToolDoesNotNeedManualReconcile(t *testing.T) {
+	for _, toolName := range []string{"agent_wait_any", "agent_answer", "agent_list", "agent_wait", "workspace_read"} {
+		t.Run(toolName, func(t *testing.T) {
+			calls := 0
+			p := modelFunc(func(ctx context.Context, r contract.Request, d func(string) error) (contract.Response, error) {
+				calls++
+				settled := false
+				for _, msg := range r.Messages {
+					if msg.Role == "tool" && msg.CallID == "call_wait" && strings.Contains(msg.Text, "未执行") {
+						settled = true
+					}
+				}
+				if !settled {
+					t.Fatalf("safe unknown tool was not settled as not dispatched: %+v", r.Messages)
+				}
+				return contract.Response{Text: "resumed"}, nil
+			})
+			s := testSpec(t, p)
+			db, err := storage.Open(s.Database)
+			if err != nil {
+				t.Fatal(err)
+			}
+			state := contract.State{
+				ID: s.ThreadID, Phase: "executing_tools", Dispatching: "call_wait",
+				Messages: []contract.Message{{Role: "assistant", Calls: []contract.Call{{ID: "call_wait", Name: toolName}}}},
+				Pending:  []contract.Call{{ID: "call_wait", Name: toolName}},
+			}
+			if err := db.Commit(&state, "tool.started", nil); err != nil {
+				t.Fatal(err)
+			}
+			db.Close()
+			out, err := Run(context.Background(), s, Callbacks{})
+			if err != nil || out != "resumed" || calls != 1 {
+				t.Fatalf("safe unknown tool should resume without manual reconcile: out=%q calls=%d err=%v", out, calls, err)
+			}
+		})
+	}
+}
+
+func TestChildInterruptedMessageDistinguishesUnknownTools(t *testing.T) {
+	// A child interrupted on a recoverable wait tool can be resumed directly;
+	// one stuck on an unknown side-effecting tool still asks for reconciliation.
+	safe := contract.State{Dispatching: "c1", Pending: []contract.Call{{ID: "c1", Name: "agent_wait_any"}}}
+	if err := childInterruptedError(safe); err == nil || !strings.Contains(err.Error(), "agent_resume to continue") {
+		t.Fatalf("recoverable child should not demand reconciliation: %v", err)
+	}
+	unknown := contract.State{Dispatching: "c2", Pending: []contract.Call{{ID: "c2", Name: "shell"}}}
+	if err := childInterruptedError(unknown); err == nil || !strings.Contains(err.Error(), "reconciling unknown tool c2") {
+		t.Fatalf("unknown side-effecting child tool must stay blocked: %v", err)
+	}
+	if !recoverableUnknownTool(contract.State{Dispatching: "c1", Pending: []contract.Call{{ID: "c1", Name: "agent_wait_any"}}}) {
+		t.Fatal("agent_wait_any must be recoverable")
+	}
+	if recoverableUnknownTool(contract.State{Dispatching: "c2", Pending: []contract.Call{{ID: "c2", Name: "shell"}}}) {
+		t.Fatal("shell must remain blocked until reconciled")
+	}
+}
+
 func TestUnknownToolOutcomeCannotBeReplayed(t *testing.T) {
 	s := testSpec(t, modelFunc(func(context.Context, contract.Request, func(string) error) (contract.Response, error) {
 		t.Fatal("model called before reconciliation")

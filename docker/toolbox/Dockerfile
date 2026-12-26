@@ -21,11 +21,13 @@ RUN if [ "$APT_MIRROR" != "deb.debian.org" ] && [ -f /etc/apt/sources.list.d/deb
     fi \
  && apt-get update -o Acquire::Retries=5 \
  && apt-get install -y -o Acquire::Retries=5 --no-install-recommends \
-      ca-certificates curl unzip xz-utils git jq less ripgrep \
+      ca-certificates curl wget unzip xz-utils git jq less ripgrep \
       python3 python3-pip \
       default-jdk-headless \
       file binutils yara sqlmap apktool binwalk \
       nmap gcc g++ make cmake clang gdb qemu-user \
+      netcat-openbsd socat openssl steghide libimage-exiftool-perl zbar-tools \
+      tshark foremost p7zip-full xxd \
  && rm -rf /var/lib/apt/lists/*
 
 ARG GITHUB_MIRROR=https://github.com
@@ -96,6 +98,7 @@ ARG PIP_INDEX_URL=https://pypi.org/simple
 RUN pip install --no-cache-dir --break-system-packages --prefer-binary --progress-bar off \
       --index-url "${PIP_INDEX_URL}" --retries 10 --timeout 300 \
       lief yara-python pefile capstone \
+      pwntools pycryptodome gmpy2 z3-solver requests unicorn \
       "frida==17.27.5" frida-tools
 
 # r2 provides the decompilation path; the deb is vendored so the build does not
@@ -112,9 +115,10 @@ RUN set -eux; \
 # toolbox has the same tool surface without pulling that image at build time.
 COPY mcp/ /opt/hydrare-mcp/
 RUN set -eux; \
-    chmod +x /opt/hydrare-mcp/pentest-mcp /opt/hydrare-mcp/rust_ASC; \
+    chmod +x /opt/hydrare-mcp/pentest-mcp /opt/hydrare-mcp/rust_ASC /opt/hydrare-mcp/ctf-mcp; \
     ln -sf /opt/hydrare-mcp/pentest-mcp /usr/local/bin/pentest-mcp; \
     ln -sf /opt/hydrare-mcp/rust_ASC /usr/local/bin/rust_ASC; \
+    ln -sf /opt/hydrare-mcp/ctf-mcp /usr/local/bin/ctf-mcp; \
     cp /opt/hydrare-mcp/jadx-mcp /usr/local/bin/jadx-mcp; \
     chmod +x /usr/local/bin/jadx-mcp
 

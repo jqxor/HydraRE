@@ -466,6 +466,9 @@ func runtimeSnapshotForDirection(tx *sql.Tx, sel ExecutionSelection, module stri
 		if module == "reverse" {
 			defaultID = "client-lead"
 		}
+		if module == TaskModuleCTF {
+			defaultID = "ctf-lead"
+		}
 		agent, err := get[RuntimeItem](tx, "runtime_agents", "runtime_agents:"+defaultID)
 		if err != nil && err != errNotFound {
 			return nil, err

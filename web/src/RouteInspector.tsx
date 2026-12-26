@@ -4,7 +4,7 @@ import type {RouteEdge,RouteNode} from './executionGraph'
 import type {Task} from './types'
 
 export const routeStates:Record<string,string>={completed:'已完成',running:'执行中',pending:'等待执行',queued:'排队中',paused:'已暂停',failed:'执行失败',blocked:'已阻塞',cancelled:'已取消',interrupted:'已中断',loaded:'已载入',unrecorded:'无执行记录'}
-export const routeModules:Record<string,string>={validation:'专属动态验证',backend:'服务端',reverse:'客户端',both:'两端汇总'}
+export const routeModules:Record<string,string>={validation:'专属动态验证',backend:'服务端',reverse:'客户端',both:'两端汇总',ctf:'CTF'}
 
 type Props={
  task:Task

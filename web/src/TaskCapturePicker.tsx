@@ -9,7 +9,7 @@ const captureStates:Record<string,string>={running:'采集中',completed:'已完
 const settled=(status?:string)=>!!status&&['completed','partial','failed','cancelled','interrupted'].includes(status)
 const errorText=(error:unknown)=>error instanceof Error?error.message:'请求失败，请重试'
 
-export default function TaskCapturePicker({projectId,serial,module,onPick}:{projectId:string;serial:string;module?:'backend'|'reverse'|'both';onPick?:(entry:string)=>void}) {
+export default function TaskCapturePicker({projectId,serial,module,onPick}:{projectId:string;serial:string;module?:'backend'|'reverse'|'both'|'ctf';onPick?:(entry:string)=>void}) {
   const [selected,setSelected]=useState('')
   const [capturing,setCapturing]=useState(false),[captureError,setCaptureError]=useState(''),[job,setJob]=useState<Capture>()
   const [pollError,setPollError]=useState(''),[pollRevision,setPollRevision]=useState(0)

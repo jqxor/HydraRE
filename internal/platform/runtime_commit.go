@@ -84,7 +84,7 @@ func (rt *RuntimeIntegration) persistRuntimeOutcome(taskID string, q QueueEntry,
 					message = err.Error() + "；写入结果未知，须先核对回执与实际状态，未自动重放。"
 				}
 				event(&current, "self_correction", message)
-			} else if errors.As(err, &contract) && entry.ContractResumeCount < maxContractAutoResume {
+			} else if errors.As(err, &contract) && entry.ContractResumeCount < maxContractAutoResume && !(q.Module == TaskModuleCTF && strings.TrimSpace(current.Flag) != "") {
 				// Format-only defects are recoverable: keep the task alive and
 				// hand the error back to the model on a queued retry instead of
 				// ending the task. Run output is preserved on disk for reading.
@@ -174,6 +174,14 @@ func (rt *RuntimeIntegration) persistRuntimeOutcome(taskID string, q QueueEntry,
 				evidence.Title = "动态验证阶段记录（平台）"
 			}
 			current.Evidence = append(current.Evidence, evidence)
+			if q.Module == TaskModuleCTF {
+				if finalFlag := strings.TrimSpace(result.Flag); finalFlag != "" {
+					current.Flag = finalFlag
+					event(&current, "flag", "最终结果已记录 CTF flag："+current.Flag)
+				} else if strings.TrimSpace(current.Flag) != "" {
+					event(&current, "flag", "最终结果未重复填写 flag，保留已记录的 CTF flag 产出："+current.Flag)
+				}
+			}
 			if len(pendingNames) > 0 && strings.TrimSpace(result.ResumeNote) != "" {
 				current.Evidence = append(current.Evidence, Evidence{ID: id("evidence"), Module: q.Module, Kind: "native", Title: moduleName(q.Module) + "断点续跑说明（resume_note，待人工复核）", Content: result.ResumeNote, CreatedAt: now()})
 				event(&current, "replan", "断点续跑：模型以 resume_note 说明未重派原因，已留存待人工复核。")
@@ -202,7 +210,11 @@ func (rt *RuntimeIntegration) persistRuntimeOutcome(taskID string, q QueueEntry,
 				previous = n.ID
 				route = append(route, n)
 			}
-			dynamic := node(executionPrefix(current, q.Module), "dynamic", "动态验证与限制", "dynamic")
+			dynamicTitle := "动态验证与限制"
+			if q.Module == TaskModuleCTF {
+				dynamicTitle = "解题过程与 flag 核验"
+			}
+			dynamic := node(executionPrefix(current, q.Module), "dynamic", dynamicTitle, "dynamic")
 			dynamic.Module = q.Module
 			dynamic.Status = "completed"
 			dynamic.Summary = result.Dynamic.Status + " · " + result.Dynamic.Detail
@@ -256,8 +268,13 @@ func (rt *RuntimeIntegration) persistRuntimeOutcome(taskID string, q QueueEntry,
 					finding.Category = "client_local_candidate"
 					finding.Acceptance = taskClientAcceptance
 				}
-				for _, gate := range []struct{ id, title string }{{"E1", "投递/入口"}, {"E2", "边界"}, {"E3", "到达能力点"}, {"E4", "影响闭环"}} {
-					finding.Gates = append(finding.Gates, EvidenceGate{ID: gate.id, Title: gate.title, Status: "unverified", Detail: "模型执行记录待人工核对，不自动授予验证结论"})
+				if q.Module == TaskModuleCTF {
+					finding.Category = "ctf_result"
+					finding.Acceptance = "CTF 题目求解记录，以实际 flag 与可复现步骤为准"
+				} else {
+					for _, gate := range []struct{ id, title string }{{"E1", "投递/入口"}, {"E2", "边界"}, {"E3", "到达能力点"}, {"E4", "影响闭环"}} {
+						finding.Gates = append(finding.Gates, EvidenceGate{ID: gate.id, Title: gate.title, Status: "unverified", Detail: "模型执行记录待人工核对，不自动授予验证结论"})
+					}
 				}
 				current.Findings = append(current.Findings, finding)
 			}
@@ -281,14 +298,26 @@ func (rt *RuntimeIntegration) persistRuntimeOutcome(taskID string, q QueueEntry,
 					current.Evidence = append(current.Evidence, Evidence{ID: id("evidence"), Module: q.Module, Kind: "guard_audit", Title: "护栏审计记录（平台）", Content: text, CreatedAt: now()})
 					event(&current, "guard", fmt.Sprintf("护栏审计汇总：审批 %d 次，拦截 %d 次，AI 复核 %d 次。", totals.Total, totals.Blocked, totals.Reviewed))
 				}
-				current.Report = "# " + current.Name + "\n\n正在整理已验证事实，交由独立报告撰写员生成正式交付；原始分析材料保留。\n"
+				if taskPlatform(current) == TaskPlatformCTF {
+					current.Report = string(ctfReportMarkdown(current))
+				} else {
+					current.Report = "# " + current.Name + "\n\n正在整理已验证事实，交由独立报告撰写员生成正式交付；原始分析材料保留。\n"
+				}
 			}
 			if q.Module == validationModule {
 				if e = applyGoalReviewTx(tx, &current, &entry, run, result.GoalReview, result.Dynamic.Status); e != nil {
 					return e
 				}
 			}
-			event(&current, "module_completed", moduleName(q.Module)+" HydraReAgent 模块完成，动态验证状态："+result.Dynamic.Status)
+			if q.Module == TaskModuleCTF {
+				message := "CTF 模块完成"
+				if current.Flag != "" {
+					message += "，已获取 flag"
+				}
+				event(&current, "module_completed", message)
+			} else {
+				event(&current, "module_completed", moduleName(q.Module)+" HydraReAgent 模块完成，动态验证状态："+result.Dynamic.Status)
+			}
 		}
 		if entry.Status == "paused" || entry.Status == "failed" || entry.Status == "blocked" {
 			for index, node := range current.Nodes {

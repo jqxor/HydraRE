@@ -122,16 +122,16 @@ export default function RuntimeSettings({view='all',onNavigateToRuntime}:{view?:
   </>}
  </>
 }
-export function TaskRuntimeFields({module,selection,onSelection,discovery=false}:{module:'backend'|'reverse'|'both';selection:ExecutionSelection;onSelection:(selection:ExecutionSelection)=>void;discovery?:boolean}){
+export function TaskRuntimeFields({module,selection,onSelection,discovery=false}:{module:'backend'|'reverse'|'both'|'ctf';selection:ExecutionSelection;onSelection:(selection:ExecutionSelection)=>void;discovery?:boolean}){
  const [config,setConfig]=useState<RuntimeConfig>(empty),[error,setError]=useState(''),[loading,setLoading]=useState(true)
  useEffect(()=>{let active=true;api<RuntimeConfig>('/api/runtime/config').then(value=>{
   if(!['providers','agents','mcp','skills'].every(key=>Array.isArray(value[key as keyof RuntimeConfig])))throw new Error('运行配置响应无效，请刷新或检查服务状态')
   if(active)setConfig(value)
  }).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[])
- const customAgents=config.agents.filter(item=>item.enabled&&!item.builtin&&!item.subagent_only&&!['server-lead','client-lead'].includes(item.id))
+ const customAgents=config.agents.filter(item=>item.enabled&&!item.builtin&&!item.subagent_only&&!['server-lead','client-lead','ctf-lead'].includes(item.id))
  if(discovery)return <label>AI 入口归类（可选）<select disabled={loading} value={selection.provider_id} onChange={event=>onSelection({...selection,provider_id:event.target.value})}><option value="">仅本地采集</option>{config.providers.filter(item=>item.enabled&&item.credential_configured).map(item=><option key={item.id} value={item.id}>{item.name} · {item.model}</option>)}</select><span className="field-hint">选择后，结束采集时将候选来源地址发给该模型。不会发送路径或报文；建议由你确认。</span></label>
  const options=<>{['orchestrator','specialist'].map(role=><optgroup key={role} label={role==='orchestrator'?'自定义总览':'自定义专家'}>{customAgents.filter(item=>(item.role||'specialist')===role).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>)}</>
- const primaryAgent=<label>{module==='reverse'?'客户端 Agent':'服务端 Agent'}<select value={selection.agent_id} onChange={event=>onSelection({...selection,agent_id:event.target.value})}><option value="">自动编排</option>{options}</select></label>
+ const primaryAgent=<label>{module==='reverse'?'客户端 Agent':module==='ctf'?'CTF Agent':'服务端 Agent'}<select value={selection.agent_id} onChange={event=>onSelection({...selection,agent_id:event.target.value})}><option value="">自动编排</option>{options}</select></label>
  const clientAgent=<label>客户端 Agent<select value={selection.client_agent_id||''} onChange={event=>onSelection({...selection,client_agent_id:event.target.value})}><option value="">自动编排</option>{options}</select></label>
  return <fieldset className="task-runtime-fields"><legend>HydraReAgent 执行</legend>
   <p className="field-hint">内置 Agent 按测试方向自动配置，由 AI 按需调用角色、Skills 和 MCP。</p>

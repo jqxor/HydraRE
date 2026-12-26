@@ -1,12 +1,12 @@
 package platform
 
 import (
-	"hydrare/internal/host"
 	"bufio"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"hydrare/internal/host"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -59,7 +59,7 @@ func TestDefaultsStreamReportsMissingItemsAndCommitWithoutOverwritingCustomizati
 		t.Fatal("missing or synthetic progress", events)
 	}
 	last := events[len(events)-1]
-	if last.Phase != "complete" || last.Result == nil || last.Completed != last.Total || last.Total != 44 {
+	if last.Phase != "complete" || last.Result == nil || last.Completed != last.Total || last.Total != 57 {
 		t.Fatal(last)
 	}
 	config, _ := s.RuntimeConfig()
@@ -111,7 +111,7 @@ func TestDefaultsStreamReportsHostToolInstallFailures(t *testing.T) {
 		t.Fatalf("host tool failures were not reported per tool: %+v", events)
 	}
 	last := events[len(events)-1]
-	if last.Phase != "complete" || last.Result == nil || last.Completed != last.Total || last.Total != 46 {
+	if last.Phase != "complete" || last.Result == nil || last.Completed != last.Total || last.Total != 59 {
 		t.Fatalf("unexpected completion accounting: %+v", last)
 	}
 	if len(last.MissingTools) != 2 || !strings.Contains(last.Message, "宿主工具安装成功 0 项，失败 2 项") {

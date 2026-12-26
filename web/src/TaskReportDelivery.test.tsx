@@ -82,3 +82,11 @@ it('distinguishes a changed summary from the last export and hides the duplicate
  await waitFor(() => expect(screen.queryByText('新增一项有证据的观察')).not.toBeInTheDocument())
  expect(screen.queryByRole('heading', {name: '上次导出的报告'})).not.toBeInTheDocument()
 })
+
+it('shows the CTF solution record even before final files are published', async () => {
+ vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, json: async () => url.endsWith('/status') ? { report_export: true, report_summary: true } : { task_id: 'task-report', markdown: '# CTF 解题记录', matches_published: true } })))
+ const generate = vi.fn().mockResolvedValue(undefined)
+ render(<TaskReportDelivery task={{...task, module: 'ctf', flag: 'flag{synthetic}', report: '# CTF 解题记录\nflag{synthetic}'}} generate={generate}/>)
+ expect(screen.getByText(/flag\{synthetic\}/)).toBeInTheDocument()
+ expect(await screen.findByRole('button', { name: '生成解题记录 MD 与 Word' })).toBeInTheDocument()
+})

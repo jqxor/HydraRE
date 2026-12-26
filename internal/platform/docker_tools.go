@@ -150,7 +150,7 @@ func startToolbox(ctx context.Context, root string) (ToolboxState, error) {
 // dockerToolVersions runs one bounded container command and reports the same
 // tool set as the legacy host probe. No host PATH lookup is involved.
 func dockerToolVersions(ctx context.Context, root string) []versionCheck {
-	script := `for tool in jadx apktool dexdump strings frida sqlmap nuclei adb aapt aapt2 apksigner apkanalyzer r2 pentest-mcp rust_ASC jadx-mcp rea java; do
+	script := `for tool in jadx apktool dexdump strings frida sqlmap nuclei adb aapt aapt2 apksigner apkanalyzer r2 pentest-mcp rust_ASC jadx-mcp rea ctf-mcp java; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     printf '%s|missing|未找到可用工具\n' "$tool"
     continue
@@ -173,6 +173,7 @@ func dockerToolVersions(ctx context.Context, root string) []versionCheck {
     rust_ASC) v="ASC MCP server" ;;
     jadx-mcp) v="JADX MCP server" ;;
     rea) v=$(rea --version 2>&1 | head -1) ;;
+    ctf-mcp) v="CTF MCP server" ;;
     java) v=$(java -version 2>&1 | head -1) ;;
   esac
   [ -n "$v" ] || v="已发现，未核验版本"
@@ -236,6 +237,7 @@ var dockerToolNames = []dockerToolSpec{
 	{"rust_ASC", "rust_ASC"},
 	{"jadx-mcp", "jadx-mcp"},
 	{"rea", "rea"},
+	{"ctf-mcp", "ctf-mcp"},
 	{"java", "java"},
 }
 

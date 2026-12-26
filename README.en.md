@@ -5,296 +5,330 @@
 <h1 align="center">HydraRe</h1>
 
 <p align="center">
-  A local security review workbench for Android apps and their backend APIs
+  A local multi-platform security review and CTF workbench<br>
+  Android · Windows · Linux · CTF · Electron desktop
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-2ea44f"></a>
   <img alt="Go 1.25+" src="https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white">
   <img alt="Node.js 22.13+" src="https://img.shields.io/badge/Node.js-22.13%2B-339933?logo=nodedotjs&logoColor=white">
-  <img alt="macOS + Windows" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-555">
-  <a href="https://github.com/jqxor/HydraRE/actions/workflows/local-web.yml"><img alt="CI" src="https://github.com/jqxor/HydraRE/actions/workflows/local-web.yml/badge.svg"></a>
+  <img alt="Windows / macOS / Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-555">
   <a href="https://github.com/jqxor/HydraRE/releases"><img alt="Release" src="https://img.shields.io/github/v/release/jqxor/HydraRE?include_prereleases&sort=semver"></a>
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#what-it-does">Features</a> ·
-  <a href="#workflow">Workflow</a> ·
+  <a href="#what-is-hydrare">Overview</a> ·
+  <a href="#platforms">Platforms</a> ·
+  <a href="#ctf-workbench">CTF</a> ·
+  <a href="#quick-start">Quick Start</a> ·
   <a href="#architecture">Architecture</a> ·
-  <a href="#security-and-privacy">Security</a> ·
-  <a href="#authorized-use">Compliance</a> ·
-  <a href="README.md">简体中文</a>
+  <a href="#security-and-data">Security</a> ·
+  <a href="README.md">中文</a>
 </p>
 
-![HydraRe overview](assets/screenshots/overview.png)
+---
 
-> **Your data stays local.** The workbench, SQLite database, and evidence live on your machine. Task context only leaves it when you configure an external model.
+## What is HydraRe
 
-HydraRe turns a mobile security review into reviewable steps: pick a sample, define scope, run agents, keep evidence, produce a report. Client and server analysis can live in the same task — where a screen gets its data, what the server actually returns, and whether the account and object line up can all be traced back to the exact build and record through evidence IDs.
+HydraRe is a fully local security review and challenge-solving workbench. It keeps material selection, platform and direction choice, Agent planning, evidence capture, and report delivery in one task model while keeping Android, Windows, Linux, and CTF workflows separate.
 
-## Why HydraRe
+Core pieces:
 
-- **Evidence first, not a one-line verdict.** Every finding references evidence IDs. Reports separate confirmed issues, candidates, blocked checks, and coverage gaps.
-- **Client and server together.** Analyze the APK, hooks, plaintext traffic, and backend APIs in one task to compare UI state, identity, and response objects.
-- **Local first.** The Go service, React workbench, and SQLite database run on the tester’s machine. Task context only leaves the machine when you configure an external model.
-- **Bounded automation.** Commands and HTTP requests pass a guard policy; destructive methods are blocked by default; every operation is audited.
-- **Reports you can hand over.** The formal report has a fixed five-chapter structure, is written as Markdown and Word, and includes evidence references, reproduction notes, and a disclaimer.
+- **Electron desktop shell + Go sidecar**: the shell owns the window and local assets; the Go process owns tasks, Agents, devices, traffic, SQLite, and reports.
+- **React workbench**: overview, tasks, unified queue, sample library, traffic, assets, intelligence, knowledge, device wall, settings, and audit pages.
+- **Agent runtime**: Planner / Worker orchestration with parallel subagents, Skills, MCP servers, context compaction, checkpoints, and multiple model protocols.
+- **Docker toolbox**: jadx, radare2, Frida, nmap, nuclei, YARA, SQLMap, REA, web/network utilities, and a complete CTF toolchain.
+- **Evidence-backed delivery**: vulnerability tasks produce formal vulnerability reports (Markdown + Word); CTF tasks produce a professional CTF Writeup with challenge metadata, TL;DR, key solution, exploit steps, script index, flag verification, and evidence index.
 
-## What it does
+## Platforms
 
-| Area | Capabilities |
+| Platform | Runtime | Notes |
+| --- | --- | --- |
+| **Android** | Bound ADB device / emulator; static tools in Docker toolbox | APK samples, server / client / both directions, hooks, HTTPS capture, UI observation, device wall |
+| **Windows** | Windows host PowerShell; static tools in Docker toolbox | Client-side local trust-boundary analysis; no Android device required |
+| **Linux** | Docker toolbox first, WSL fallback; static tools in Docker toolbox | Client-side ELF / service analysis; no Android device required |
+| **CTF** | Docker toolbox (falls back to WSL / host) | Independent from vulnerability review; multi-direction solving; goal is a verified flag |
+
+Vulnerability review tasks support:
+
+- Multi-select directions: server, client, or both.
+- Sample library with file / folder / drag-and-drop upload; no file-type restriction.
+- Unified queue with whole-task drag reordering, parallel/sequential plans, pause, resume, and cancel.
+- An automatic dedicated dynamic-validation stage after main modules; CTF tasks skip it.
+- Editable goal split into **Purpose** and **Shared acceptance** for non-CTF tasks; CTF tasks use the default flag goal automatically.
+- Host fact-based final reports; interrupted / blocked / cancelled tasks keep completed evidence and workspace files.
+
+## CTF Workbench
+
+CTF is a dedicated platform and module that does not reuse Android / Windows / Linux vulnerability acceptance.
+
+### Creating a CTF task
+
+- Select platform **CTF**.
+- Multi-select directions: **Web / Reverse / Pwn / Misc / Crypto**.
+- Fill target address (`host:port` or URL) and challenge description (paste statement, hints, flag format, attachment notes).
+- Pick test samples: optional for **Web**, attachments for other directions, or sample-only for offline challenges.
+- Default goal: obtain the flag and deliver reproducible steps and evidence.
+
+### Capabilities
+
+- Default Agents: root Agent `ctf-lead` (Planner) and direction Workers `ctf-web`, `ctf-reverse`, `ctf-pwn`, `ctf-misc`, `ctf-crypto`.
+- Default Skills: the matching OpenCode CTF skill packages — `ctf-solver` (overall workflow), `ctf-web` / `ctf-reverse` / `ctf-pwn` / `ctf-misc` / `ctf-crypto` (direction skills), plus `ctf-anti-honeypot` for anti-honeypot and decoy-flag awareness; Planner / Worker parallel dispatch, `agent_spawn_batch`, `agent_wait_any`, and per-intent output directories.
+- Toolbox includes `ctf-mcp` (codec / hash / flag scan / HTTP helper) and CTF tooling:
+  `pwntools`, `pycryptodome`, `gmpy2`, `z3-solver`, `requests`, `unicorn`, `tshark`, `binwalk`, `foremost`, `steghide`, `exiftool`, `zbarimg`, `socat`, `netcat`, `radare2`, `gdb`, `qemu-user`, `sqlmap`, `nuclei`, `ffuf`, `nmap`.
+- No vulnerability traffic proxy, no Android device, no E1–E4 gates, no vulnerability report requirement; flags must come from real responses, program output, or decrypted data. Any flag-shaped candidate (real or decoy) is immediately recorded as task output with candidate evidence and `handoff/ctf/flag.json`, and the frontend shows a small popup; analysis continues until verification succeeds or the user pauses, without blocking in repeated verification loops.
+- Finished CTF tasks generate a **CTF Writeup** (Markdown + Word) under `result/` using a professional CTF writeup template: challenge metadata, TL;DR, challenge material and first-look analysis, key solution, exploit/solving steps, script and command index, flag and verification, dead ends / blockers, and evidence index. Intermediate runs use a CTF progress report with the same structure instead of the vulnerability report template. If only a candidate is retained or no flag is obtained, verification status and blockers are recorded honestly.
+
+## Workbench Modules
+
+| Module | Capabilities |
 | --- | --- |
-| **Client** | APK parsing, manifest / components / permissions, decompilation and Dex indexing, Frida hooks, local credential and trust-boundary analysis |
-| **Server** | API discovery, authentication / object / function authorization, minimal SQL injection proof, RCE capability checks, traffic replay |
-| **Device** | ADB / emulator management, UI observation and taps, HTTPS CA, VPN capture, PCAP and traffic index |
-| **Tasks** | Unified queue, pause / resume, multi-agent roles, context budgets, model call records |
-| **Evidence** | Evidence IDs, traffic attachments, screenshots, command records, validation receipts, five-chapter reports |
-| **Knowledge** | Intelligence library, endpoint assets, knowledge base, log / guard audit, project export |
+| **Overview / Outcomes** | Project and task overview, recent tasks, outcome summaries and filters; CTF flag display |
+| **Tasks** | Create, filter, start, pause, resume, cancel, delete; execution path, capability trail, evidence, findings/clues, report, side questions |
+| **Queue** | Running / waiting / available groups; whole-task drag ordering and plans; cancellation without side effects |
+| **Samples** | Any-file upload, SHA-256, source/version metadata; staged into task workspace |
+| **Traffic & Assets** | HTTP / HTTPS plaintext capture, flow index/detail/PCAP, replay, endpoint catalog |
+| **Devices** | ADB device / emulator registration, screen wall, independent mirror windows, UI observation and actions, environment/CA preparation |
+| **Intelligence / Knowledge** | Task/project intelligence, encrypted sensitive storage, global knowledge base; user-initiated capture after completion |
+| **Settings** | Providers/models, Agents / Skills / MCP, Docker toolbox, work directory, appearance |
+| **Audit / Guard** | Operation logs, guard approvals, command/HTTP policy, audit export, guard reviews |
 
-## Screens
+### Agent Orchestration
 
-![Create project](assets/screenshots/new-project.png)
+- Root Agent acts as Planner; child Agents act as Workers executing one intent and returning facts, evidence, and blockers.
+- Capability catalog is frozen into each task snapshot; main and child Agents can use all enabled Skills, MCP servers, and roles as needed.
+- Automatic context compaction, checkpoints, resume, interrupted-subagent protection, and JSON contract correction.
+- Supports OpenAI Responses, Chat Completions, and Anthropic Messages; Provider credentials are encrypted at rest.
+- Supports importing local OpenDesign runtime settings, plus custom Providers / Agents / Skills / MCP.
 
-Create a project with an authorized scope and an execution device; tasks, evidence, and reports stay in the same project space.
+## Quick Start
 
-## Quick start
+### 1. Electron Desktop App
 
-### Option 1: Download a release (recommended for end users)
+Windows artifacts under `desktop/dist/`:
 
-Download the archive for your platform from [Releases](https://github.com/jqxor/HydraRE/releases/latest), extract it to a writable directory, and double-click the launcher.
+| File | Purpose |
+| --- | --- |
+| `desktop/dist/win-unpacked/HydraRe.exe` | Run without installing |
+| `desktop/dist/HydraRe-Setup-<version>.exe` | NSIS installer |
+| `desktop/dist/HydraRe-Portable-<version>.exe` | Portable executable |
 
-| Platform | Archive | Launch |
-| --- | --- | --- |
-| macOS (Apple Silicon) | `hydrare-darwin-arm64.tar.gz` | Double-click `start-hydrare.command` |
-| Windows x64 | `hydrare-windows-amd64.zip` | Double-click `start-hydrare.bat` |
+When Electron starts it:
 
-The archive includes the host executable and frontend assets. The workbench requires a matching platform, a writable directory, and a browser.
+- picks a free loopback port and starts the Go sidecar;
+- injects a random `X-HydraRe-Desktop-Token` so only the Electron renderer can access `/api`;
+- loads `web/dist` and the Go sidecar from resources;
+- uses `%APPDATA%\HydraRe\data` as the default data directory (override with `HYDRARE_DESKTOP_DATA_DIR`);
+- writes logs to `%APPDATA%\HydraRe\logs\sidecar.log`.
 
-Intel Macs should build from source. If macOS says the developer cannot be verified, right-click the script → **Open**, or run `xattr -d com.apple.quarantine start-hydrare.command` once.
+The sidecar stops when the window closes / app exits.
 
-### Option 2: One-click from source (recommended for developers)
+### 2. Build Electron From Source
 
-The source launcher uses Bash on macOS and Linux and Windows PowerShell on Windows. The first build downloads any uncached dependencies from the npm registry and Go module sources.
-
-| Dependency | Version | Purpose |
-| --- | --- | --- |
-| Go | 1.25+ | Host service and agent runtime |
-| Node.js and npm | Node.js 22.x, at least 22.13 | React workbench |
-| C compiler | Xcode Command Line Tools on macOS, GCC or Clang on Linux, MinGW-w64 GCC on Windows | SQLite (CGO) |
-| Python (optional) | 3.13 recommended, as used in CI | Manual builds, companion verification, and release packaging |
-| Android SDK / ADB | Optional | Device and emulator tasks |
-| Frida | Optional | Dynamic instrumentation tasks |
-
-**macOS / Linux**
-
-```sh
-git clone https://github.com/jqxor/HydraRE.git
-cd HydraRE
-./start.command
-```
-
-You can also double-click `start.command` in Finder. The first run installs frontend dependencies and compiles both parts; later runs rebuild only when sources change. If macOS reports a permission error, run `chmod +x start.command` first.
-
-**Windows**
-
-```bat
-git clone https://github.com/jqxor/HydraRE.git
-cd HydraRE
-start.bat
-```
-
-Double-click `start.bat`, or run:
+Requirements: Go 1.25+, Node.js 22.13+, MinGW-w64 GCC (Windows) or GCC / Clang (macOS / Linux), Python 3.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
+npm --prefix web ci
+npm --prefix web run build
+
+# Build Go sidecar (bin\hydrare.exe)
+go build -trimpath -o bin/hydrare.exe ./cmd/hydrare
+
+# Install desktop dependencies and start dev Electron
+cd desktop
+npm ci
+npm start
 ```
 
-The script checks Go / Node.js / the C compiler, runs `npm ci`, `npm run build`, and `go build` as needed, then starts the workbench at `http://127.0.0.1:39190`. Closing the terminal stops the service.
+Package Electron:
 
-Options:
+```powershell
+cd desktop
+npm run pack    # produces dist\win-unpacked\HydraRe.exe
+npm run dist    # also produces NSIS installer and portable exe
+```
 
-| Purpose | macOS / Linux | Windows |
-| --- | --- | --- |
-| Force a rebuild | `--rebuild` | `-Rebuild` |
-| Do not open a browser | `--no-open` | `-NoOpen` |
-| Change the listen address | `--addr 127.0.0.1:39195` | `-Addr 127.0.0.1:39195` |
-| Change the data directory | `--data-dir ./work2` | `-DataDir .\work2` |
+`npm run dist` rebuilds the sidecar first, then packages `bin/hydrare.exe`, `web/dist`, and `docker/toolbox` into desktop resources.
 
-### Option 3: Manual build
-
-macOS / Linux:
+### 3. Local Development / Source Startup
 
 ```sh
 npm --prefix web ci
+npm --prefix web run build
+
+# Build and start local Go backend (default http://127.0.0.1:39190)
 python3 scripts/build.py
-./bin/hydrare -open
+./bin/hydrare
 ```
 
-Windows PowerShell (with MinGW-w64 GCC ready):
+Windows PowerShell:
 
 ```powershell
 npm --prefix web ci
 python scripts/build.py
-.\bin\hydrare.exe -open
+.\bin\hydrare.exe
 ```
 
-`scripts/build.py` also verifies the bundled Android companion and requires Python 3. For the host alone, the one-click scripts are enough.
+Repository launchers `start.bat` (Windows) and `start.command` (macOS / Linux) check dependencies, build when stale, and start the local sidecar. Source mode uses `work/` under the repository as its default data directory.
 
-### First launch
+Development commands:
 
-1. **Register a device.** Add an ADB device or emulator under **Devices & emulators**. Project creation requires an execution device.
-2. **Create a project.** Open **Projects** or **Overview → Create project**, then fill in the name, authorized scope, and device. The scope may be empty, but an empty scope only means no extra HTTP(S) filtering.
-3. **Configure a model.** Open **Settings → Quick provider templates**. OpenAI Responses, Chat Completions, and Anthropic Messages are supported. Task execution needs a model; the sample library, device management, and traffic capture can be used independently.
-4. **Data directory.** Defaults to `work/` in the checkout. Back it up, move it, or point `-data-dir` elsewhere.
+```sh
+make dev        # Go backend
+make web        # Vite dev server
+make test-go    # go test -race ./...
+make test-web   # frontend tests + build
+make test       # Go tests + frontend tests + build + smoke
+make package    # release package for current host
+```
 
-## Workflow
+### 4. First-Time Configuration
 
-1. **Create a project and write the scope.** Scope entries can be URLs, domains, or IPs. Leaving scope empty does not filter HTTP(S) destinations; observing a third-party host does not mean it is authorized for testing.
-2. **Pick materials and direction.** Choose an APK, a device, and a direction (server / client / both). If the API is unknown, select server only, leave the entry blank, and start with passive discovery.
-3. **Start the task.** It enters the unified queue; agents execute nodes and delegate sub-agents when needed. Tasks can be paused, resumed, or cancelled without losing existing evidence.
-4. **Review evidence.** The Evidence tab shows raw records; the Findings tab shows validation state, severity, and evidence references. If the model omits an evidence ID, the host tries to restore it from a uniquely related record in the same task.
-5. **Generate the report.** The formal report has five chapters: app information, confirmed issues, issue details, candidate issues, and disclaimer. Markdown and Word are written to `result/` in the task directory.
+1. **Create a project** with a scope (URL / domain / IP; empty scope means no extra filtering, not authorization for out-of-scope targets).
+2. **Configure a model Provider** in Settings; task execution needs a model, while samples and device management work independently.
+3. **Prepare the tool environment**: start Docker Desktop and build `hydrare-toolbox:local` on first use.
+4. **Select platform and create a task**: Android binds a device; Windows / Linux choose direction and entry; CTF chooses directions and target/description/attachments.
+5. **Start and monitor**: start from Tasks or Queue; pause/resume/cancel preserve completed evidence and workspace files.
 
-### When the server API is unknown
+## Docker Toolbox
 
-Select **Server** only, choose a registered device and an APK, and leave the server entry blank. After saving, click **Start capture** (“开始采集”), use the target screens on the device, then click **Stop capture** (“结束采集”). This mode does not enter the active test queue.
+`docker/toolbox/` runs tools in a read-only root filesystem container with `cap_drop: ALL` and `no-new-privileges`. Tools never touch host PATH, and the Docker socket is not mounted by default.
 
-The candidate list only shows addresses that were actually observed: plaintext HTTP exposes the method and path without query strings or bodies; TLS ciphertext only shows the destination. No traffic, or not visiting a screen, does not prove the app has no related API. Optional **AI entry classification** sends candidate origins (without paths) to the configured model when you stop manually; capture stays local by default. Marking a business entry does not change the project scope or start testing.
+```powershell
+docker compose -f docker/toolbox/compose.yml build
+docker compose -f docker/toolbox/compose.yml run --rm toolbox "jadx --version"
+```
+
+For restricted networks, set mirror arguments (see `docker/toolbox/README.md`):
+
+```powershell
+$env:APT_MIRROR = 'mirrors.aliyun.com'
+$env:GITHUB_MIRROR = 'https://ghfast.top/https://github.com'
+$env:NODE_MIRROR = 'https://npmmirror.com/mirrors/node'
+$env:PIP_INDEX_URL = 'https://mirrors.aliyun.com/pypi/simple'
+docker compose -f docker/toolbox/compose.yml build
+```
+
+Current toolbox contents:
+
+- Reverse / client: `jadx`, `apktool`, `radare2`, `binwalk`, `frida`, `REA` (with `reverse-engineer-anything` skill), `jadx-mcp`, `rea-mcp`;
+- Web / network: `curl`, `wget`, `ffuf`, `nuclei`, `sqlmap`, `nmap`, `pentest-mcp`;
+- Scripting / build: `python3`, `node` 24, `gcc`, `clang`, `gdb`, `qemu-user`, `default-jdk-headless`;
+- Files / forensics: `file`, `readelf`, `objdump`, `strings`, `YARA`, `LIEF`, `pefile`, `capstone`, `foremost`, `exiftool`, `steghide`, `zbarimg`, `tshark`;
+- CTF: `pwntools`, `pycryptodome`, `gmpy2`, `z3-solver`, `requests`, `unicorn`, `socat`, `netcat`, `ctf-mcp`;
+- Other: `rust_ASC` MCP, Android platform-tools / build-tools (`adb`, `aapt`, `aapt2`, `apksigner`, `dexdump`, `apkanalyzer`), `git`, `jq`, `ripgrep`.
+
+The desktop app sets `HYDRARE_DOCKER_TOOLBOX=1` and injects toolbox MCP servers; CTF tasks automatically receive them when the image is available. USB / ADB is not exposed to the container by default; configure `ADB_SERVER_SOCKET` explicitly per `docker/toolbox/README.md` if required.
 
 ## Architecture
 
+<p align="center">
+  <img src="assets/architecture-flow.png" alt="HydraRe architecture flow" width="100%">
+</p>
+
+<p align="center"><sub>Diagram source: <a href="assets/architecture-flow.svg">assets/architecture-flow.svg</a></sub></p>
+
+| Directory | Responsibility |
+| --- | --- |
+| `cmd/hydrare/` | Go sidecar entry; `report`, `import-legacy`, `mcp-intel`, `mcp-exec` subcommands |
+| `internal/agent/` | Agent runtime: sessions, turn state machine, context budget, tool scheduling, subagents |
+| `internal/platform/` | Platforms, tasks, queue, evidence, guard, capability catalog, reports, devices, traffic, intelligence, knowledge, CTF |
+| `internal/modelapi/` | OpenAI Responses / Chat Completions / Anthropic Messages adapters |
+| `internal/guard/` | Command and HTTP guard policies, policy snapshots, audit |
+| `internal/traffic/` | Local capture proxy: HTTP/1.1 plaintext, TLS, WebSocket handshake records |
+| `internal/device/` | ADB, emulator, VPN/CA, Frida, UI automation |
+| `internal/reportdoc/` | Markdown / Word (DOCX) report rendering |
+| `internal/platform/defaults/` | Built-in Skills, Agents, manifest (currently v40) |
+| `docker/toolbox/` | Security tools and MCP container |
+| `assets/` | Architecture diagram and documentation assets |
+| `web/` | React + TypeScript workbench |
+| `desktop/` | Electron shell and packaging (`main.js`, `preload.js`, `scripts/`, `assets/`) |
+| `android-capture/` | Android device helper (Java, AGPL-3.0) |
+| `scripts/` | Build, launch, smoke, and helper scripts |
+
+## Security and Data
+
+- **Loopback only**: the sidecar binds `127.0.0.1` / `::1` and validates `Host`, `Origin`, `Sec-Fetch-Site`; Electron mode adds a random desktop token for `/api`.
+- **Encrypted secrets**: model keys, accounts, and tokens are stored with AES-GCM using `secret.key` in the data directory. Back up `secret.key` with your data; without it historical credentials cannot be decrypted.
+- **Tool isolation**: Docker toolbox uses read-only root filesystem, `cap_drop ALL`, `no-new-privileges`, and no Docker socket mount by default.
+- **Audit trail**: API operations, guard decisions, Agent tool calls, and model usage are recorded.
+- **No telemetry**: only configured model providers, download sources, app stores, and test targets generate network traffic. With external models, task context is sent to the configured provider.
+- **Data retention**: completed, failed, or cancelled tasks keep their workspace files. `work/` and desktop data directories may contain cookies, tokens, accounts, flags, reports, and business data; restrict access and set your own retention policy.
+- **CTF scope**: send only challenge-solving traffic to authorized targets; do not attack out-of-scope hosts, persist on target systems, or affect other players.
+
+### Data Layout
+
+Desktop default:
+
 ```text
-┌──────────────────────────────────────────────┐
-│  React workbench (web/)                      │
-│  overview · tasks · queue · traffic · assets │
-└──────────────────────┬───────────────────────┘
-                       │ HTTP 127.0.0.1
-┌──────────────────────▼───────────────────────┐
-│  Go host (internal/platform)                 │
-│  tasks / evidence / queue / guard / reports  │
-└───────┬──────────────────────────┬───────────┘
-        │                          │
-┌───────▼──────────────┐  ┌────────▼──────────┐
-│ Agent runtime        │  │ Device & traffic   │
-│ sessions · tools     │  │ ADB · VPN · Frida  │
-│ context · providers  │  │ HTTPS CA · PCAP    │
-└──────────────────────┘  └───────────────────┘
+C:\Users\<user>\AppData\Roaming\HydraRe\data\
+  hydrare.sqlite           main database
+  agent.sqlite             Agent database
+  secret.key               credential encryption key
+  workspaces\<project>\<task>\  project / task workspaces
+  samples\<sample-id>.blob     global sample store
+  resources\               resource captures
+  appstore-downloads\      app store downloads
 ```
 
-| Source entry | Responsibility |
-| --- | --- |
-| `cmd/hydrare/` | Single binary; `report`, `import-legacy`, `mcp-intel`, `mcp-exec` subcommands |
-| `internal/agent/` | Agent runtime: sessions, turn state machine, context budget, tool scheduling, sub-agents |
-| `internal/platform/` | Projects, tasks, evidence, queue, guard, device, traffic, intelligence, report generation |
-| `internal/modelapi/` | Responses / Chat Completions / Anthropic Messages adapters |
-| `internal/guard/` | Command and HTTP guard with SHA-256-pinned policy snapshots |
-| `internal/traffic/` | Local MITM proxy: HTTP/1.1 plaintext, TLS, WebSocket handshakes |
-| `internal/device/` | ADB, emulators, VPN capture, Frida, UI automation |
-| `internal/reportdoc/` | Word (docx) report layout |
-| `android-capture/` | Android device companion (Java, AGPL-3.0) |
-| `web/src/` | React + TypeScript workbench |
+Source / local web mode uses `work/` under the repository with the same layout. The work directory can be changed in Settings; existing projects and samples keep their original paths and are not migrated automatically.
 
-## Security and privacy
+## Compliance
 
-- **Loopback only.** The service binds `127.0.0.1` / `::1`, validates `Host`, `Origin`, and `Sec-Fetch-Site`, and requires a per-session Bearer token for internal APIs.
-- **Encrypted credentials.** Saved model keys, accounts, and tokens are encrypted with AES-GCM. The key is `secret.key` in the workspace. **Back up `secret.key` together with `work/`; without it, historical credentials cannot be decrypted.**
-- **Audited operations.** Every API action, guard decision, and model call is recorded and can be exported by project, task, and time.
-- **No telemetry.** The project does not include analytics or telemetry. Network requests only go to the model endpoint, download sources, app store, and in-scope targets you configure. With an external model, task context is sent to that service.
-- **Evidence retention.** Task files are not deleted automatically after completion, failure, or cancellation. `work/` may contain cookies, tokens, accounts, and business data; restrict access and define your own retention period.
+HydraRe is intended only for **authorized security review of your own systems, authorized commissioned testing, CTF challenge solving, and lawful training/demos**. Obtain authorization before testing and remain responsible for scope, data handling, flag submission, and report disclosure. Do not use it for unauthorized attacks, privacy violations, or system damage. The notes below are not legal advice.
 
-### Device and capture boundaries
+- **Authorization**: define targets, accounts, allowed actions, and time windows in project / engagement records; third-party APIs and external models require separate authorization and data-processing checks.
+- **Evidence handling**: prefer test accounts, synthetic data, and minimal necessary non-sensitive evidence; restrict access, export, and retention of sensitive material.
+- **External models**: confirm recipient, processing location, and necessary fields before sending task context; comply with applicable personal-information and cross-border requirements.
+- **Disclosure**: report vulnerabilities through the vendor's security channel with affected versions, evidence, and remediation advice; follow applicable vulnerability-disclosure rules.
 
-- HTTPS decryption depends on the target app trusting the task CA and on protocol support. The current channel uses HTTP/1.1; WebSocket upgrades record the handshake only.
-- The device VPN may block IPv6 and non-DNS UDP. Reports count decrypted exchanges, upgrade handshakes, and blocked events separately.
-- Frida requires a host client and device server with matching versions. Matching versions do not guarantee that the protocol connection is ready.
-- **Check environment** (“一键检测环境”) in runtime settings only reads local tool versions. It does not install tools, connect devices, or call a model. Task preparation records local versions in the timeline; Frida tasks separately compare the host client and device server and do not start a mismatched server.
-- “Zero high-severity findings” and “one observation still needs verification” can both be true. When plaintext is unavailable, read the result together with capture status.
+The project is provided "as is" without warranties; authors are not responsible for unauthorized or out-of-scope use.
 
-## How reports handle uncertainty
-
-HydraRe builds an internal summary from local records: confirmed findings by severity, plus separate sections for pending, blocked, and unmet acceptance items. You can open the report page before a task finishes. If the model omits an evidence ID at wrap-up, the host tries to restore it from a uniquely related existing record and states the source; ambiguous links stay as observations and gaps.
-
-## Where data lives
-
-- Default data directory: `work/` in the checkout. Override with `-data-dir` or `start.command --data-dir`.
-- SQLite stores task state and evidence indexes; task directories store samples, screenshots, messages, reports, and `closure.json`.
-- Log audit exports JSONL by project, task, and time. Traffic audit exports a traffic index or device IP packets (PCAP, up to 4096 bytes per packet).
-- Finished tasks expose `closure.json`; new tasks also snapshot it to `artifacts/closure.json`.
-- These files may contain sensitive data. Restrict access.
-
-## Authorized use
-
-HydraRe is intended for internal security reviews of systems you own, authorized penetration tests, and training with synthetic data. When testing in mainland China, handle authorization, evidence, and vulnerability information as follows. This is not legal advice.
-
-- **Authorization.** Document the app package, API domains, test accounts, allowed actions, and test window in the engagement or ticket. If the app uses third-party payment or identity services, verify that authorization covers those interfaces before active testing. Unauthorized access, interference, or data theft is prohibited by law.
-- **Evidence handling.** Prefer test accounts and synthetic orders. When screenshots, messages, or logs contain personal information, define the purpose and legal basis, collect only necessary fields, and restrict access and export. Keep personal data no longer than necessary for the review.
-- **External models.** Before sending task context containing personal information, verify the recipient, processing location, and necessary fields. When engaging a model provider as a processor, agree on purpose, retention, methods, and safeguards, and supervise performance. Cross-border transfers must meet applicable obligations.
-- **Vulnerability disclosure.** Report product vulnerabilities through the vendor’s security contact first, with affected versions, evidence, and remediation advice. Public disclosure must follow statutory timing and content limits and include mitigations. Unpublished vulnerability information must not be shared with foreign organizations or individuals outside the vendor, including through foreign model services.
-
-**Disclaimer.** Users must obtain authorization before testing and are responsible for scope, data handling, and report disclosure. To the extent permitted by law, the authors accept no liability for losses caused solely by unauthorized testing, out-of-scope actions, or unauthorized disclosure of review materials. This disclaimer does not exclude liability that cannot be excluded by law.
-
-## FAQ
-
-**Windows: `gcc: executable file not found in %PATH%`**
-Install MSYS2, run `pacman -S --needed base-devel mingw-w64-x86_64-gcc`, add `C:\msys64\mingw64\bin` to PATH, and rerun `start.bat`. The script also checks that directory automatically.
-
-**macOS refuses to open `start.command`**
-Right-click → Open, or run `xattr -d com.apple.quarantine start.command`. You can also run `./scripts/start.sh` directly.
-
-**Port 39190 is in use**
-Use another address: `./start.command --addr 127.0.0.1:39195`; on Windows, `start.bat -Addr 127.0.0.1:39195`. If the existing listener is HydraRe itself, launching with `-open` opens the running workbench.
-
-**`npm ci` fails**
-Check that Node.js is at least 22.13, delete `web/node_modules`, and retry. Configure an npm mirror if your network is restricted.
-
-**The UI loads but traffic is empty**
-Check the task timeline and capture status first. HTTPS requires the target app to trust the task CA; certificate pinning, non-HTTP/1.1 protocols, or VPN blocking can hide plaintext. The report keeps diagnostics instead of treating ciphertext as plaintext evidence.
-
-**The report is empty or partial**
-Reports need task material. Unfinished tasks can still show existing results, but candidate issues and coverage gaps are marked explicitly. Formal reports live in `result/` under the task directory.
-
-**How do I clear test data?**
-Delete a project from Projects, or a task from the task workbench; the task directory is cleaned up with the deletion flow. For full isolation, start with a separate data directory: `--data-dir ./work-demo`. Do not delete `work/secret.key` on its own, or saved credentials cannot be decrypted.
-
-**Does upgrading keep my data?**
-Yes. Data lives in `work/` by default and is not removed when the binary is rebuilt or upgraded. Back up `work/` and `secret.key` before upgrading.
-
-## Development
+## Development and Testing
 
 ```sh
-make dev        # Go service (run make web in another terminal for Vite)
-make web        # Vite dev server
-make test       # Go tests + frontend tests + build
-make test-go    # go test -race ./...
-make test-web   # npm --prefix web test && npm --prefix web run build
-make build      # verify companion, build frontend, compile bin/hydrare
-make package    # build a release package for the current platform
+gofmt -w cmd internal
+go vet ./...
+go test ./internal/platform
+npm --prefix web test
+npm --prefix web run build
 ```
 
-Current test suite: about 796 Go test functions and 349 frontend cases. CI runs `go test -race`, frontend tests, and builds on macOS and Windows; Windows also runs device, traffic, and lifecycle regressions.
+- Backend tests cover platform constraints, CTF task lifecycle/reporting, queue scheduling, default resources, runtime, and report generation.
+- Frontend tests cover task creation (including CTF directions, description, optional samples), task detail, reports, outcomes, queue, and settings.
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting. Report security issues privately per [SECURITY.md](SECURITY.md); do not open public issues for unfixed vulnerabilities.
 
-## Contributing
+### FAQ
 
-Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first, and make sure:
+**Electron app fails to start**  
+Run `desktop/dist/win-unpacked/HydraRe.exe` (or rebuild with `cd desktop && npm run dist`); do not double-click `bin/hydrare.exe` — that is only the Go sidecar. Desktop logs: `%APPDATA%\HydraRe\logs\sidecar.log`.
 
-- `gofmt`, `go vet ./...`, and `go test -race ./...` pass;
-- `npm --prefix web test` and `npm --prefix web run build` pass;
-- `work/`, real customer data, keys, and unredacted traffic are never committed;
-- describe user-visible changes and verification in the PR.
+**Local backend port 39190 is occupied**  
+Use another address: `./bin/hydrare -addr 127.0.0.1:39195` (Windows: `.\bin\hydrare.exe -addr 127.0.0.1:39195`). Electron chooses a free port automatically.
 
-Report security issues privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+**Docker toolbox unavailable or slow to build**  
+Start Docker Desktop and run `docker compose -f docker/toolbox/compose.yml build`. On restricted networks set `APT_MIRROR`, `GITHUB_MIRROR`, `NODE_MIRROR`, `PIP_INDEX_URL` as shown above. If the image is unavailable, tool calls fail explicitly and never fall back to host tools.
 
-## License
+**Old projects missing after changing work directory**  
+HydraRe does not migrate existing projects or samples. Back up the old directory, keep or move old workspaces/samples manually, then change the work directory in Settings.
 
-Released under the **GNU Affero General Public License v3.0 (AGPL-3.0-only)**. See [LICENSE](LICENSE).
+**Is data preserved after upgrades?**  
+Yes. Source mode defaults to `work/`, desktop defaults to `%APPDATA%\HydraRe\data`; rebuilding binaries or packaging does not delete data. Back up the data directory and `secret.key` before upgrading.
 
-HydraRe is a modified derivative of [Baiz](https://github.com/Seren0721/Biaz) (Copyright (C) 2026 Baiz contributors); the upstream copyright and license notices are retained under AGPL-3.0. See [NOTICE](NOTICE).
+**Windows cannot find gcc**  
+Install MSYS2 and run `pacman -S --needed base-devel mingw-w64-x86_64-gcc`, then add `C:\msys64\mingw64\bin` to `PATH`. The launch script also tries this location automatically.
 
-`android-capture/` is the Android device companion derived from [HTTP Toolkit for Android](https://github.com/httptoolkit/httptoolkit-android) and is also AGPL-3.0. See [android-capture/THIRD_PARTY.md](android-capture/THIRD_PARTY.md) and [android-capture/LICENSE](android-capture/LICENSE). The embedded APK (`internal/companion/hydrare-device.apk`) is built from that directory.
+## License and Credits
 
-The IBM Plex Sans / IBM Plex Mono fonts are licensed under the SIL Open Font License 1.1; license files are in `web/public/fonts/`. Other dependencies retain their respective licenses. See [NOTICE](NOTICE) for details.
+Released under **GNU Affero General Public License v3.0 (AGPL-3.0-only)**; see [LICENSE](LICENSE).
+
+HydraRe is a derivative of [Baiz](https://github.com/Seren0721/Biaz) (Copyright (C) 2026 Baiz contributors); original copyright and license notices are retained under AGPL-3.0; see [NOTICE](NOTICE).
+
+`android-capture/` is derived from [HTTP Toolkit for Android](https://github.com/httptoolkit/httptoolkit-android), also published under AGPL-3.0; see [android-capture/THIRD_PARTY.md](android-capture/THIRD_PARTY.md) and [android-capture/LICENSE](android-capture/LICENSE).
+
+UI fonts IBM Plex Sans / IBM Plex Mono use the SIL Open Font License 1.1. Built-in CTF Skills retain their upstream OpenCode / ClawHub MIT / MIT-0 terms (`ctf-anti-honeypot` is original to this project, MIT). Other dependencies retain their respective licenses; see [NOTICE](NOTICE) for details.
 
 ---
 
-HydraRe is for security reviews **within an authorized scope**. Get authorization before you test.
+HydraRe is for **authorized** security review and CTF solving. Get authorization before testing.

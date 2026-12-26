@@ -1,5 +1,5 @@
 {
-  "version": 38,
+  "version": 40,
   "skills": [
     {
       "id": "jsb-chain-probe",
@@ -120,6 +120,41 @@
       "id": "capture-troubleshooting",
       "name": "抓包失败诊断与恢复",
       "file": "skills/capture-troubleshooting/SKILL.md"
+    },
+    {
+      "id": "ctf-solver",
+      "name": "CTF 解题总入口与流程",
+      "file": "skills/ctf-solver/SKILL.md"
+    },
+    {
+      "id": "ctf-web",
+      "name": "CTF Web 方向解题",
+      "file": "skills/ctf-web/SKILL.md"
+    },
+    {
+      "id": "ctf-reverse",
+      "name": "CTF 逆向方向解题",
+      "file": "skills/ctf-reverse/SKILL.md"
+    },
+    {
+      "id": "ctf-pwn",
+      "name": "CTF Pwn 方向解题",
+      "file": "skills/ctf-pwn/SKILL.md"
+    },
+    {
+      "id": "ctf-misc",
+      "name": "CTF Misc 方向解题",
+      "file": "skills/ctf-misc/SKILL.md"
+    },
+    {
+      "id": "ctf-crypto",
+      "name": "CTF Crypto 方向解题",
+      "file": "skills/ctf-crypto/SKILL.md"
+    },
+    {
+      "id": "ctf-anti-honeypot",
+      "name": "CTF 反蜜罐与假 Flag 识别",
+      "file": "skills/ctf-anti-honeypot/SKILL.md"
     }
   ],
   "mcp": [],
@@ -249,6 +284,42 @@
       "file": "agents/capture-doctor.md",
       "role": "specialist",
       "subagent_only": true
+    },
+    {
+      "id": "ctf-lead",
+      "name": "CTF 总览与编排",
+      "file": "agents/ctf-lead.md",
+      "role": "orchestrator"
+    },
+    {
+      "id": "ctf-web",
+      "name": "CTF Web 专家",
+      "file": "agents/ctf-web.md",
+      "role": "specialist"
+    },
+    {
+      "id": "ctf-reverse",
+      "name": "CTF 逆向专家",
+      "file": "agents/ctf-reverse.md",
+      "role": "specialist"
+    },
+    {
+      "id": "ctf-pwn",
+      "name": "CTF Pwn 专家",
+      "file": "agents/ctf-pwn.md",
+      "role": "specialist"
+    },
+    {
+      "id": "ctf-misc",
+      "name": "CTF Misc 专家",
+      "file": "agents/ctf-misc.md",
+      "role": "specialist"
+    },
+    {
+      "id": "ctf-crypto",
+      "name": "CTF Crypto 专家",
+      "file": "agents/ctf-crypto.md",
+      "role": "specialist"
     }
   ]
 }

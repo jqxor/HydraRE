@@ -5,416 +5,337 @@
 <h1 align="center">HydraRe</h1>
 
 <p align="center">
-  面向应用与后端 API 的本地安全审查工作台<br>
-  基于 Baiz 工作台二开<br>
-  仓库：https://github.com/Seren0721/Biaz.git
+  本地多平台安全审查与 CTF 解题工作台<br>
+  Android · Windows · Linux · CTF · Electron 桌面端
 </p>
+
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-2ea44f"></a>
   <img alt="Go 1.25+" src="https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white">
   <img alt="Node.js 22.13+" src="https://img.shields.io/badge/Node.js-22.13%2B-339933?logo=nodedotjs&logoColor=white">
-  <img alt="macOS + Windows" src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-555">
+  <img alt="Windows / macOS / Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-555">
   <a href="https://github.com/jqxor/HydraRE/actions/workflows/local-web.yml"><img alt="CI" src="https://github.com/jqxor/HydraRE/actions/workflows/local-web.yml/badge.svg"></a>
   <a href="https://github.com/jqxor/HydraRE/releases"><img alt="Release" src="https://img.shields.io/github/v/release/jqxor/HydraRE?include_prereleases&sort=semver"></a>
 </p>
 
 <p align="center">
+  <a href="#它是什么">简介</a> ·
+  <a href="#平台与任务类型">平台</a> ·
+  <a href="#ctf-板块">CTF</a> ·
   <a href="#快速开始">快速开始</a> ·
-  <a href="#它能做什么">功能</a> ·
-  <a href="#工作流">工作流</a> ·
-  <a href="#架构">架构</a> ·
-  <a href="#安全与隐私">安全</a> ·
-  <a href="#合规使用">合规</a> ·
+  <a href="#架构与目录">架构</a> ·
+  <a href="#安全与数据">安全</a> ·
   <a href="README.en.md">English</a>
 </p>
 
-![HydraRe 工作总览](assets/screenshots/overview.png)
+---
 
-HydraRe 把一次应用安全审查拆成可复核的步骤：选材料、定范围、跑 Agent、留证据、出报告。客户端和服务端可以放在同一个任务里——页面从哪里取数据、服务器实际返回什么、账号和对象是否对得上，都能沿着证据编号查回当时的版本和记录。
+## 它是什么
 
-它面向多类型应用逆向分析，而不是只服务 Android：当前内置 Android APK 工作流，PE、ELF、Mach-O、压缩包等材料通过统一的材料、证据与报告模型扩展。
+HydraRe 是一个完全在本机运行的安全审查工作台。它把「选材料 → 选平台与方向 → Agent 规划执行 → 留存证据 → 交付报告」放在同一套任务模型里，并把 Android、Windows、Linux 与 CTF 四个场景分开处理。
 
-## HydraRe 的特点
+核心组成：
 
-- **证据先行，而不是一句话结论。** 每个发现都引用证据编号；报告把已确认漏洞、候补漏洞、受阻项和测试缺口分开写。
-- **客户端 + 服务端联动。** 同一个任务里可以同时分析应用客户端、Hook、明文流量和后端接口，核对页面显示与响应对象是否一致。
-- **多类型应用材料。** 目标不是只做 Android：APK、PE、ELF、Mach-O 和压缩包都进入同一套材料、证据与报告模型；当前先落地 Android APK 工作流，其余格式按路线图接入。
-- **设备屏幕墙。** 已登记的真机和模拟器集中展示实时截图，点击卡片打开独立投屏窗口；每个窗口绑定一个设备，互不打断。
-- **工具只在容器里。** Agent 执行的 jadx、Frida、nmap、nuclei、YARA 等工具统一跑在 Docker toolbox 中，不写入宿主 PATH。
-- **有边界的自动化。** 命令和 HTTP 请求经过护栏策略；破坏性方法默认拦截；每次操作写入审计日志。
-- **能交付的报告。** 提供比较有人味以及严谨的正式报告，同时输出 Markdown 和 Word，附证据引用、复现方式和免责声明。
+- **Electron 桌面端 + Go sidecar**：桌面端只负责窗口与本地资源加载；Go 进程负责任务、Agent、设备、流量、数据库和报告。
+- **React 工作台**：总览、任务、统一队列、样本库、流量、资产、情报、知识库、设备屏幕墙、设置和审计等页面。
+- **Agent 运行时**：Planner / Worker 并行编排，可加载 Skills、MCP 与多角色子 Agent；支持多个模型协议、上下文压缩与断点恢复。
+- **Docker 工具容器**：jadx、radare2、Frida、nmap、nuclei、YARA、SQLMap、REA、局域网与 Web 工具，以及完整的 CTF 工具链。
+- **证据链与报告**：任务证据不随模型结论消失；漏洞任务输出正式报告（Markdown + Word），CTF 任务输出专业 CTF Writeup（含题目元数据、TL;DR、关键解法、利用步骤、脚本索引、Flag 与验证、证据索引）。
 
-## 它能做什么
+---
 
-| 方向 | 能力 |
+## 平台与任务类型
+
+创建任务时选择执行平台：
+
+| 平台 | 执行环境 | 说明 |
+| --- | --- | --- |
+| **Android** | 绑定 ADB 真机 / 模拟器；静态分析在 Docker 工具容器 | 支持 APK 样本、服务端 / 客户端 / 双方向；可使用 Hook、HTTPS 采集、界面观察与设备屏幕墙 |
+| **Windows** | Windows 宿主 PowerShell；静态分析在 Docker 工具容器 | 客户端分析面向本机 PE / 应用与本地信任边界；无需 Android 设备 |
+| **Linux** | 优先 Docker 工具容器，否则 WSL；静态分析在 Docker 工具容器 | 客户端分析面向 ELF / 服务与本地信任边界；无需 Android 设备 |
+| **CTF** | Docker 工具容器（不可用时回退 WSL / 宿主） | 与漏洞挖掘流程独立，多方向求解，目标是获取并验证 flag |
+
+漏洞挖掘任务支持：
+
+- **方向多选**：服务端、客户端或双方向。
+- **样本库**：文件 / 文件夹 / 拖拽上传，不限制文件类型；Web 与部分场景可选择样本或不选。
+- **统一队列**：任务整块拖拽排序、并行 / 顺序计划、暂停、恢复、取消；队列调度独立于 Agent 会话。
+- **专属动态验证阶段**：主模块完成后自动追加验证阶段，逐项核对候选与证据；CTF 任务跳过该阶段。
+- **目标编辑**：非 CTF 任务在创建时可填写「目的」与「共同验收」，运行时由宿主持续核对；CTF 任务自动使用默认的获取 flag 目标。
+- **自动收尾**：任务完成后由报告 Agent 基于宿主事实生成报告；失败 / 阻塞 / 取消也会保留已完成结果。
+
+---
+
+## CTF 板块
+
+CTF 是独立平台与独立模块，不混入 Android / Windows / Linux 的漏洞挖掘验收逻辑，但同时也采用相同的agent编排架构。
+
+### 创建 CTF 任务
+
+- 选择平台 **CTF**。
+- 多选方向：**Web / 逆向 / Pwn / Misc / Crypto**。
+- 填写靶机地址（`host:port` 或 URL）、题目描述（支持粘贴题目、提示、flag 格式、附件说明）。
+- 选择测试样本；可上传附件；离线题目可只选样本不填靶机。
+- 自动使用默认目标：获取 flag 并提交可复现的解题过程与证据。
+
+### 解题能力
+
+- CTF 默认 Agents：主 Agent `ctf-lead`（Planner）与按方向派发的 Worker `ctf-web`、`ctf-reverse`、`ctf-pwn`、`ctf-misc`、`ctf-crypto`。
+- CTF 默认 Skills：基于 OpenCode CTF 技能包的 `ctf-solver`（总流程）、`ctf-web` / `ctf-reverse` / `ctf-pwn` / `ctf-misc` / `ctf-crypto`（方向技能），以及 `ctf-anti-honeypot`（反蜜罐 / 假 flag 识别）；支持 Planner / Worker 并行、`agent_spawn_batch` / `agent_wait_any` 与独立输出目录。
+- 工具箱内置 `ctf-mcp`（编解码 / 哈希 / flag 扫描 / HTTP 辅助）及 CTF 常用工具：
+  `pwntools`、`pycryptodome`、`gmpy2`、`z3-solver`、`requests`、`unicorn`、`tshark`、`binwalk`、`foremost`、`steghide`、`exiftool`、`zbarimg`、`socat`、`netcat`、`radare2`、`gdb`、`qemu-user`、`sqlmap`、`nuclei`、`ffuf`、`nmap`。
+- CTF 任务以实际响应、程序输出或解密结果中的 flag 为准。任何 flag 形态候选（无论真假）一经出现，宿主立即将其记录为任务产出并保存候选证据与 `handoff/ctf/flag.json`，前端同时弹出小提示；Agent 继续分析直到验证成功或用户暂停，但不会因反复验证同一候选而阻塞收尾。
+- 任务完成后生成 **CTF Writeup 报告**（Markdown + Word），写入任务的 `result/` 目录，采用专业 CTF 解题报告模板：题目元数据、TL;DR、题目材料与初步分析、关键解法、利用/求解步骤、脚本与命令索引、Flag 与验证、失败尝试 / 阻塞、证据索引；中途运行使用同结构的 CTF 进度报告，不再套用漏洞报告模板。若仅保留候选或未获取 flag，则如实记录验证状态与阻塞原因。
+
+---
+
+## 工作台能做什么
+
+| 模块 | 能力 |
 | --- | --- |
-| **应用客户端** | APK 解析、Manifest / 组件 / 权限、反编译与 Dex 索引、Frida Hook、本地凭证与信任边界分析；PE / ELF / Mach-O 多格式分析在路线图中 |
-| **服务端** | 接口测绘、认证 / 对象 / 功能授权、SQL 注入最小证明、RCE 能力点验证、流量重放 |
-| **设备** | ADB / 模拟器管理、设备屏幕墙与独立投屏、界面观察与点击、HTTPS CA、VPN 抓包、PCAP 与流量索引 |
-| **任务** | 统一执行队列、暂停 / 恢复、多 Agent 分工、上下文预算、模型调用记录 |
-| **证据** | 证据编号、流量附件、截图、命令记录、验证收据、五章报告 |
-| **沉淀** | 情报库、端点资产、知识库、日志 / 护栏审计、项目导出 |
+| **总览 / 成果** | 项目与任务概况、最近任务、成果总结与筛选；CTF 任务展示 flag 与求解结果 |
+| **任务** | 创建、筛选、启动、暂停、恢复、取消、删除；查看执行路径、Capability 调用、证据、发现 / 线索、报告、Agent 对话 |
+| **队列** | 运行 / 等待 / 可入队分组；整块拖拽排序与计划；取消排队不影响其他任务 |
+| **样本库** | 任意文件上传、SHA-256、来源与版本信息；作为任务附件自动物化到工作区 |
+| **流量与资产** | HTTP / HTTPS 明文采集、流量索引 / 详情 / PCAP、请求重放、端点资产目录 |
+| **设备** | ADB 设备与模拟器注册、状态管理、设备屏幕墙、独立投屏窗口、界面观察与点击、环境与证书准备 |
+| **情报 / 知识** | 任务与项目情报库、敏感材料加密保存、全局知识库；任务结束后由用户主动沉淀 |
+| **设置** | Provider / 模型接入、Agent / Skill / MCP 管理、Docker 工具环境、工作目录与外观 |
+| **审计 / 护栏** | 操作日志、护栏审批、命令 / HTTP 策略、审计导出与护栏复核 |
 
-## 界面
+### Agent 编排
 
-![创建项目](assets/screenshots/new-project.png)
+- 根 Agent 是 Planner，负责拆解、派发、整合与最终结论；子 Agent 是 Worker，执行单个 intent 并返回事实、证据与阻塞。
+- 能力目录自动冻结到任务快照：主 Agent、子 Agent 均按需使用全部已启用的 Skills、MCP 与角色目录，不被旧角色白名单限制。
+- 支持自动上下文压缩、检查点、断点续跑、子 Agent 中断保护与结果格式纠错。
+- 模型协议支持 OpenAI Responses、Chat Completions 与 Anthropic Messages；Provider 凭据加密保存。
+- 支持导入 OpenDesign 本机运行时配置；也支持自定义 Provider / Agent / Skill / MCP。
 
-创建项目时填写授权范围；当前 Android 任务还需要选择执行设备，任务、证据和报告都归在同一个项目空间里。
-
-### 设备屏幕墙
-
-左侧导航的「设备屏幕墙」会轮询已登记设备，并以卡片展示当前屏幕。点击任意卡片会按设备分辨率打开独立投屏窗口；窗口标题和串口绑定，不会因为切换其他设备而被覆盖。鼠标和键盘输入只发送到当前投屏窗口。
-
-设备截图只在窗口获得焦点时刷新，窗口失焦后暂停轮询，避免后台持续占用 ADB。
+---
 
 ## 快速开始
 
-### 方式一：下载发布包（推荐给普通用户）
+### 1. 使用 Electron 桌面端
 
-到 [Releases](https://github.com/jqxor/HydraRE/releases/latest) 下载对应系统的压缩包，解压到可写目录，双击启动脚本。
+Windows 构建产物在 `desktop/dist/`：
 
-| 系统 | 发布包 | 启动方式 |
-| --- | --- | --- |
-| macOS（Apple Silicon） | `hydrare-darwin-arm64.tar.gz` | 双击 `start-hydrare.command` |
-| Windows x64 | `hydrare-windows-amd64.zip` | 双击 `start-hydrare.bat` |
+| 文件 | 用途 |
+| --- | --- |
+| `desktop/dist/win-unpacked/HydraRe.exe` | 免安装直接运行 |
+| `desktop/dist/HydraRe-Setup-<version>.exe` | NSIS 安装包 |
+| `desktop/dist/HydraRe-Portable-<version>.exe` | 便携版 |
 
-发布包已包含宿主程序和前端资源。使用工作台只需对应架构的系统、可写目录和浏览器。
+Electron 启动时会：
 
-macOS Intel 机器请从源码构建。若 macOS 提示“无法验证开发者”，右键点击脚本 → **打开**，或在终端执行一次 `xattr -d com.apple.quarantine start-hydrare.command`。
+- 自动选择空闲回环端口启动 Go sidecar；
+- 注入随机 `X-HydraRe-Desktop-Token`，只允许 Electron 窗口访问 `/api`；
+- 从资源目录加载 `web/dist` 与 Go sidecar；
+- 默认数据目录：`%APPDATA%\HydraRe\data`（可用 `HYDRARE_DESKTOP_DATA_DIR` 覆盖）；
+- 日志目录：`%APPDATA%\HydraRe\logs\sidecar.log`。
 
-### 方式二：从源码一键启动（推荐给开发者）
+关闭窗口 / 退出应用时，sidecar 会随之停止。
 
-源码启动器在 macOS / Linux 上使用 Bash，在 Windows 上使用 Windows PowerShell。首次构建会从 npm 和 Go 模块源下载本机尚未缓存的依赖。
+### 2. 从源码构建 Electron 桌面端
 
-| 依赖 | 版本 | 用途 |
-| --- | --- | --- |
-| Go | 1.25+ | 后端、Agent 运行时 |
-| Node.js 与 npm | Node.js 22.x，至少 22.13 | React 工作台 |
-| C 编译器 | macOS 用 Xcode Command Line Tools，Linux 用 GCC 或 Clang，Windows 用 MinGW-w64 GCC | SQLite（CGO） |
-| Python（可选） | 推荐 3.13，与 CI 一致 | 手动构建、设备助手校验和发布打包时使用 |
-| Android SDK / ADB | 可选 | 设备、模拟器相关任务 |
-| Docker Desktop | 运行 Agent 工具命令时必需 | 安全工具容器（jadx、Frida、nmap、YARA 等） |
-| Frida | 可选 | 设备侧动态 Hook；不建议装到宿主机 |
-
-**macOS / Linux**
-
-```sh
-git clone https://github.com/jqxor/HydraRE.git
-cd HydraRE
-./start.command
-```
-
-也可以在 Finder 里双击 `start.command`。首次运行会安装前端依赖并编译，之后只在源码变化时重建。如果提示没有执行权限，先运行 `chmod +x start.command`。
-
-**Windows**
-
-```bat
-git clone https://github.com/jqxor/HydraRE.git
-cd HydraRE
-start.bat
-```
-
-也可以双击 `start.bat`，或在 PowerShell 中运行：
+需要 Go 1.25+、Node.js 22.13+、MinGW-w64 GCC（Windows）或 GCC / Clang（macOS / Linux）、Python 3。
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start.ps1
+npm --prefix web ci
+npm --prefix web run build
+
+# 构建 Go sidecar（输出 bin\hydrare.exe）
+go build -trimpath -o bin/hydrare.exe ./cmd/hydrare
+
+# 安装桌面依赖并启动开发版 Electron
+cd desktop
+npm ci
+npm start
 ```
 
-脚本会检查 Go / Node.js / C 编译器，按需执行 `npm ci`、`npm run build` 和 `go build`，然后在 `http://127.0.0.1:39190` 启动后端。桌面界面请运行 `HydraRe.exe`（Electron）；关闭终端窗口即停止服务。
+打包 Electron：
 
-常用参数：
+```powershell
+cd desktop
+npm run pack    # 生成 dist\win-unpacked\HydraRe.exe
+npm run dist    # 同时生成 NSIS 安装包和便携版
+```
 
-| 用途 | macOS / Linux | Windows |
-| --- | --- | --- |
-| 强制重新构建 | `--rebuild` | `-Rebuild` |
-| 不额外打开浏览器（兼容参数） | `--no-open` | `-NoOpen` |
-| 换监听地址 | `--addr 127.0.0.1:39195` | `-Addr 127.0.0.1:39195` |
-| 换数据目录 | `--data-dir ./work2` | `-DataDir .\work2` |
+`npm run dist` 会自动先执行 sidecar 构建，再把 `bin/hydrare.exe`、`web/dist` 与 `docker/toolbox` 放入桌面端资源目录。
 
-### 方式三：手动构建
-
-macOS / Linux：
+### 3. 本地开发 / 源码启动
 
 ```sh
+# 安装并构建前端
 npm --prefix web ci
+npm --prefix web run build
+
+# 构建并启动本地 Go 后端（默认 http://127.0.0.1:39190）
 python3 scripts/build.py
 ./bin/hydrare
-# 另一个终端：安装版 HydraRe.exe，或 desktop 目录 npm start
 ```
 
-Windows PowerShell（先准备好 MinGW-w64 GCC）：
+Windows PowerShell：
 
 ```powershell
 npm --prefix web ci
 python scripts/build.py
 .\bin\hydrare.exe
-# 另一个终端：.\desktop\dist\win-unpacked\HydraRe.exe
 ```
 
-`scripts/build.py` 会额外校验仓库自带的 Android 设备助手，需要 Python 3。只跑宿主时，一键脚本已经足够。
+也可以使用仓库脚本 `start.bat`（Windows）或 `start.command`（macOS / Linux）自动检查依赖、按需构建并启动本地 sidecar。源码启动的数据目录默认是仓库下的 `work/`。
 
-### 工具容器
+开发调试命令：
 
-所有 Agent 工具命令在 `hydrare-toolbox` 中执行。首次使用先构建镜像：
+```sh
+make dev        # 启动 Go 服务
+make web        # 启动 Vite 开发服务器
+make test-go    # go test -race ./...
+make test-web   # 前端测试 + 前端构建
+make test       # Go 测试 + 前端测试 + 构建 + smoke
+make package    # 生成当前系统发布包
+```
+
+### 4. 第一次配置
+
+1. **创建项目**：填写项目名称和授权范围（URL / 域名 / IP 可留空；留空只表示不额外过滤，不代表可以测试范围外目标）。
+2. **配置模型 Provider**：在设置页填写模型服务与密钥；任务执行需要模型，样本库、设备管理等可先独立使用。
+3. **准备工具环境**：使用桌面端或 Docker 工具环境时，确保 Docker Desktop 已启动；首次可构建 `hydrare-toolbox:local` 镜像。
+4. **选择平台并创建任务**：Android 绑定设备；Windows / Linux 选择方向和入口；CTF 选择方向并填写靶机 / 描述 / 附件。
+5. **启动并跟踪**：从任务页或队列页启动；暂停 / 恢复 / 取消都会保留已有证据与工作目录。
+
+---
+
+## Docker 工具容器
+
+仓库自带 `docker/toolbox/`，工具运行在只读根文件系统、`cap_drop: ALL`、`no-new-privileges` 的容器中，不写入宿主 PATH，默认不挂载 Docker socket。
+
+构建与验证：
 
 ```powershell
 docker compose -f docker/toolbox/compose.yml build
 docker compose -f docker/toolbox/compose.yml run --rm toolbox "jadx --version"
 ```
 
-桌面版会自动设置 `HYDRARE_DOCKER_TOOLBOX=1`，并把工作区挂载为 `/work`。设置页的 Docker 工具环境按钮首次点击会自动构建镜像；构建完成后按钮变为「一键启动 + 环境检测」，启动 toolbox 并刷新容器内的工具版本。当前镜像包含：
+国内网络可通过环境变量指定镜像源（详见 `docker/toolbox/README.md`）：
 
-- `jadx`、`apktool`、`binwalk`
-- `radare2` 6.2.6（`r2`，反编译与函数分析）
-- 内置 MCP：`pentest-mcp`、`rust_ASC`、`jadx-mcp`、`rea mcp`
-- `rea` / `rea-agents` 7.2.0（https://github.com/morluto/rea ），对应逆向 skill `reverse-engineer-anything`（含 `references/`）同步在默认技能库与镜像 `/opt/hydrare-skills/`
-- `frida` / `frida-tools`、`adb`、`tcpdump`
-- `nmap`、`nuclei`、`ffuf`、`interactsh-client`
-- `sqlmap`、Android platform-tools 与 build-tools（`aapt`、`aapt2`、`apksigner`、`dexdump`、`apkanalyzer`）
-- `file`、`readelf`、`objdump`、YARA、LIEF、pefile、capstone
-- `python`、`node` 24、`default-jdk-headless`（完整 JDK，供 REA Android 静态分析）、`gcc`、`clang`、`gdb`、`qemu`
-
-容器限制：
-
-```text
-read_only root
-cap_drop ALL
-no-new-privileges
-network 默认 bridge
-工作区只挂载 /work
-工具缓存写入 hydrare-tool-cache volume
+```powershell
+$env:APT_MIRROR = 'mirrors.aliyun.com'
+$env:GITHUB_MIRROR = 'https://ghfast.top/https://github.com'
+$env:NODE_MIRROR = 'https://npmmirror.com/mirrors/node'
+$env:PIP_INDEX_URL = 'https://mirrors.aliyun.com/pypi/simple'
+docker compose -f docker/toolbox/compose.yml build
 ```
 
-容器默认不挂载 Docker socket。设备 USB 不会自动暴露给容器；设备管理、ADB 授权和投屏仍在宿主完成。需要容器访问 ADB 时，按 `docker/toolbox/README.md` 显式配置 `ADB_SERVER_SOCKET`。
-
-### 第一次打开
-
-1. **先注册设备。** 在「设备与模拟器」注册 ADB 真机或模拟器。当前 Android 任务仍需要绑定执行设备。
-2. **创建项目。** 在「项目空间」或总览页点击「创建项目」，填写项目名称、授权范围和执行设备。授权范围可以留空，但留空只表示不额外过滤 HTTP(S) 地址。
-3. **配置模型。** 在「设置 → 快速接入模板」填写模型服务，支持 OpenAI Responses、Chat Completions 和 Anthropic Messages 三种格式。任务执行需要模型；样本库、设备管理和流量采集可以先独立使用。如果本机已登录 Open Design，可直接点击「导入 OpenDesign」：它读取本机 AMR 运行时凭证并加密保存，默认使用 `deepseek-v4.1-flash`，不会把密钥回传给界面。
-4. **确认 Docker。** 如果任务要调用 jadx、nmap、YARA 等工具，先在「设置」确认 Docker 工具环境可用。Docker 未启动时，Agent 的命令会失败，不会回退到宿主工具。
-5. **数据目录。** 桌面版默认是 `%APPDATA%\HydraRe\data`，源码启动默认是仓库下的 `work/`。可以备份、迁移，或用 `--data-dir` / `HYDRARE_DESKTOP_DATA_DIR` 指向其他位置。
-
-## 工作流
-
-1. **建项目，写授权范围。** 授权范围可以是 URL、域名或 IP；留空不会额外过滤 HTTP(S) 地址，但采集到第三方地址不代表已授权测试。
-2. **选材料，定方向。** 选择应用材料、执行设备和测试方向（服务端 / 客户端 / 两端）。当前 Android 工作流选择 APK；PE、ELF、Mach-O 等静态材料不绑定设备的入口在路线图中。不知道 API 时，可以只选服务端、留空入口，先做被动采集。
-3. **启动任务。** 任务进入统一队列；Agent 按节点执行，必要时派发子 Agent。任务可以暂停、恢复或取消，已有材料保留。
-4. **核对证据。** 在「证据」页看原始记录，在「发现」页看验证状态、严重度和证据引用。模型漏填的证据编号，宿主会尝试从同一任务中唯一关联的记录补回。
-5. **生成报告。** 正式报告固定五章：App 信息、已打通漏洞、漏洞详情、候补漏洞、免责声明。Markdown 和 Word 同时写入任务目录的 `result/`。
-
-### 不知道服务端 API 时
-
-只勾选「服务端」，选择已登记的设备和 APK，留空服务端入口。保存任务后点击「开始采集」，在设备上操作需要观察的页面，然后点击「结束采集」。此模式不进入主动测试队列。
-
-候选列表只展示实际观察到的地址：HTTP 明文可见方法和路径，不保存查询串或报文；TLS 密文只显示目的地址。没有流量或未操作到某个页面，不代表应用没有相关接口。可选的「AI 入口归类」会在手动结束时把候选来源地址（不含路径）发送给指定模型，让它建议优先核对哪一个；默认只在本地采集。标记业务入口不会修改项目授权范围，也不会启动测试。
-
-## 架构
-
-```text
-┌──────────────────────────────────────────────┐
-│  React 工作台（web/）                         │
-│  总览 · 任务 · 队列 · 流量 · 资产 · 报告       │
-└──────────────────────┬───────────────────────┘
-                       │ HTTP 127.0.0.1
-┌──────────────────────▼───────────────────────┐
-│  Go 宿主（internal/platform）                 │
-│  任务 / 证据 / 队列 / 护栏 / 审计 / 报告       │
-└───────┬──────────────────────────┬───────────┘
-        │                          │
-┌───────▼──────────────┐  ┌────────▼──────────┐
-│ Agent 运行时          │  │ 设备与流量         │
-│ 会话 · 工具 · 子 Agent│  │ ADB · VPN · Frida  │
-│ 上下文预算 · 模型协议  │  │ HTTPS CA · PCAP    │
-└──────────────────────┘  └───────────────────┘
-```
-
-| 源码入口 | 职责 |
-| --- | --- |
-| `cmd/hydrare/` | 单二进制入口；`report`、`import-legacy`、`mcp-intel`、`mcp-exec` 子命令 |
-| `internal/agent/` | Go 实现的 Agent 运行时：会话、turn 状态机、上下文预算、工具调度、子 Agent |
-| `internal/platform/` | 项目、任务、证据、队列、护栏、设备、流量、情报、报告生成 |
-| `internal/modelapi/` | Responses / Chat Completions / Anthropic Messages 协议适配 |
-| `internal/guard/` | 命令与 HTTP 护栏，策略快照带 SHA-256 摘要 |
-| `internal/traffic/` | 本地 MITM 代理：HTTP/1.1 明文、TLS、WebSocket 握手记录 |
-| `internal/device/` | ADB、模拟器、VPN 抓包、Frida、界面自动化 |
-| `internal/reportdoc/` | Word（docx）报告排版 |
-| `docker/toolbox/` | 安全工具容器：jadx、r2、Frida、nmap、YARA、LIEF、ADB、tcpdump |
-| `android-capture/` | Android 设备助手（Java，AGPL-3.0） |
-| `web/src/` | React + TypeScript 工作台 |
-
-## 安全与隐私
-
-- **只监听本机。** 服务绑定 `127.0.0.1` / `::1`，校验 `Host`、`Origin` 和 `Sec-Fetch-Site`；内部接口另需运行会话的 Bearer token。
-- **凭证加密。** 保存的模型密钥、账号和 Token 用 AES-GCM 加密，密钥在工作区的 `secret.key`。**备份 `work/` 时请一起备份 `secret.key`；丢失后无法解密历史凭证。**
-- **工具隔离。** 安全工具运行在只读根文件系统、`cap_drop ALL`、`no-new-privileges` 的容器中；默认不挂载 Docker socket。
-- **操作审计。** 每次 API 操作、护栏判定和模型调用都有记录，可按项目、任务和时间导出。
-- **默认不外发。** 项目不含遥测或统计上报。只有你配置的外部模型、下载源、应用商店和目标站点会产生网络请求；使用外部模型时，任务上下文会发送到所配置的服务地址。
-- **数据保留。** 任务结束、失败或取消后，平台不会自动删除任务目录中的材料。`work/` 可能包含 Cookie、Token、账号和业务数据，请限制访问并自行制定保留周期。
-
-### 设备与抓包的边界
-
-- HTTPS 解密依赖测试 App 的证书信任和协议支持。当前解密通道使用 HTTP/1.1；WebSocket 升级后只记录握手。
-- 设备 VPN 可能阻断 IPv6 和非 DNS UDP。报告会分别统计已解密交换、升级握手和采集器记录的阻断事件。
-- Frida 需要本机客户端与设备 Server 版本一致；版本相同不代表协议连接已经就绪。
-- 运行设置中的 Docker 工具环境只检查容器和镜像状态，不在宿主机安装工具。任务准备时会在时间线记录工具版本；需要 Frida 的设备任务另行核对设备侧 Server，版本不一致时不启动该 Server。
-- “高危 0 项”和“还有观察待核实”可以同时成立。看不到明文时，应结合采集状态解读结果。
-
-## 路线图：多文件分析
-
-当前主流程仍以 Android APK + 设备为主。通用文件分析处于设计阶段，尚未进入生产任务：
-
-- 支持 PE、ELF、Mach-O、APK/AAB、ZIP/固件等文件类型
-- 上传后按魔数和结构自动分类，不再强制绑定 Android 设备
-- 静态分析不要求设备；只有动态执行才要求模拟器或真机
-- 同一个材料包内保留 APK → `.so`、压缩包 → 子文件、导入表 → 依赖等关系
-- 分析器继续在 Docker toolbox 中运行
-
-设计文档：[design/multi-file-analysis.md](design/multi-file-analysis.md)。在数据模型和任务类型落地前，创建任务仍需选择设备并选择 Android APK。
-
-## 报告如何处理不确定性
-
-HydraRe 从本机记录生成内审摘要：按严重度列出已确认发现，并单列待确认、受阻和未满足的验收项。即使任务还没完成，也可以先打开报告页查看已有结果。模型收尾时漏填的证据编号，宿主会尝试从同一任务中唯一关联的现有记录补回并写明来源；关联存在歧义时，摘要保留观察和缺口。
-
-## 数据放在哪里
-
-### 默认目录布局
-
-桌面安装版的数据根目录：
-
-```text
-C:\Users\<用户名>\AppData\Roaming\HydraRe\data
-```
-
-项目 / 任务与全局样本的默认位置：
-
-```text
-<数据根目录>\workspaces\<项目ID>\<任务ID>\
-<数据根目录>\samples\<样本ID>.blob
-```
-
-源码启动时，数据根目录默认是仓库下的 `work/`，布局相同：
-
-```text
-work\workspaces\<项目ID>\<任务ID>\
-work\samples\<样本ID>.blob
-```
-
-其他同级目录：
-
-```text
-<数据根目录>\resources\                 资源采集
-<数据根目录>\appstore-downloads\        应用商店下载
-<数据根目录>\hydrare.sqlite             主数据库
-<数据根目录>\agent.sqlite               Agent 数据库
-<数据根目录>\secret.key                 凭证加密密钥
-```
-
-### 可选路径
-
-| 路径 | 默认值 | 修改方式 | 生效范围 |
-| --- | --- | --- | --- |
-| 整个数据根目录 | 桌面版 `%APPDATA%\HydraRe\data`；源码版 `work/` | 桌面版设置 `HYDRARE_DESKTOP_DATA_DIR`；源码版 `-data-dir` 或 `start.command --data-dir` | 新启动的实例 |
-| 工作目录 | 数据根目录 | 「设置 → 工作空间设置 → 工作目录」 | 新建项目和之后入库的全局样本 |
-| 项目 / 任务 | `<工作目录>\workspaces\<项目ID>\<任务ID>` | 随工作目录变化；已有项目保留原路径 | 新建项目 |
-| 全局样本 | `<工作目录>\samples` | 随工作目录变化；已有样本保留原路径 | 之后上传的样本 |
-
-当前数据库目录是：
-
-```text
-C:\Users\<用户名>\AppData\Roaming\HydraRe\data
-```
-
-主数据库为 `hydrare.sqlite`，Agent 数据库为 `agent.sqlite`。桌面版启动 sidecar 时使用同一个 `data` 目录；源码版对应 `work/`。
-
-`工作目录` 可以指向任意本机可写目录。修改前请结束执行、排队、下载和采集操作；HydraRe 不会自动搬移已有项目或样本，旧目录需要自行保留或迁移。
-
-当前版本没有为「项目 / 任务」和「全局样本」分别提供独立路径输入框；它们跟随工作目录。若需要把两者拆到不同磁盘，需要在数据模型中增加两个独立根路径，而不是只改输入框。
-
-- SQLite 保存任务状态和证据索引；任务目录保存样本、截图、报文、报告和 `closure.json`。
-- 日志审计可按项目、任务、时间导出 JSONL；流量审计可导出流量索引或设备 IP 包（PCAP，每包最多 4096 字节）。
-- 已结束任务的验证区可下载 `closure.json`；新结束的任务也会在 `artifacts/closure.json` 保存快照。
-- 上述文件可能含敏感信息，请限制访问。
-
-## 合规使用
-
-HydraRe 适用于自有系统的内部安全审查、受明确授权的委托测试和使用合成数据的教学演示。在中国大陆开展真实测试时，建议按以下原则处理授权、证据和漏洞信息。以下内容不构成法律意见。
-
-- **测试授权。** 在委托书或项目工单中列明 App 包名、API 域名、测试账号、允许的操作和测试时段。App 调用第三方支付或登录服务时，对第三方接口开展主动测试前应另行核实授权。法律禁止非法侵入他人网络、干扰网络正常功能和窃取网络数据。[《网络安全法》第二十九条](https://www.cac.gov.cn/2025-12/29/c_1768735112911946.htm) · [《刑法》第二百八十五、二百八十六条](https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2025/art_890f1333b6284c3cbb225c3cd2647c4b.html)
-- **证据留存。** 优先使用测试账号和合成订单；截图、报文或日志涉及可识别个人时，应明确处理目的和合法依据，只收集审查所需字段，并限制查阅和导出权限。[《数据安全法》第二十七、三十二条](https://sxca.miit.gov.cn/zwgk/zcwj/flfg/art/2021/art_2a2b4638efae428ebf67ac4e0fdda8a6.html) · [《个人信息保护法》第六、十三、十九、五十一条](https://hbca.miit.gov.cn/xxgk/zcwj/flfg/art/2022/art_bdbf836daf6049788148d12f343c4a77.html)
-- **外部模型。** 发送含个人信息的任务上下文前，核对接收方、处理地点和必要字段；委托处理时应约定目的、期限、方式和保护措施。向境外提供个人信息时，还须履行适用的出境义务。[《个人信息保护法》第二十一条、第三章](https://hbca.miit.gov.cn/xxgk/zcwj/flfg/art/2022/art_bdbf836daf6049788148d12f343c4a77.html)
-- **漏洞通报与披露。** 发现网络产品漏洞后，优先通过产品提供者的安全联系渠道提交影响版本、证据和修复建议。公开发布应遵守法定时序和内容限制，并同步提供修补或防范措施。[《网络产品安全漏洞管理规定》第九条](https://www.cac.gov.cn/2021-07/13/c_1627761607640342.htm)
-
-**作者免责声明。** 使用者应在测试前取得相应授权，并对测试范围、数据处理及报告披露负责。对于仅因使用者未经授权测试、超出授权范围操作或擅自披露审查材料而造成的损失，项目作者在法律允许的范围内不承担赔偿责任。本声明不免除作者依法应当承担的责任。[《中华人民共和国民法典》第五百零六条](https://www.court.gov.cn/zixun/xiangqing/233181.html)
-
-## 常见问题
-
-**Windows 提示 `gcc: executable file not found in %PATH%`**
-安装 MSYS2 后执行 `pacman -S --needed base-devel mingw-w64-x86_64-gcc`，把 `C:\msys64\mingw64\bin` 加入 PATH，然后重新运行 `start.bat`。脚本也会自动查找这个目录。
-
-**macOS 提示无法打开 `start.command`**
-右键 → 打开，或在终端执行 `xattr -d com.apple.quarantine start.command`。也可以直接运行 `./scripts/start.sh`。
-
-**端口 39190 被占用**
-源码启动时换一个地址：`./start.command --addr 127.0.0.1:39195`；Windows 用 `start.bat -Addr 127.0.0.1:39195`。桌面版会自动选择空闲端口，不需要手动改端口。桌面界面只通过 Electron 的 `HydraRe.exe` 打开；外部浏览器启动模式已移除。
-
-**Docker 工具环境不可用**
-先确认 Docker Desktop 已启动，然后执行 `docker compose -f docker/toolbox/compose.yml build`。桌面版会在 `docker/toolbox/compose.yml` 存在时启用容器执行；如果文件缺失或 Docker 未运行，Agent 的 shell 命令会直接失败，不会回退到宿主机工具。
-
-**投屏窗口点开后没有画面**
-设备必须处于在线且已授权状态。先在「设备与模拟器」确认 `adb devices` 能看到设备，再回到「设备屏幕墙」点击卡片。投屏窗口按设备分辨率打开；窗口失焦时截图会暂停刷新。
-
-**`npm ci` 失败**
-先确认 Node.js 版本 ≥ 22.13，再删除 `web/node_modules` 重试。网络受限时可以先配置 npm 镜像。
-
-**页面能打开但没有流量**
-先看任务时间线和采集状态。HTTPS 需要任务 CA 被测试 App 信任；证书固定、非 HTTP/1.1 协议或 VPN 阻断都可能让明文不可见。看不到明文时，报告会保留对应的诊断记录，而不是把密文当作明文证据。
-
-**报告为空或只有部分章节**
-报告需要任务材料；未完成的任务也可以查看已有结果，但“候补漏洞”和“测试缺口”会明确标出。正式报告在任务目录的 `result/`。
-
-**如何清空测试数据**
-在项目空间删除项目，或在任务工作台删除任务；对应任务目录会随删除流程清理。想完全隔离，用 `--data-dir ./work-demo` 启动新的数据目录。不要直接删除 `work/secret.key`，否则已保存凭证无法解密。
-
-**升级后数据还在吗**
-在。源码版数据默认在 `work/`，桌面版在 `%APPDATA%\HydraRe\data`；升级二进制或重新构建不会删除它。升级前建议备份数据目录和 `secret.key`。
-
-## 开发
-
-```sh
-make dev        # 启动 Go 服务（前端另开 make web）
-make web        # Vite 开发服务器
-make test       # Go 全量测试 + 前端测试 + 构建
-make test-go    # go test -race ./...
-make test-web   # npm --prefix web test && npm --prefix web run build
-make build      # 校验设备助手、构建前端、编译 bin/hydrare
-make package    # 生成当前系统的发布包
-```
-
-当前测试规模：约 796 个 Go 测试函数、361 个前端用例。CI 在 macOS 和 Windows 上运行 `go test -race`、前端测试和构建；Windows 还包含设备、流量和生命周期回归。
-
-## 贡献
-
-欢迎 Issue 和 PR。提交前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，并确保：
-
-- `gofmt` / `go vet ./...` / `go test -race ./...` 通过；
-- `npm --prefix web test` 和 `npm --prefix web run build` 通过；
-- 不提交 `work/`、真实客户数据、密钥或未脱敏的报文；
-- 在 PR 描述中说明用户可见的变化和验证方式。
-
-安全问题请不要开公开 Issue，按 [SECURITY.md](SECURITY.md) 私密报告。
-
-## 许可证
-
-本项目以 **GNU Affero General Public License v3.0（AGPL-3.0-only）** 发布，见 [LICENSE](LICENSE)。
-
-HydraRe 是基于 [Baiz](https://github.com/Seren0721/Biaz)（Copyright (C) 2026 Baiz contributors）修改的衍生版本；原项目的版权与许可证声明按 AGPL-3.0 保留，详见 [NOTICE](NOTICE)。
-
-`android-capture/` 是 Android 设备助手，派生自 [HTTP Toolkit for Android](https://github.com/httptoolkit/httptoolkit-android)，同样以 AGPL-3.0 发布；其来源、修改和第三方声明见 [android-capture/THIRD_PARTY.md](android-capture/THIRD_PARTY.md) 与 [android-capture/LICENSE](android-capture/LICENSE)。内置 APK（`internal/companion/hydrare-device.apk`）由该目录构建。
-
-界面字体 IBM Plex Sans / IBM Plex Mono 使用 SIL Open Font License 1.1，许可文件在 `web/public/fonts/`。其余依赖的许可证随各自模块保留。完整说明见 [NOTICE](NOTICE)。
+当前工具箱包含：
+
+- 逆向 / 客户端：`jadx`、`apktool`、`radare2`、`binwalk`、`frida`、`REA`（含 `reverse-engineer-anything` skill）、`jadx-mcp`、`rea-mcp`；
+- Web / 网络：`curl`、`wget`、`ffuf`、`nuclei`、`sqlmap`、`nmap`、`pentest-mcp`；
+- 脚本 / 编译：`python3`、`node` 24、`gcc`、`clang`、`gdb`、`qemu-user`、`default-jdk-headless`；
+- 文件 / 取证：`file`、`readelf`、`objdump`、`strings`、`YARA`、`LIEF`、`pefile`、`capstone`、`foremost`、`exiftool`、`steghide`、`zbarimg`、`tshark`；
+- CTF：`pwntools`、`pycryptodome`、`gmpy2`、`z3-solver`、`requests`、`unicorn`、`socat`、`netcat`、`ctf-mcp`；
+- 其他：`rust_ASC` MCP、Android platform-tools / build-tools（`adb`、`aapt`、`aapt2`、`apksigner`、`dexdump`、`apkanalyzer`）、`git`、`jq`、`ripgrep`。
+
+桌面端会设置 `HYDRARE_DOCKER_TOOLBOX=1` 并自动注入工具箱 MCP；CTF 任务在镜像可用时也会自动获得工具箱 MCP。默认不向容器暴露 USB / ADB；需要容器访问 ADB 时按 `docker/toolbox/README.md` 显式配置 `ADB_SERVER_SOCKET`。
 
 ---
 
-HydraRe 用于**授权范围内**的安全审查。请先取得授权，再开始测试。
+## 架构与目录
+
+<p align="center">
+  <img src="assets/architecture-flow.png" alt="HydraRe 架构流程图" width="100%">
+</p>
+
+<p align="center"><sub>流程图源文件：<a href="assets/architecture-flow.svg">assets/architecture-flow.svg</a></sub></p>
+
+| 目录 | 职责 |
+| --- | --- |
+| `cmd/hydrare/` | Go sidecar 入口；支持 `report`、`import-legacy`、`mcp-intel`、`mcp-exec` 子命令 |
+| `internal/agent/` | Agent 运行时：会话、turn 状态机、上下文预算、工具调度、子 Agent |
+| `internal/platform/` | 平台、任务、队列、证据、护栏、智能体目录、报告、设备、流量、情报、知识、CTF |
+| `internal/modelapi/` | OpenAI Responses / Chat Completions / Anthropic Messages 适配 |
+| `internal/guard/` | 命令与 HTTP 护栏、策略快照与审计 |
+| `internal/traffic/` | 本地抓包代理：HTTP/1.1 明文、TLS、WebSocket 握手记录 |
+| `internal/device/` | ADB、模拟器、VPN / CA、Frida、界面自动化 |
+| `internal/reportdoc/` | Markdown / Word（DOCX）报告排版 |
+| `internal/platform/defaults/` | 内置 Skills、Agents 与 manifest（当前 v40） |
+| `docker/toolbox/` | 安全工具与 MCP 容器 |
+| `assets/` | 架构流程图等文档资源 |
+| `web/` | React + TypeScript 工作台 |
+| `desktop/` | Electron 壳与打包配置（`main.js`、`preload.js`、`scripts/`、`assets/`） |
+| `android-capture/` | Android 设备助手（Java，AGPL-3.0） |
+| `scripts/` | 构建、启动、smoke 与辅助脚本 |
+
+---
+
+## 安全与数据
+
+- **只监听本机**：sidecar 只绑定 `127.0.0.1` / `::1`，校验 `Host`、`Origin`、`Sec-Fetch-Site`；Electron 模式额外使用随机桌面 token 保护 `/api`。
+- **凭证加密**：模型密钥、账号、Token 等使用 AES-GCM 加密保存，密钥是数据目录下的 `secret.key`。备份数据时请同时备份 `secret.key`，丢失后无法解密历史凭证。
+- **工具隔离**：Docker toolbox 使用只读根文件系统、`cap_drop ALL`、`no-new-privileges`，默认不挂载 Docker socket。
+- **操作审计**：API 操作、护栏判定、Agent 工具调用与模型使用情况均有记录。
+- **默认不外发**：无遥测；只有你配置的模型服务、下载源、应用商店和测试目标会产生网络请求。使用外部模型时，任务上下文会发送到对应服务地址。
+- **数据保留**：任务完成、失败或取消后平台不会自动删除任务目录；`work/` 与桌面数据目录可能包含 Cookie、Token、账号、flag、报告和业务数据，请限制访问并自行制定保留周期。
+- **CTF 范围**：仅在题目授权范围内对靶机发送解题所需请求；不要攻击题目范围外目标、持久化破坏靶机或影响其他选手。
+
+### 数据目录
+
+桌面版默认：
+
+```text
+C:\Users\<用户名>\AppData\Roaming\HydraRe\data\
+  hydrare.sqlite           主数据库
+  agent.sqlite             Agent 数据库
+  secret.key               凭证加密密钥
+  workspaces\<项目>\<任务>\ 项目 / 任务工作区
+  samples\<样本ID>.blob     全局样本
+  resources\               设备资源采集
+  appstore-downloads\      应用商店下载
+```
+
+源码 / 本地 Web 默认在仓库下 `work/`，布局相同。工作目录可以在设置中修改；已有项目与样本保留原路径，不会自动搬移。
+
+---
+
+## 合规使用
+
+HydraRe 仅用于**自有系统内部审查、明确授权的委托测试、CTF 题目求解和合法教学演示**。使用者应在测试前取得授权，并对测试范围、数据处理、flag 提交和报告披露负责；不要用于未授权攻击、侵犯隐私或破坏系统。以下为合规提示，不构成法律意见：
+
+- **测试授权**：在项目 / 工单中明确目标、账号、允许操作和时段；第三方接口与外部模型需单独确认授权与数据处理边界。
+- **证据留存**：优先使用测试账号、合成数据与最小必要的非敏感证据；敏感材料限制查阅、导出和保留周期。
+- **外部模型**：发送任务上下文前确认接收方、处理地点与必要字段；涉及个人信息时遵守适用的出境与委托处理要求。
+- **漏洞披露**：发现漏洞后优先通过产品方安全渠道提交影响版本、证据和修复建议，遵守漏洞披露相关规定。
+
+本项目按现状提供，不附带任何明示或暗示担保；作者不对使用者未经授权或超出范围的行为承担责任。
+
+---
+
+## 开发与测试
+
+```sh
+gofmt -w cmd internal
+go vet ./...
+go test ./internal/platform
+npm --prefix web test
+npm --prefix web run build
+```
+
+- 后端重点测试覆盖平台约束、CTF 任务创建 / 结果 / 报告、队列调度、默认资源、运行时、报告生成等。
+- 前端测试覆盖任务创建（含 CTF 方向、题目描述、样本可选）、任务详情、报告、成果页、队列与设置等。
+- 提交前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)；安全问题请按 [SECURITY.md](SECURITY.md) 私密报告，不要开公开 Issue。
+
+---
+
+## 许可证与致谢
+
+本项目以 **GNU Affero General Public License v3.0（AGPL-3.0-only）** 发布，见 [LICENSE](LICENSE)。
+
+HydraRe 是基于 [Baiz](https://github.com/Seren0721/Biaz)（Copyright (C) 2026 Baiz contributors）修改的衍生版本；原项目版权与许可证声明按 AGPL-3.0 保留，详见 [NOTICE](NOTICE)。
+
+`android-capture/` 派生自 [HTTP Toolkit for Android](https://github.com/httptoolkit/httptoolkit-android)，同样以 AGPL-3.0 发布；来源、修改与第三方声明见 [android-capture/THIRD_PARTY.md](android-capture/THIRD_PARTY.md) 与 [android-capture/LICENSE](android-capture/LICENSE)。
+
+界面字体 IBM Plex Sans / IBM Plex Mono 使用 SIL Open Font License 1.1；内置 CTF Skills 保留其 OpenCode / ClawHub 上游 MIT / MIT-0 许可（`ctf-anti-honeypot` 为本项目原创，MIT）；其余依赖许可证随各自模块保留。完整说明见 [NOTICE](NOTICE)。
+
+---
+
+HydraRe 用于**授权范围内**的安全审查与 CTF 解题。请先取得授权，再开始测试。

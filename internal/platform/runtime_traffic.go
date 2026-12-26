@@ -1,13 +1,13 @@
 package platform
 
 import (
-	"hydrare/internal/appidentity"
-	"hydrare/internal/guard"
 	"bytes"
 	"context"
 	"database/sql"
 	"encoding/base64"
 	"fmt"
+	"hydrare/internal/appidentity"
+	"hydrare/internal/guard"
 	"log"
 	"net"
 	"net/http"
@@ -84,6 +84,9 @@ func (rt *RuntimeIntegration) taskCAPEM(t Task) ([]byte, error) {
 }
 
 func (rt *RuntimeIntegration) startTraffic(ctx context.Context, t Task, q QueueEntry, run RuntimeRun, protected ...string) (*taskTraffic, error) {
+	if q.Module == TaskModuleCTF {
+		return nil, nil
+	}
 	if q.Module != "backend" && q.Module != "reverse" && q.Module != validationModule {
 		return nil, nil
 	}
@@ -122,7 +125,10 @@ func (rt *RuntimeIntegration) startTraffic(ctx context.Context, t Task, q QueueE
 		}
 	}()
 	config := traffic.Config{Authority: authority, Context: ctx, Allow: func(u *url.URL) bool {
-		if !b.Selection.Network || !targetInScope(u.String(), project.Scope) {
+		if !b.Selection.Network {
+			return false
+		}
+		if !targetInScope(u.String(), project.Scope) {
 			return false
 		}
 		return true

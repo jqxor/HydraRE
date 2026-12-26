@@ -16,6 +16,9 @@ func plannerWorkerPolicy(t Task, module string) string {
 	if module == validationModule {
 		return ""
 	}
+	if module == TaskModuleCTF || t.Module == TaskModuleCTF {
+		return ctfPlannerWorkerPolicy(t, module)
+	}
 	moduleNameText := module
 	if moduleNameText == "" {
 		moduleNameText = t.Module
@@ -48,6 +51,10 @@ func plannerWorkerChildPolicy() string {
 }
 
 func initialPlanDocument(t Task, module string) []byte {
+	notes := "由主 Agent（Planner）维护：intents 包含 id/title/goal/inputs/output_dir/depends_on/status/worker/result/evidence_ids/blockers；Worker 只执行单个 intent。"
+	if module == TaskModuleCTF {
+		notes = "CTF Planner 维护：intents 包含 id/title/goal/direction/inputs/output_dir/depends_on/status/worker/result/evidence_ids/blockers；Worker 只执行单个 intent，flag 必须来自实际验证。"
+	}
 	raw, _ := json.MarshalIndent(map[string]any{
 		"version":    1,
 		"task_id":    t.ID,
@@ -55,7 +62,7 @@ func initialPlanDocument(t Task, module string) []byte {
 		"goal_path":  "task-goal.md",
 		"updated_at": now(),
 		"intents":    []any{},
-		"notes":      "由主 Agent（Planner）维护：intents 包含 id/title/goal/inputs/output_dir/depends_on/status/worker/result/evidence_ids/blockers；Worker 只执行单个 intent。",
+		"notes":      notes,
 	}, "", "  ")
 	return raw
 }

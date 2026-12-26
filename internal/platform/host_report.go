@@ -1,13 +1,13 @@
 package platform
 
 import (
-	"hydrare/internal/localtime"
-	"hydrare/internal/reportdoc"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"hydrare/internal/localtime"
+	"hydrare/internal/reportdoc"
 	"io/fs"
 	"net/http"
 	"os"
@@ -171,6 +171,17 @@ func (rt *RuntimeIntegration) assembleProgressHostReport(taskID, runID string, s
 	}
 	if t.Mode != "native" || t.Status != "completed" && t.Status != "needs_evidence" && t.Status != "blocked" && t.Status != "waiting_user" {
 		return nil
+	}
+	if taskPlatform(t) == TaskPlatformCTF {
+		root, err := rt.store.taskDirectory(t)
+		if err != nil {
+			return err
+		}
+		base := filepath.Join("artifacts", "host-reports", runID)
+		if _, err = workspaceDir(root, base); err != nil {
+			return err
+		}
+		return rt.assembleCTFProgressHostReport(t, runID, root, base)
 	}
 	closure := closedWithoutAcceptance(t) && t.GoalReview.RunID == runID
 	if closure && slices.ContainsFunc(t.ReportFiles, func(f TaskReportFile) bool { return f.RunID == runID && f.Kind == "closure" }) {

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"net/http"
+	"strings"
 
 	"hydrare/internal/reportdoc"
 )
@@ -30,6 +31,16 @@ func (rt *RuntimeIntegration) serveReportSummary(w http.ResponseWriter, r *http.
 	task, err := get[Task](tx, "task", r.PathValue("id"))
 	if err != nil {
 		respond(w, 200, nil, err)
+		return
+	}
+	if taskPlatform(task) == TaskPlatformCTF {
+		markdown := task.Report
+		matches := strings.TrimSpace(markdown) != ""
+		if !matches {
+			markdown = string(ctfReportMarkdown(task))
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		reply(w, 200, map[string]any{"task_id": task.ID, "markdown": markdown, "matches_published": matches})
 		return
 	}
 	facts, _, err := reportSummaryFacts(tx, task)

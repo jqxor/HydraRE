@@ -74,6 +74,16 @@ it('uses Windows and Linux specific client goals without Android-only wording',(
  }
 })
 
+it('uses the flag-oriented default goal for CTF without vulnerability acceptance',()=>{
+ const goal=taskGoalDefaults('ctf').ctf
+ expect(goal).toContain('【CTF 目标】')
+ expect(goal).toContain('获取 flag')
+ expect(goal).toContain('未获取 flag 时如实说明')
+ expect(goal.length).toBeLessThanOrEqual(4000)
+ expect(new TextEncoder().encode(goal).length).toBeLessThanOrEqual(8000)
+ expect(defaultTaskGoals.ctf).toBe(goal)
+})
+
 it('restores the platform-specific default when editing a non-Android task',async()=>{
  const fetcher=vi.fn(async(_path:string,init?:RequestInit)=>({ok:true,json:async()=>init?.method==='PUT'?{}:{goal:'自定义目标',goal_hash:hash}}))
  vi.stubGlobal('fetch',fetcher)

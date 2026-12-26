@@ -462,6 +462,39 @@ describe('task directions and queue options', () => {
     expect(body).toMatchObject({ platform: 'linux', module: 'backend', login_mode: 'skip' })
     expect(body).not.toHaveProperty('device_serial')
   })
+
+  it('creates a Web CTF task with directions, description and optional sample', async () => {
+    const { fetchMock } = mockAPI()
+    const dialog = await openCreate()
+    fireEvent.click(dialog.getByRole('radio', { name: 'CTF' }))
+    expect(dialog.getByRole('checkbox', { name: 'Web' })).toBeChecked()
+    expect(dialog.getByRole('checkbox', { name: '逆向' })).not.toBeChecked()
+    expect(dialog.queryByLabelText('执行设备 / 模拟器')).not.toBeInTheDocument()
+    expect(dialog.getByText('CTF 执行环境')).toBeInTheDocument()
+    expect(dialog.queryByText(/CTF 任务使用 Docker 工具容器执行/)).not.toBeInTheDocument()
+    expect(dialog.queryByText(/Web 方向通常只有靶机/)).not.toBeInTheDocument()
+    expect(dialog.queryByText('终点 / 验收目标')).not.toBeInTheDocument()
+    expect(dialog.queryByLabelText('目的')).not.toBeInTheDocument()
+    expect(dialog.queryByLabelText('共同验收')).not.toBeInTheDocument()
+    expect(dialog.getByLabelText('题目描述')).toHaveValue('')
+    expect(dialog.getByLabelText(/^测试样本/)).not.toBeRequired()
+    fireEvent.click(dialog.getByRole('checkbox', { name: 'Misc' }))
+    fireEvent.change(dialog.getByLabelText('任务名称'), { target: { value: '现代 Web CTF' } })
+    fireEvent.change(dialog.getByLabelText('靶机地址'), { target: { value: 'node6.anna.nssnode.cn:28627' } })
+    fireEvent.change(dialog.getByLabelText('题目描述'), { target: { value: '访问首页寻找线索，flag 格式 flag{...}' } })
+    await dialog.findByRole('option', { name: '合成 Provider · test-model' })
+    fireEvent.change(dialog.getByLabelText('模型 Provider'), { target: { value: 'provider' } })
+    fireEvent.click(dialog.getByRole('button', { name: '创建 HydraReAgent 任务' }))
+    const body = await submitted(fetchMock)
+    expect(body).toMatchObject({
+      platform: 'ctf', module: 'ctf', mode: 'native', login_mode: 'skip',
+      entry: 'node6.anna.nssnode.cn:28627', ctf_directions: ['web', 'misc'],
+      challenge_description: '访问首页寻找线索，flag 格式 flag{...}',
+      goal: defaultTaskGoals.ctf, runtime: { network: true },
+    })
+    expect(body).not.toHaveProperty('device_serial')
+    expect(body).not.toHaveProperty('sample_id')
+  })
 })
 
 it('allows a retained paused task to choose a registered replacement device',async()=>{

@@ -48,14 +48,24 @@ export const taskGoalNames: Record<TaskModule, string> = {
   backend: '服务端',
   reverse: '客户端',
   both: '双方向',
+  ctf: 'CTF',
 }
 
 export type TaskGoalParts = { purpose: string; acceptance: string }
 
+type DirectionModule = Exclude<TaskModule, 'ctf'>
+
+const ctfPurpose = `【CTF 目标】
+获取 flag 并提交可复现的解题过程与证据。`
+
+const ctfAcceptance = `【共同验收与交付】
+以获取并验证 flag 为唯一目标；成功时提交 flag、关键解题步骤、可复现脚本或命令、必要证据与失败尝试摘要。未获取 flag 时如实说明已完成探测、阻塞原因与下一步，不得猜测或编造 flag。
+仅在题目授权范围内行动；不套用漏洞挖掘 E1–E4 或漏洞报告门槛。`
+
 const backendPurpose = `${backend}
 此方向不开展客户端利用链验证。`
 
-function buildTaskGoalParts(client: typeof clientAndroid | typeof clientWindows | typeof clientLinux): Record<TaskModule, TaskGoalParts> {
+function buildTaskGoalParts(client: typeof clientAndroid | typeof clientWindows | typeof clientLinux): Record<DirectionModule, TaskGoalParts> {
   return {
     backend: { purpose: backendPurpose, acceptance },
     reverse: {
@@ -75,7 +85,7 @@ ${client}
   }
 }
 
-const platformTaskGoalParts: Record<TaskPlatform, Record<TaskModule, TaskGoalParts>> = {
+const platformTaskGoalParts: Record<Exclude<TaskPlatform, 'ctf'>, Record<DirectionModule, TaskGoalParts>> = {
   android: buildTaskGoalParts(clientAndroid),
   windows: buildTaskGoalParts(clientWindows),
   linux: buildTaskGoalParts(clientLinux),
@@ -94,6 +104,7 @@ export function taskGoalParts(platform?: string): Record<TaskModule, TaskGoalPar
     backend: { ...source.backend },
     reverse: { ...source.reverse },
     both: { ...source.both },
+    ctf: { purpose: ctfPurpose, acceptance: ctfAcceptance },
   }
 }
 
@@ -103,6 +114,7 @@ export function taskGoalDefaults(platform?: string): Record<TaskModule, string> 
     backend: combineTaskGoal(parts.backend.purpose, parts.backend.acceptance),
     reverse: combineTaskGoal(parts.reverse.purpose, parts.reverse.acceptance),
     both: combineTaskGoal(parts.both.purpose, parts.both.acceptance),
+    ctf: combineTaskGoal(parts.ctf.purpose, parts.ctf.acceptance),
   }
 }
 

@@ -15,6 +15,7 @@ const (
 	TaskPlatformAndroid = "android"
 	TaskPlatformWindows = "windows"
 	TaskPlatformLinux   = "linux"
+	TaskPlatformCTF     = "ctf"
 )
 
 func normalizeTaskPlatform(value string) (string, error) {
@@ -25,8 +26,10 @@ func normalizeTaskPlatform(value string) (string, error) {
 		return TaskPlatformWindows, nil
 	case TaskPlatformLinux:
 		return TaskPlatformLinux, nil
+	case TaskPlatformCTF:
+		return TaskPlatformCTF, nil
 	default:
-		return "", bad("platform 仅支持 android、windows 或 linux")
+		return "", bad("platform 仅支持 android、windows、linux 或 ctf")
 	}
 }
 
@@ -36,6 +39,8 @@ func taskPlatform(t Task) string {
 		return TaskPlatformWindows
 	case TaskPlatformLinux:
 		return TaskPlatformLinux
+	case TaskPlatformCTF:
+		return TaskPlatformCTF
 	default:
 		return TaskPlatformAndroid
 	}
@@ -47,6 +52,8 @@ func taskPlatformLabel(value string) string {
 		return "Windows"
 	case TaskPlatformLinux:
 		return "Linux"
+	case TaskPlatformCTF:
+		return "CTF"
 	default:
 		return "Android"
 	}
@@ -58,6 +65,8 @@ func taskPlatformSummary(t Task) string {
 		return "Windows 宿主环境（本机 PowerShell）；无需 Android 设备；静态分析使用 Docker 工具容器"
 	case TaskPlatformLinux:
 		return "Linux 环境（优先 Docker 工具容器，否则 WSL）；无需 Android 设备；静态分析使用 Docker 工具容器"
+	case TaskPlatformCTF:
+		return "CTF 靶机环境（Docker 工具容器：Web / 逆向 / Pwn / Misc / Crypto）；无需 Android 设备"
 	default:
 		if t.DeviceSerial != "" {
 			return "Android 设备 " + t.DeviceSerial + "；静态分析使用 Docker 工具容器"
@@ -85,6 +94,17 @@ func taskShellBackend(t Task, root string) string {
 			return "wsl"
 		}
 		return "docker"
+	case TaskPlatformCTF:
+		if dockerToolboxImageAvailable(root) {
+			return "docker"
+		}
+		if runtime.GOOS == "linux" {
+			return "host"
+		}
+		if distro := wslAvailableDistro(); distro != "" {
+			return "wsl"
+		}
+		return "host"
 	default:
 		return ""
 	}
@@ -92,6 +112,9 @@ func taskShellBackend(t Task, root string) string {
 
 func taskPlatformPolicy(t Task, backend string) string {
 	platform := taskPlatform(t)
+	if platform == TaskPlatformCTF {
+		return ctfPlatformPolicy(t, backend)
+	}
 	var target string
 	switch platform {
 	case TaskPlatformWindows:

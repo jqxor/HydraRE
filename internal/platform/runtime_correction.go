@@ -209,7 +209,11 @@ func (rt *RuntimeIntegration) completeWithCorrection(ctx context.Context, t Task
 			return result, e
 		}
 		spec.ThreadID = run.ThreadID
-		spec.Prompt = runtimeCorrectionPrompt(c) + currentGoalRevisionPrompt(current)
+		if q.Module == TaskModuleCTF {
+			spec.Prompt = ctfRuntimeCorrectionPrompt(c) + currentGoalRevisionPrompt(current)
+		} else {
+			spec.Prompt = runtimeCorrectionPrompt(c) + currentGoalRevisionPrompt(current)
+		}
 		rt.recordRootRole(t, *run, "running")
 		var turnMessages contractMessageLog
 		localCallbacks := callbacks

@@ -1,15 +1,15 @@
 package platform
 
 import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
 	"hydrare/internal/agent"
 	"hydrare/internal/agent/contract"
 	"hydrare/internal/intelmcp"
 	"hydrare/internal/storage"
 	"hydrare/internal/traffic"
-	"context"
-	"database/sql"
-	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -429,7 +429,7 @@ func TestV21UpgradeUpdatesOnlyUntouchedTemplates(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, item := range config["agents"] {
-		if item.ID == "server-lead" && (item.BuiltinVersion != 38 || item.Enabled || !strings.Contains(item.Content, "v21 原值")) {
+		if item.ID == "server-lead" && (item.BuiltinVersion != 40 || item.Enabled || !strings.Contains(item.Content, "v21 原值")) {
 			t.Fatal("unchanged template not upgraded with disabled state preserved")
 		}
 		if item.ID == "client-lead" && (item.BuiltinVersion != 19 || item.Content != "my customized template") {

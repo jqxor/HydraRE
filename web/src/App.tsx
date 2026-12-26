@@ -58,11 +58,13 @@ const AssetsPage = lazy(() => import('./AssetsPage'))
 
 type ModalKind = 'project' | 'task' | 'intelligence' | null
 type TaskPrefill = { entry: string; name?: string }
+type CTFFlagNotice = { taskId: string; projectId: string; taskName: string; flag: string }
+type CTFFlagItem = { task_id: string; project_id: string; task_name: string; flag: string }
 const statusNames: Record<string, string> = { unrecorded: '无执行记录', deleting: '删除未完成', draft: '待启动', queued: '排队中', running: '执行中', paused: '已暂停', waiting_user: '等待人工条件', needs_evidence: '等待补证', waiting_device:'等待设备准备', cancelled: '已取消', completed: '已完成', failed: '执行失败', pending: '等待执行', blocked: '执行结束 · 验证存在阻塞', candidate: '待发布', published: '已发布', verified_simulation: '模拟验证通过', verified_dynamic: '动态验证确认', unverified: '未验证', not_reproduced: '未复现', in_scope: '范围内', out_of_scope: '范围外', unknown: '待确认', unassessed: '待评估' }
 const typeNames: Record<string, string> = {app_permission:'App 权限',filter_rule:'黑白名单 / 过滤规则',jsapi:'JSAPI / 桥能力',deeplink:'深链入口',exported_component:'导出组件',storage_rule:'存储规则',transport_rule:'网络规则',crypto_material:'加解密素材', ip: 'IP 地址', domain: '域名', url: 'URL / 接口', credential: '账号凭证', aksk: 'AK / SK', token: 'Token', secret: '敏感信息', sample: '样本引用' }
 const severityNames: Record<string, string> = { critical: '严重', high: '高危', medium: '中危', low: '低危', info: '信息' }
-const moduleName = (module: string) => module === 'both' ? '服务端与客户端联合测试' : module === 'backend' ? 'App 服务端分析' : '客户端本地与凭证分析'
-const sourceName = (module?: string) => module === 'validation' ? '专属动态验证' : module === 'backend' ? '服务端' : module === 'reverse' ? '客户端' : module === 'both' ? '两端汇总' : ''
+const moduleName = (module: string) => module === 'both' ? '服务端与客户端联合测试' : module === 'backend' ? 'App 服务端分析' : module === 'ctf' ? 'CTF 题目求解' : '客户端本地与凭证分析'
+const sourceName = (module?: string) => module === 'validation' ? '专属动态验证' : module === 'backend' ? '服务端' : module === 'reverse' ? '客户端' : module === 'both' ? '两端汇总' : module === 'ctf' ? 'CTF' : ''
 const queuePosition = (task: Task) => (task.queue_position || 0) > 0 ? `第 ${task.queue_position} 位` : '等待调度'
 const date = (value: string) => beijingTime(value,'short')
 const statusClass = (status: string) => ['completed', 'published', 'verified_simulation', 'verified_dynamic', 'in_scope'].includes(status) ? 'success' : ['running'].includes(status) ? 'active' : ['failed', 'blocked', 'out_of_scope'].includes(status) ? 'danger' : ['candidate', 'paused', 'unverified', 'queued'].includes(status) ? 'warning' : 'neutral'
@@ -95,6 +97,9 @@ export default function App() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
   const [toast, setToast] = useState('')
+  const [flagNotice, setFlagNotice] = useState<CTFFlagNotice | null>(null)
+  const [ctfFlagItems, setCtfFlagItems] = useState<CTFFlagItem[]>([])
+  const seenCTFFlags = useRef(new Map<string, string>())
   const [modal, setModal] = useState<ModalKind>(null)
   const [initialProjectId, setInitialProjectId] = useState('')
   const [taskPrefill, setTaskPrefill] = useState<TaskPrefill | null>(null)
@@ -176,9 +181,39 @@ export default function App() {
   }, [requestProjectId,effectiveTaskId,contextKey])
   useEffect(() => { let active=true;void api<{projects:Project[]}>('/api/projects').then(value=>{if(active&&Array.isArray(value.projects))setState(previous=>({...previous,projects:value.projects}))}).catch(()=>{});return()=>{active=false} },[])
   useEffect(() => { void refresh(); const interval = window.setInterval(() => void refresh(), 1800); return () => clearInterval(interval) }, [refresh])
+  useEffect(() => {
+    let active = true
+    const load = () => {
+      void api<{ items?: CTFFlagItem[] }>('/api/ctf/flags')
+        .then(value => { if (active && Array.isArray(value?.items)) setCtfFlagItems(value.items) })
+        .catch(() => {})
+    }
+    load()
+    const interval = window.setInterval(load, 1800)
+    return () => { active = false; window.clearInterval(interval) }
+  }, [])
   useEffect(() => { const changed = () => { setRoute(readRoute()); setQuery(''); setFilter('all'); setMobileOpen(false) }; window.addEventListener('hashchange', changed); return () => window.removeEventListener('hashchange', changed) }, [])
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; try { window.localStorage.setItem('hydrare-theme', dark ? 'dark' : 'light') } catch { /* Theme still works when browser storage is unavailable. */ } }, [dark])
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(''), 4500); return () => clearTimeout(timer) }, [toast])
+  useEffect(() => {
+    const seen = seenCTFFlags.current
+    const merged = new Map<string, CTFFlagNotice>()
+    for (const task of snapshot.tasks || []) {
+      if (task.module !== 'ctf' && normalizeTaskPlatform(task.platform) !== 'ctf') continue
+      merged.set(task.id, { taskId: task.id, projectId: task.project_id, taskName: task.name, flag: (task.flag || '').trim() })
+    }
+    for (const item of ctfFlagItems) {
+      if (!item?.task_id) continue
+      merged.set(item.task_id, { taskId: item.task_id, projectId: item.project_id, taskName: item.task_name, flag: (item.flag || '').trim() })
+    }
+    for (const [taskId, item] of merged) {
+      const previous = seen.get(taskId)
+      if (previous === undefined) { seen.set(taskId, item.flag); continue }
+      seen.set(taskId, item.flag)
+      if (item.flag && item.flag !== previous) setFlagNotice(item)
+    }
+  }, [snapshot.tasks, ctfFlagItems])
+  useEffect(() => { if (!flagNotice) return; const timer = window.setTimeout(() => setFlagNotice(null), 9000); return () => clearTimeout(timer) }, [flagNotice])
   const catalog = (snapshot.task_catalog || snapshot.tasks).filter(task => !projectId || task.project_id === projectId)
   const selectedProject = snapshot.projects.find(project => project.id === projectId)
   const scopedTasks = snapshot.tasks.filter(task => (!requestProjectId || task.project_id === requestProjectId) && (!effectiveTaskId || task.id === effectiveTaskId))
@@ -231,7 +266,7 @@ export default function App() {
   }
   const standaloneView = new URLSearchParams(window.location.search).get('standalone') === '1'
   const taskAction = <Button className="primary" icon="plus" onClick={() => {const chosen=globalPage?snapshot.projects[0]?.id:projectId;setInitialProjectId(chosen||'');setModal(chosen ? 'task' : 'project')}}>创建任务</Button>
-  const taskList = (tasks: Task[]) => tasks.length ? <div className="task-list">{tasks.map(task => <article className="task-list-item" key={task.id}><button className="task-row" onClick={() => {selectProject(task.project_id);navigate('tasks', task.id)}}><div className={`square-icon ${task.module === 'both' ? 'blue' : task.module === 'backend' ? 'teal' : 'violet'}`}><Icon name={task.module === 'both' ? 'route' : task.module === 'backend' ? 'shield' : 'code'}/></div><div className="task-row-body"><strong>{task.name}</strong><span>{projectName(task.project_id)}<span className="dot-separator">·</span>{taskPlatformLabel(task.platform)}<span className="dot-separator">·</span>{moduleName(task.module)}</span></div><div className="task-row-end"><Badge value={taskDisplayStatus(task)}/><span className="muted tiny">{task.status === 'queued' ? `队列 ${queuePosition(task)}` : date(task.updated_at)}</span></div><Icon name="chevron" size={16}/></button><div className="task-list-action">{task.status === 'queued' && <Button icon="close" disabled={!!busy} aria-label={`取消排队任务：${task.name}`} onClick={() => void mutate(`cancel-${task.id}`, `/api/tasks/${task.id}/cancel`, {}, '排队任务已取消，队列将继续调度')}>取消排队</Button>}<TaskDeleteButton task={task} onDeleted={taskDeleted} disabled={!!busy}/></div></article>)}</div> : <Empty icon="route" title="暂无任务记录">创建任务后，可在此查看进度、证据和报告。{state.projects.length ? '' : '先创建项目并填写授权范围。'}</Empty>
+  const taskList = (tasks: Task[]) => tasks.length ? <div className="task-list">{tasks.map(task => <article className="task-list-item" key={task.id}><button className="task-row" onClick={() => {selectProject(task.project_id);navigate('tasks', task.id)}}><div className={`square-icon ${task.module === 'both' ? 'blue' : task.module === 'backend' ? 'teal' : 'violet'}`}><Icon name={task.module === 'both' ? 'route' : task.module === 'backend' ? 'shield' : task.module === 'ctf' ? 'bolt' : 'code'}/></div><div className="task-row-body"><strong>{task.name}</strong><span>{projectName(task.project_id)}<span className="dot-separator">·</span>{taskPlatformLabel(task.platform)}<span className="dot-separator">·</span>{moduleName(task.module)}</span></div><div className="task-row-end"><Badge value={taskDisplayStatus(task)}/><span className="muted tiny">{task.status === 'queued' ? `队列 ${queuePosition(task)}` : date(task.updated_at)}</span></div><Icon name="chevron" size={16}/></button><div className="task-list-action">{task.status === 'queued' && <Button icon="close" disabled={!!busy} aria-label={`取消排队任务：${task.name}`} onClick={() => void mutate(`cancel-${task.id}`, `/api/tasks/${task.id}/cancel`, {}, '排队任务已取消，队列将继续调度')}>取消排队</Button>}<TaskDeleteButton task={task} onDeleted={taskDeleted} disabled={!!busy}/></div></article>)}</div> : <Empty icon="route" title="暂无任务记录">创建任务后，可在此查看进度、证据和报告。{state.projects.length ? '' : '先创建项目并填写授权范围。'}</Empty>
 
   return <WorkbenchProvider page={`${route.page}:${effectiveTaskId || ''}`}><div className={`app-shell ${sidebarCollapsed ? 'sidebar-collapsed' : ''}${standaloneView ? ' standalone-shell' : ''}`}>
     {!standaloneView && <a className="skip-link" href="#main-content" onClick={event => { event.preventDefault(); document.getElementById('main-content')?.focus() }}>跳到主要内容</a>}
@@ -259,8 +294,8 @@ export default function App() {
           {route.page === 'guard' && <GuardPage projects={snapshot.projects} onOpenTask={(pid,tid)=>{selectProject(pid);navigate('tasks',tid)}}/>}
           {projectId && route.page === 'tasks' && !route.taskId && <>
             <PageHeading eyebrow="TASKS" title="任务工作台" description="查看当前项目的任务、执行状态与审查结果。" action={taskAction}/>
-            <div className="list-toolbar"><Search value={query} onChange={setQuery} placeholder="搜索任务名称或目标"/><div className="segmented" aria-label="模块筛选">{[['all', '全部'], ['backend', '服务端'], ['reverse', '客户端']].map(([value, label]) => <button key={value} aria-pressed={filter === value} className={filter === value ? 'selected' : ''} onClick={() => setFilter(value)}>{label}</button>)}</div></div>
-            <Panel title="全部任务" subtitle={`${state.tasks.length} 个任务 · 每 1.8 秒同步`}>{taskList(state.tasks.filter(task => (filter === 'all' || filter === task.module || task.module === 'both') && matches(task.name, task.goal)))}</Panel>
+            <div className="list-toolbar"><Search value={query} onChange={setQuery} placeholder="搜索任务名称或目标"/><div className="segmented" aria-label="模块筛选">{[['all', '全部'], ['backend', '服务端'], ['reverse', '客户端'], ['ctf', 'CTF']].map(([value, label]) => <button key={value} aria-pressed={filter === value} className={filter === value ? 'selected' : ''} onClick={() => setFilter(value)}>{label}</button>)}</div></div>
+            <Panel title="全部任务" subtitle={`${state.tasks.length} 个任务 · 每 1.8 秒同步`}>{taskList(state.tasks.filter(task => (filter === 'all' || (task.module === 'both' ? filter === 'backend' || filter === 'reverse' : filter === task.module)) && matches(task.name, task.goal)))}</Panel>
           </>}
           {projectId && route.page === 'tasks' && route.taskId && (selectedTask ? <TaskDetail key={selectedTask.id} task={selectedTask} project={state.projects.find(project => project.id === selectedTask.project_id)} busy={busy} back={() => navigate('tasks')} mutate={mutate} samples={state.samples} onDeleted={taskDeleted} knowledgeCreated={state.knowledge.some(item => item.task_id === selectedTask.id)} /> : <Empty title="未找到这个任务" icon="route" action={<Button onClick={() => navigate('tasks')}>返回任务列表</Button>}>任务可能不存在，或服务还未完成同步。</Empty>)}
           {projectId&&route.page==='traffic'&&<Suspense fallback={<p role="status">正在打开流量审计…</p>}><TrafficPage key={`${projectId}/${effectiveTaskId}`} projectId={projectId} taskId={effectiveTaskId} tasks={state.tasks}/></Suspense>}
@@ -284,6 +319,7 @@ export default function App() {
       </main>{!standaloneView && <footer className="app-footer"><span>HydraRe · 移动应用安全平台</span><span>北京时间 UTC+8</span></footer>}
     </div>
     {toast && <div className={`toast ${toast.startsWith('操作未完成') ? 'toast-error' : ''}`} role="status"><Icon name={toast.startsWith('操作未完成') ? 'info' : 'check'} size={19}/><span>{toast}</span><button className="icon-button" aria-label="关闭提示" onClick={() => setToast('')}><Icon name="close" size={16}/></button></div>}
+    {flagNotice && <div className="toast toast-flag" role="status" aria-live="polite"><Icon name="bolt" size={19}/><div className="flag-notice-content"><strong>CTF flag 产出</strong><span>{flagNotice.taskName}</span><code>{flagNotice.flag}</code></div><button type="button" className="button text-button" onClick={() => { selectProject(flagNotice.projectId); navigate('tasks', flagNotice.taskId); setFlagNotice(null) }}>查看任务</button><button type="button" className="icon-button" aria-label="关闭 CTF flag 提示" onClick={() => setFlagNotice(null)}><Icon name="close" size={16}/></button></div>}
     {quickOpen&&<QuickNavigation pages={navigation} projects={snapshot.projects} tasks={snapshot.task_catalog||snapshot.tasks} onPage={id=>navigate(id as Page)} onProject={id=>{selectProject(id);navigate('tasks')}} onTask={(pid,id)=>{selectProject(pid);navigate('tasks',id)}} onClose={()=>setQuickOpen(false)}/>}
     {modal === 'task' && <TaskCreateModal key={`task-${taskPrefill?.entry || ''}`} state={state} initialProjectId={initialProjectId} initialTask={taskPrefill || undefined} onClose={() => { setModal(null); setInitialProjectId(''); setTaskPrefill(null) }} onSubmit={submitCreate} onSamplesChanged={refresh}/>}
     {modal && modal !== 'task' && <CreateModal key={`${modal}-${taskPrefill?.entry || ''}`} kind={modal} state={state} contextTaskId={effectiveTaskId} initialProjectId={initialProjectId} initialTask={undefined} onClose={() => { setModal(null); setInitialProjectId(''); setTaskPrefill(null) }} onSubmit={submitCreate} onSamplesChanged={refresh}/>}
@@ -404,7 +440,7 @@ function TaskDetail({ task, project, busy, back, mutate, knowledgeCreated, sampl
         {replans.length>0&&<div className="route-replan-summary" title={replans[replans.length-1].message}><Icon name="route" size={13}/><span>路径已重规划 · v{task.graph_version}</span></div>}
       </Panel><Panel className="route-timeline-panel" title="任务时间线" subtitle={<TimelineSummary events={events} dispatchRound={task.dispatch_round}/>}><TaskTimeline dispatchRound={task.dispatch_round} events={events} commands={task.command_observations}/></Panel></div>}
       {tab === 'evidence' && <Panel title="证据材料" subtitle={task.mode==='native'?'模型执行记录 · 保留来源与验证限制':'所有材料来自模拟执行；保留原始记录与关联标识'}>{evidence.length ? <div className="evidence-list">{evidence.map(item => <details className="evidence-card" key={item.id}><summary><span className="square-icon teal"><Icon name="file" size={19}/></span><span><strong>{item.title}</strong><small>{sourceName(item.module || (task.module === 'both' ? undefined : task.module)) && `${sourceName(item.module || task.module)} · `}{item.kind} · {date(item.created_at)}</small></span><span className="type-tag">{item.kind==='simulation'?'模拟证据':'执行记录'}</span><Icon name="chevron" size={17}/></summary><pre>{item.content}</pre><div className="evidence-id">证据 ID：{item.id}</div></details>)}</div> : <Empty title="证据尚未产生" icon="file">执行节点完成后，在这里查看请求差异、静态线索与动态复核记录。</Empty>}</Panel>}
-      {tab === 'findings' && (()=>{const overview=taskValidationOverview(task);const categoryCounts=new Map<string,number>();for(const item of findings){const category=normalizeAppVulnerability(item.category);if(category)categoryCounts.set(category.id,(categoryCounts.get(category.id)||0)+1)}const visible=findings.filter(item=>findingCategory==='all'||normalizeAppVulnerability(item.category)?.id===findingCategory);return <><Panel title="安全发现" subtitle="验证状态、严重程度与 App 漏洞分类分别展示，保留证据引用">
+      {tab === 'findings' && (()=>{const overview=taskValidationOverview(task);const categoryCounts=new Map<string,number>();for(const item of findings){const category=normalizeAppVulnerability(item.category);if(category)categoryCounts.set(category.id,(categoryCounts.get(category.id)||0)+1)}const visible=findings.filter(item=>findingCategory==='all'||normalizeAppVulnerability(item.category)?.id===findingCategory);return <><Panel title={task.module==='ctf'?'CTF 线索与结果':'安全发现'} subtitle={task.module==='ctf'?'记录求解过程中的关键线索、失败尝试与证据；最终以 flag 与解题记录为准':'验证状态、严重程度与 App 漏洞分类分别展示，保留证据引用'}>
         <div className="finding-category-bar" role="group" aria-label="App 漏洞分类">
           <span>分类</span>
           <button type="button" className={`finding-category-chip ${findingCategory==='all'?'active':''}`} onClick={()=>setFindingCategory('all')}>全部 <b>{findings.length}</b></button>
@@ -418,8 +454,8 @@ function TaskDetail({ task, project, busy, back, mutate, knowledgeCreated, sampl
           <button type="button" className="button" onClick={()=>document.getElementById('task-validation-panel')?.scrollIntoView({behavior:'smooth',block:'start'})}>查看逐项验证记录<Icon name="arrow" size={14}/></button>
         </div>}
         {visible.length ? <div className="findings-list">{visible.map(item => {const fv=findingValidationView(task,item);const category=normalizeAppVulnerability(item.category);return <article className="finding-card" key={item.id}><div className="finding-heading"><span className={`severity severity-${item.severity}`}>{(severityNames[item.severity] || item.severity)}</span><h3>{item.title}</h3>{sourceName(item.module || (task.module === 'both' ? undefined : task.module)) && <span className="type-tag">{sourceName(item.module || task.module)}</span>}<span className="type-tag">{category?.label||'未分类'}</span><Badge value={fv.badgeValue} label={fv.badgeLabel}/><label className="finding-category-select">分类<select aria-label={`设置漏洞分类：${item.title}`} value={category?.id||''} onChange={event=>{const value=event.target.value;if(value)void mutate(`finding-category-${item.id}`,`/api/tasks/${task.id}/findings/${item.id}/category`,{category:value},'漏洞分类已更新')}}><option value="">未分类</option>{APP_VULNERABILITY_CATEGORIES.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</select></label></div><p>{item.description}</p>{fv.noteTitle&&<div className={`finding-validation-note tone-${fv.tone}`}><strong>{fv.noteTitle}</strong>{fv.noteDetail&&<p>{fv.noteDetail}</p>}{fv.noteFullDetail&&<details className="acceptance-raw-details"><summary>查看完整实测记录</summary><p>{fv.noteFullDetail}</p></details>}</div>}{item.gates?.length ? <div className="evidence-gates">{item.gates.map(gate=><div key={gate.id}><strong>{gate.id} {gate.title}</strong><span>{gate.status === 'simulated' ? '模拟观察' : fv.gateLabel || '待验证'}</span><p>{gate.detail}</p></div>)}{item.acceptance && <p className="acceptance-note">{item.acceptance}</p>}</div> : null}<div className="evidence-refs">{item.evidence_ids?.map(id => <button key={id} className="inline-link" onClick={() => setTab('evidence')}><Icon name="link" size={13}/>{evidence.find(ev => ev.id === id)?.title || id}</button>)}</div></article>})}</div> : <Empty title={findingCategory==='all'?'还没有安全发现':'该分类暂无发现'} icon="shield">{findingCategory==='all'?(overview&&overview.total>0?'本次动态验证核验的候选均为未复现、条件受阻或尚未形成可验收业务危害闭环，可点击上方「查看逐项验证记录」查阅详细验证过程。':'发现会随执行进展登记，模拟验证通过仅说明演示链路完成。'):'切换分类或选择「全部」查看其他发现。'}</Empty>}
-      </Panel><TaskAudit task={task}/></>})()}
-      {tab === 'report' && <Panel title={task.module === 'both' ? '两端汇总报告' : '任务报告'} subtitle="按任务记录汇总已确认漏洞、待确认观察和测试缺口" className="task-report-panel"><TaskReportDelivery task={task} knowledgeAction={task.status === 'completed' ? <Button icon="book" disabled={!!busy || knowledgeCreated} onClick={() => act('knowledge', '知识已入库，任务可直接检索使用')}>{knowledgeCreated ? '已沉淀知识' : '沉淀到知识库'}</Button> : undefined} busy={!!busy} cancel={() => mutate(`report-cancel-${task.id}`, `/api/tasks/${task.id}/report/cancel`, {}, '已请求取消报告生成')} generate={() => mutate<Task>(`report-${task.id}`, `/api/tasks/${task.id}/report/generate`, {}, '报告作业已请求，生成状态将在任务报告页更新')}/></Panel>}
+      </Panel>{task.module!=='ctf'&&<TaskAudit task={task}/>}</>})()}
+      {tab === 'report' && <Panel title={task.module === 'both' ? '两端汇总报告' : task.module === 'ctf' ? 'CTF 解题报告' : '任务报告'} subtitle={task.module === 'ctf' ? '按任务记录汇总 flag、解题步骤与证据' : '按任务记录汇总已确认漏洞、待确认观察和测试缺口'} className="task-report-panel"><TaskReportDelivery task={task} knowledgeAction={task.status === 'completed' ? <Button icon="book" disabled={!!busy || knowledgeCreated} onClick={() => act('knowledge', '知识已入库，任务可直接检索使用')}>{knowledgeCreated ? '已沉淀知识' : '沉淀到知识库'}</Button> : undefined} busy={!!busy} cancel={() => mutate(`report-cancel-${task.id}`, `/api/tasks/${task.id}/report/cancel`, {}, '已请求取消报告生成')} generate={() => mutate<Task>(`report-${task.id}`, `/api/tasks/${task.id}/report/generate`, {}, '报告作业已请求，生成状态将在任务报告页更新')}/></Panel>}
       {tab === 'blackboard' && task.mode==='native' && <TaskBlackboard taskId={task.id} running={task.status==='running'}/>}
       {tab === 'runtime' && <RuntimeRuns projectId={task.project_id} taskId={task.id}/>}
       {tab === 'chat' && task.mode==='native' && agentFeatures?.side_questions && <Panel title="任务对话" subtitle="围绕当前任务连续追问"><TaskSideQuestions taskId={task.id} onCountChange={setSideQuestionCount}/></Panel>}

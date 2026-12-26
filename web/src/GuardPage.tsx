@@ -47,7 +47,7 @@ const categoryNames: Record<string, string> = {
   script_review: '脚本内容审计', file_change: '工作区外文件修改', permissions: '权限提升', unknown: '未知审批类型',
   command: '命令执行审批', legacy_command: '命令执行审批', legacy_patch: '文件修改审批',
 }
-const moduleNames: Record<string, string> = { backend: '服务端', reverse: '客户端', both: '双方向' }
+const moduleNames: Record<string, string> = { backend: '服务端', reverse: '客户端', both: '双方向', ctf: 'CTF' }
 const stamp = (value: string) => {
   if (!value) return '—'
   const parsed = new Date(value)

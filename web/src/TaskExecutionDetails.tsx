@@ -8,6 +8,7 @@ import TaskGoalEditor from './TaskGoalEditor'
 import type {Task,Sample,Project} from './types'
 import {api} from './api'
 import {appDisplayName,taskApps,testDirection,type TaskAppIdentity} from './taskExecutionFacts'
+import {ctfDirectionsLabel} from './taskPlatform'
 import './task-execution-details.css'
 
 function ExecutionTime({value,empty}:{value?:string;empty:string}){
@@ -53,10 +54,10 @@ export default function TaskExecutionDetails({task,project,sample,sampleId,devic
  return <div className="task-execution-details" role="group" aria-label="任务执行信息">
   <div className="task-execution-mode"><Icon name={native?'code':'info'} size={15}/><strong>{native?'HydraReAgent 执行':'模拟执行'}</strong>
    {native&&<span className="task-execution-provider">{providers.length?providers.map(item=>`${item?.name} / ${item?.model}`).join(' · '):'模型信息未记录'}</span>}
-   <span className="task-execution-description">{native?'模型执行记录需复核，动态验证受阻会如实记录。':'当前规划、情报、证据与动态验证由模拟执行器产生，不证明真实目标存在漏洞。'}</span>
+   <span className="task-execution-description">{native?(task.module==='ctf'?'CTF 题目求解记录，以实际获取并验证的 flag 与可复现步骤为准；不套用漏洞挖掘验收。':'模型执行记录需复核，动态验证受阻会如实记录。'):'当前规划、情报、证据与动态验证由模拟执行器产生，不证明真实目标存在漏洞。'}</span>
   </div>
-  {(task.goal_review?.status==='achieved'||confirmedTaskFindings(task).length>0)&&<TaskOutcomeSummary key={task.id} task={task} onViewFindings={onViewFindings}/>}
-  {task.goal_review?.status!=='achieved'&&(taskHasValidationGaps(task)||task.goal_review)&&(()=>{
+  {(task.goal_review?.status==='achieved'||confirmedTaskFindings(task).length>0||(task.module==='ctf'&&task.status==='completed'))&&<TaskOutcomeSummary key={task.id} task={task} onViewFindings={onViewFindings}/>}
+  {task.module!=='ctf'&&task.goal_review?.status!=='achieved'&&(taskHasValidationGaps(task)||task.goal_review)&&(()=>{
    const rawSummary=task.goal_review?.summary||task.validation?.summary||'仍有验证条件或证据缺口，请查看逐项结果。'
    const concise=plainHumanText(rawSummary,130)
    const hasFull=rawSummary.trim()!==concise.trim()
@@ -69,16 +70,19 @@ export default function TaskExecutionDetails({task,project,sample,sampleId,devic
     {hasFull&&<details className="acceptance-raw-details"><summary>查看完整技术说明</summary><p>{rawSummary}</p></details>}
    </section>
   })()}
-  {native&&task.validation&&task.status!=='completed'&&<TaskGoalEditor key={task.id} task={task}/>}
+  {native&&(task.validation||task.module==='ctf')&&task.status!=='completed'&&<TaskGoalEditor key={task.id} task={task}/>}
   <dl className="task-execution-facts">
    <div className="task-fact-sample"><dt><Icon name="box" size={14}/>测试样本</dt><dd>{sampleId?<><strong>{sample?.name||sampleId}</strong>{sample?.sha256&&<code className="task-fact-hash" title={`SHA256 ${sample.sha256}`}>SHA256 {sample.sha256}</code>}</>:<span className="task-fact-empty">未记录</span>}</dd></div>
-   <div className="task-fact-device"><dt><Icon name="phone" size={14}/>执行设备</dt><dd>{deviceControl||(native?<code>{task.device_serial||'未记录'}</code>:<span>内置模拟环境</span>)}</dd></div>
-   <div><dt><Icon name="route" size={14}/>测试方向</dt><dd><strong>{testDirection[task.module]||'未记录'}</strong></dd></div>
-   <div className="task-fact-app"><dt><Icon name="box" size={14}/>App 与版本</dt><dd>{apps.length?apps.map(app=><div className="task-app-identity" key={app.sample_id}><strong>{appDisplayName(app,sample)}</strong><span>{app.version_name||'版本未记录'}{app.version_code&&<small> · versionCode {app.version_code}</small>}</span><code>{app.package}</code></div>):<span className="task-fact-empty">{identities?.some(f=>!!f.error)?'身份未核验':sampleId?'待识别':'未指定 App'}</span>}</dd></div>
+   <div className="task-fact-device"><dt><Icon name={task.module==='ctf'?'bolt':'phone'} size={14}/>{task.module==='ctf'?'执行环境':'执行设备'}</dt><dd>{deviceControl||(native?<code>{task.module==='ctf'?'Docker 工具容器（不可用时回退 WSL / 宿主）':task.device_serial||'未记录'}</code>:<span>内置模拟环境</span>)}</dd></div>
+   <div><dt><Icon name="route" size={14}/>测试方向</dt><dd><strong>{task.module==='ctf'?ctfDirectionsLabel(task.ctf_directions):testDirection[task.module]||'未记录'}</strong></dd></div>
+   {task.module==='ctf'&&<div><dt><Icon name="globe" size={14}/>靶机地址</dt><dd>{task.entry?<code>{task.entry}</code>:<span className="task-fact-empty">未提供（离线题目）</span>}</dd></div>}
+   {task.module==='ctf'&&task.flag&&<div><dt><Icon name="bolt" size={14}/>Flag</dt><dd><code>{task.flag}</code></dd></div>}
+   {task.module!=='ctf'&&<div className="task-fact-app"><dt><Icon name="box" size={14}/>App 与版本</dt><dd>{apps.length?apps.map(app=><div className="task-app-identity" key={app.sample_id}><strong>{appDisplayName(app,sample)}</strong><span>{app.version_name||'版本未记录'}{app.version_code&&<small> · versionCode {app.version_code}</small>}</span><code>{app.package}</code></div>):<span className="task-fact-empty">{identities?.some(f=>!!f.error)?'身份未核验':sampleId?'待识别':'未指定 App'}</span>}</dd></div>}
    <div><dt><Icon name="play" size={14}/>开始时间</dt><dd><ExecutionTime value={task.started_at} empty={task.status==='draft'||task.status==='queued'?'尚未开始':'未记录'}/></dd></div>
    <div><dt><Icon name="clock" size={14}/>结束时间</dt><dd><ExecutionTime value={task.ended_at} empty={endEmpty}/></dd></div>
-   <div className="task-fact-scope"><dt><Icon name="shield" size={14}/>授权范围<span>项目 / App</span></dt><dd>{scope.length?<div className="task-scope-values">{scope.map((entry,i)=><code key={`${entry.value}-${i}`}>{entry.app?'App · ':''}{entry.value}</code>)}</div>:<span className="task-fact-empty">未配置域名 / IP 范围</span>}</dd></div>
+   <div className="task-fact-scope"><dt><Icon name="shield" size={14}/>授权范围<span>{task.module==='ctf'?'项目 / 题目':'项目 / App'}</span></dt><dd>{scope.length?<div className="task-scope-values">{scope.map((entry,i)=><code key={`${entry.value}-${i}`}>{entry.app?'App · ':''}{entry.value}</code>)}</div>:<span className="task-fact-empty">未配置域名 / IP 范围</span>}</dd></div>
    <div className="task-fact-directory"><dt><Icon name="folder" size={14}/>任务工作目录</dt><dd><div className="task-directory-row">{task.work_directory?<code title={task.work_directory}>{task.work_directory}</code>:<span className="task-fact-empty">尚未生成</span>}<button type="button" className="button" disabled={!task.work_directory||!folderSupported||opening} title={!folderSupported?'更新宿主后可打开本地任务目录':undefined} onClick={()=>void openDirectory()}><Icon name="folder" size={14}/>{opening?'正在打开…':'打开目录'}</button></div>{folderMessage&&<span role="status" className="task-directory-notice">{folderMessage}</span>}{folderError&&<span role="alert" className="field-error">{folderError}</span>}</dd></div>
   </dl>
+  {task.module==='ctf'&&task.challenge_description&&<section className="ctf-challenge-description" aria-label="题目描述"><strong>题目描述</strong><p>{task.challenge_description}</p></section>}
  </div>
 }

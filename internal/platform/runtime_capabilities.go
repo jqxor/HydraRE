@@ -38,6 +38,14 @@ func taskExecutionRoles(b *RuntimeBundle) []RuntimeItem {
 // capabilityPolicy is appended after role content, including customized and
 // pre-v3 roles, so stale hand-written allowlists cannot override the catalog.
 func capabilityPolicy(b *RuntimeBundle, child bool) string {
+	return capabilityPolicyMode(b, child, false)
+}
+
+func capabilityPolicyForTask(t Task, b *RuntimeBundle, child bool) string {
+	return capabilityPolicyMode(b, child, taskPlatform(t) == TaskPlatformCTF)
+}
+
+func capabilityPolicyMode(b *RuntimeBundle, child bool, ctf bool) string {
 	roles := taskExecutionRoles(b)
 	var text strings.Builder
 	text.WriteString("\n\n## AI 自主选择能力（平台规则）\n角色只定义职责，不限定可用能力。以本任务快照中的能力目录为准，自主判断是否委派、使用哪些 Skill、调用哪些 MCP 及其顺序；无需人工绑定，也不要求用完全部能力。此规则覆盖旧角色或技能正文中的固定子 Agent 白名单、固定技能组合与固定派发顺序。主 Agent、测试子 Agent 以及进一步委派的测试 Agent 继承同一任务的全部工具、Skill、MCP 与角色目录；旧正文中的“子线程无权限”“只能用某几个工具”“禁止继续委派”等角色限制均不生效。联网选择、授权范围、任务归属、资源租约与动态验证状态前提对所有角色一致适用。\n\n### 默认先拆分再执行\n- 识别到 ≥2 个可独立推进的调查面（不同端点、组件、证据链、设备动作或验证路径）时，先用 `agent_spawn_batch` 并行派发，再在主线程汇总；不要为了省事用主线程串行替代可并行的子 Agent。\n- 独立任务用 `context=fresh`，只有必须继承当前推理时才用 `fork`；每个子 Agent 的简报写清产物、证据 ID/引用要求、禁止动作与阻塞条件。\n- 子 Agent 在平台委派深度与预算内可继续派生；深度由任务快照限制（默认 4 层），不要把一个可拆分的专家面压回主线程。\n- 完成前必须消费所有 `wait:true` 子 Agent 的结果；后台子 Agent 未返回时不得把其分析写成已覆盖。\n- 产物较多时优先 `once:true` 或 `schema` 结构化返回，避免父上下文被自由文本淹没。\n")
@@ -72,7 +80,13 @@ func capabilityPolicy(b *RuntimeBundle, child bool) string {
 	for _, mcp := range b.MCP {
 		fmt.Fprintf(&text, "- %s（%s）\n", mcp.ID, mcp.Name)
 	}
-	text.WriteString("- hydrare_intel：设备状态、App 启动、Hook、HTTPS 重试、明文流量查询/详情、任务/项目情报查询与当前任务登记、全局知识导览/检索；两个方向均可按需使用。情报登记连接不可用时使用最终 JSON 的 intel_updates 兜底。\n按实际可见工具选择调用。MCP 连接失败时改用可用工具或标记为阻塞，不得声称调用成功。未配置、已停用或连接失败的能力应说明实际原因，不将工具离线描述为角色权限不足。\n子 Agent 的结论只是证据材料，不得据此自动授予 E1–E4 / D1–D4 或动态验证通过；最终结论必须复核可追溯证据。执行记录与最终 steps 应说明实际选用的角色、技能、工具及用途。\n")
+	if ctf {
+		text.WriteString("- hydrare_intel：任务/项目情报查询与当前任务登记、全局知识导览/检索；CTF 不使用 Android 设备/App 启动/Hook 或漏洞验证流量流程，不要调用这些设备能力。情报登记连接不可用时使用最终 JSON 的 intel_updates 兜底。\n按实际可见工具选择调用。MCP 连接失败时改用可用工具或标记为阻塞，不得声称调用成功。未配置、已停用或连接失败的能力应说明实际原因，不将工具离线描述为角色权限不足。\n")
+		text.WriteString("CTF 任务不适用 E1–E4 / D1–D4 漏洞验收或动态验证阶段；以实际获取并验证的 flag、可复现步骤与证据为准。子 Agent 的结论只是证据材料，最终 flag 必须由根 Agent 复核来源。执行记录与最终 steps 应说明实际选用的角色、技能、工具及用途。\n")
+	} else {
+		text.WriteString("- hydrare_intel：设备状态、App 启动、Hook、HTTPS 重试、明文流量查询/详情、任务/项目情报查询与当前任务登记、全局知识导览/检索；两个方向均可按需使用。情报登记连接不可用时使用最终 JSON 的 intel_updates 兜底。\n按实际可见工具选择调用。MCP 连接失败时改用可用工具或标记为阻塞，不得声称调用成功。未配置、已停用或连接失败的能力应说明实际原因，不将工具离线描述为角色权限不足。\n")
+		text.WriteString("子 Agent 的结论只是证据材料，不得据此自动授予 E1–E4 / D1–D4 或动态验证通过；最终结论必须复核可追溯证据。执行记录与最终 steps 应说明实际选用的角色、技能、工具及用途。\n")
+	}
 	return text.String()
 }
 

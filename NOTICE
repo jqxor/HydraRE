@@ -37,6 +37,10 @@ Third-party components
 - IBM Plex Sans and IBM Plex Mono are licensed under the SIL Open Font
   License 1.1. See `web/public/fonts/ibm-plex-sans-LICENSE.txt` and
   `web/public/fonts/ibm-plex-mono-LICENSE.txt`.
+- CTF skills under `internal/platform/defaults/skills/ctf-{web,reverse,pwn,misc,crypto,solver}`
+  are loaded from the OpenCode-installed skill catalog and retain their upstream
+  MIT / MIT-0 terms and notices (ClawHub publishers `gandli` and `mshzy`).
+  `ctf-anti-honeypot` is an original HydraRe skill for this project (MIT).
 - Go module dependencies retain their respective licenses. See `go.mod`,
   `go.sum`, and the module cache.
 - JavaScript dependencies retain their respective licenses. See

@@ -54,7 +54,7 @@ export const outcomeVerdictLabels: Record<string, string> = {
   verified_dynamic: '动态验证确认', verified_simulation: '模拟验证通过', unverified: '未验证',
   not_reproduced: '未复现', candidate: '待发布', published: '已发布', blocked: '验证受阻',
 }
-const outcomeModuleLabels: Record<string, string> = { backend: '服务端', reverse: '客户端', both: '双方向', validation: '动态验证' }
+const outcomeModuleLabels: Record<string, string> = { backend: '服务端', reverse: '客户端', both: '双方向', validation: '动态验证', ctf: 'CTF' }
 
 export function outcomeModuleLabel(value?: string) {
   return outcomeModuleLabels[value || ''] || value || '未分类'

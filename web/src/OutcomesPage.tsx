@@ -119,6 +119,7 @@ export default function OutcomesPage({ tasks, projects, onOpenTask, selection = 
             <div className="outcome-task-kicker"><span>{item.projectName}</span><span>·</span><span>{outcomeModuleLabel(task.module)}</span><span>·</span><span>{taskPlatformLabel(task.platform)}</span></div>
             <h2><button type="button" className="outcome-task-name" onClick={() => onOpenTask(task.project_id, task.id)}>{task.name}</button></h2>
             <p className="outcome-task-goal" title={task.goal}>{outcomeExcerpt(task.goal, 240) || '未填写任务目标'}</p>
+            {task.module==='ctf'&&<p className="outcome-task-goal"><strong>Flag：</strong>{task.flag?<code>{task.flag}</code>:'尚未获取'}</p>}
           </div>
           <div className="outcome-task-side">
             <div className="outcome-task-tags"><span className="type-tag">{outcomeTaskStatusLabels[taskDisplayStatus(task)] || task.status}</span><span className="outcome-time">更新于 {beijingTime(item.updatedAt, 'short')}</span></div>

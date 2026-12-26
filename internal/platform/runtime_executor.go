@@ -99,7 +99,7 @@ func NewRuntimeIntegration(s *Store, _ ...string) *RuntimeIntegration {
 	} else {
 		SetCustomToolPaths(nil)
 	}
-	if dockerToolboxEnabled() {
+	if toolboxMCPConfigured(s.Root) {
 		_ = ensureToolboxMCP(s)
 	}
 	// Re-detect after the managed root and saved custom directories are known
@@ -362,6 +362,7 @@ type agentResult struct {
 		Detail string `json:"detail"`
 	} `json:"dynamic_validation"`
 	Findings     []agentFinding `json:"findings"`
+	Flag         string         `json:"flag,omitempty"`
 	IntelUpdates []IntelInput   `json:"intel_updates,omitempty"`
 	WeakSignals  []IntelInput   `json:"weak_signals,omitempty"`
 	ResumeNote   string         `json:"resume_note,omitempty"`
@@ -443,6 +444,7 @@ func (rt *RuntimeIntegration) execute(ctx context.Context, t Task, q QueueEntry,
 	var result agentResult
 	var callbacks agent.Callbacks
 	var preparationProblem error
+	flagTracker := newCTFFlagTracker()
 	if credentialErr != nil {
 		err = credentialErr
 	}
@@ -529,12 +531,20 @@ func (rt *RuntimeIntegration) execute(ctx context.Context, t Task, q QueueEntry,
 		callbacks = agent.Callbacks{Usage: func(threadID string, usage agent.TokenUsage) error {
 			return rt.store.recordTokenUsage(t.ID, threadID, tokenCounters(usage), "native_provider")
 		},
-			Operation: func(op agent.OperationObservation) error { return rt.recordNativeOperation(t, run, op, secrets) },
+			Operation: func(op agent.OperationObservation) error {
+				if e := rt.recordNativeOperation(t, run, op, secrets); e != nil {
+					return e
+				}
+				if q.Module == TaskModuleCTF {
+					return rt.captureCTFFlagCandidates(t.ID, spec.Workspace, "工具调用", flagTracker, op.Command, op.Tool, string(op.Arguments), string(op.Changes), string(op.Error))
+				}
+				return nil
+			},
 			Command: func(c agent.CommandObservation) error {
 				if deviceRun != nil && fridaCommandFailed(c.Command, c.Output) {
 					deviceRun.debuggerBlocked(fmt.Errorf("Frida直连失败；请使用device_hook_start自检并恢复，旧ready已失效"))
 				}
-				return rt.store.transaction(func(tx *sql.Tx) error {
+				if e := rt.store.transaction(func(tx *sql.Tx) error {
 					current, e := get[Task](tx, "task", t.ID)
 					if e != nil {
 						return e
@@ -548,7 +558,13 @@ func (rt *RuntimeIntegration) execute(ctx context.Context, t Task, q QueueEntry,
 						current.Events = current.Events[len(current.Events)-400:]
 					}
 					return save(tx, "task", t.ID, current)
-				})
+				}); e != nil {
+					return e
+				}
+				if q.Module == TaskModuleCTF {
+					return rt.captureCTFFlagCandidates(t.ID, spec.Workspace, "命令输出", flagTracker, c.Output)
+				}
+				return nil
 			},
 			Thread: func(thread string) error {
 				run.ThreadID = thread
@@ -582,7 +598,7 @@ func (rt *RuntimeIntegration) execute(ctx context.Context, t Task, q QueueEntry,
 				if ctx.Err() != nil {
 					return ctx.Err()
 				}
-				return rt.store.transaction(func(tx *sql.Tx) error {
+				if e := rt.store.transaction(func(tx *sql.Tx) error {
 					current, e := get[Task](tx, "task", t.ID)
 					if e != nil {
 						return e
@@ -613,7 +629,13 @@ func (rt *RuntimeIntegration) execute(ctx context.Context, t Task, q QueueEntry,
 						current.Events = current.Events[len(current.Events)-400:]
 					}
 					return save(tx, "task", current.ID, current)
-				})
+				}); e != nil {
+					return e
+				}
+				if q.Module == TaskModuleCTF && (kind == "agentMessage" || kind == "self_correction") {
+					return rt.captureCTFFlagCandidates(t.ID, spec.Workspace, "Agent 事件", flagTracker, text)
+				}
+				return nil
 			}, Subagent: func(ev agent.SubagentEvent) error {
 				if ctx.Err() != nil {
 					return ctx.Err()
@@ -644,7 +666,7 @@ func (rt *RuntimeIntegration) execute(ctx context.Context, t Task, q QueueEntry,
 					}
 				}
 				message := "[" + label + "] " + text
-				return rt.store.transaction(func(tx *sql.Tx) error {
+				if e := rt.store.transaction(func(tx *sql.Tx) error {
 					current, e := get[Task](tx, "task", t.ID)
 					if e != nil {
 						return e
@@ -664,7 +686,13 @@ func (rt *RuntimeIntegration) execute(ctx context.Context, t Task, q QueueEntry,
 						current.Events = current.Events[len(current.Events)-400:]
 					}
 					return save(tx, "task", current.ID, current)
-				})
+				}); e != nil {
+					return e
+				}
+				if q.Module == TaskModuleCTF {
+					return rt.captureCTFFlagCandidates(t.ID, spec.Workspace, "子 Agent", flagTracker, ev.Text)
+				}
+				return nil
 			}, Compacted: func(string) (string, error) {
 				if conversation != nil {
 					if e := conversation.syncCheckpoint(); e != nil {
@@ -732,11 +760,14 @@ func (rt *RuntimeIntegration) execute(ctx context.Context, t Task, q QueueEntry,
 						return e
 					}
 					contractMessages.record(ev, run.ThreadID)
+					if q.Module == TaskModuleCTF {
+						return rt.captureCTFFlagCandidates(t.ID, spec.Workspace, "模型消息", flagTracker, ev.Text)
+					}
 					return nil
 				}
 				rt.recordRootRole(t, run, "running")
 				run.Output, err = rt.run(ctx, spec, callbacks)
-				if err == nil && q.Module != validationModule {
+				if err == nil && q.Module != validationModule && q.Module != TaskModuleCTF {
 					run.Output, err = rt.researchFollowup(ctx, t, q, &run, spec, callbacks, session, secrets)
 				}
 			}
@@ -747,6 +778,22 @@ func (rt *RuntimeIntegration) execute(ctx context.Context, t Task, q QueueEntry,
 	}
 	if err == nil {
 		result, err = rt.completeWithCorrection(ctx, t, q, &run, spec, callbacks, session, platformValidation)
+	}
+	if q.Module == TaskModuleCTF {
+		candidate := flagTracker.current()
+		if candidate != "" {
+			var contract *resultContractError
+			var correction *runtimeCorrectionError
+			if err != nil && (errors.As(err, &contract) || errors.As(err, &correction)) {
+				result = ctfFallbackResult(candidate)
+				err = nil
+			} else if err == nil && strings.TrimSpace(result.Flag) == "" {
+				// The candidate was already surfaced as task output while the run
+				// was in progress; don't lose it just because the final model JSON
+				// omitted the flag field.
+				result.Flag = candidate
+			}
+		}
 	}
 	if conversation != nil {
 		roleStatus := "completed"

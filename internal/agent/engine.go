@@ -128,6 +128,33 @@ func Run(ctx context.Context, s Spec, cb Callbacks) (string, error) {
 	defer g.life.Close()
 	return run(ctx, s, cb, g)
 }
+
+// recoverableTools are local read-only or wait/query tools whose unknown
+// outcome after an interruption can be discarded safely: the pending call is
+// settled as "not dispatched" and the Agent may simply call the tool again.
+// Side-effecting tools (shell, writes, spawn/send/stop, reply, network fetch)
+// stay blocked until the user reconciles the recorded result.
+var recoverableTools = map[string]bool{
+	"workspace_read":  true,
+	"skill_read":      true,
+	"session_history": true,
+	"context_read":    true,
+	"tool_search":     true,
+	"current_time":    true,
+	"glob":            true,
+	"grep":            true,
+	"list_directory":  true,
+	"read_image":      true,
+	"agent_list":      true,
+	"agent_answer":    true,
+	"agent_wait":      true,
+	"agent_wait_any":  true,
+}
+
+func recoverableUnknownTool(state contract.State) bool {
+	return state.Dispatching != "" && len(state.Pending) > 0 && recoverableTools[state.Pending[0].Name]
+}
+
 func run(ctx context.Context, s Spec, cb Callbacks, g *team) (output string, err error) {
 	if s.Provider == nil {
 		return "", fmt.Errorf("native provider is required")
@@ -183,11 +210,8 @@ func run(ctx context.Context, s Spec, cb Callbacks, g *team) (output string, err
 	if err != nil {
 		return "", err
 	}
-	if state.Dispatching != "" && len(state.Pending) > 0 {
-		switch state.Pending[0].Name {
-		case "workspace_read", "skill_read", "session_history", "agent_wait", "agent_list":
-			state.Dispatching = ""
-		}
+	if recoverableUnknownTool(state) {
+		state.Dispatching = ""
 	}
 	if state.Dispatching != "" {
 		return "", &UnknownToolOutcomeError{Detail: fmt.Sprintf("previous tool %s has unknown outcome; reconcile before resuming", state.Dispatching)}

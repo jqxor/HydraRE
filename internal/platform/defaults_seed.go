@@ -15,7 +15,7 @@ import (
 	"strings"
 )
 
-//go:embed defaults/manifest.json defaults/agents/*.md defaults/skills/*/SKILL.md defaults/skills/*/references/*.md
+//go:embed defaults/manifest.json defaults/agents/*.md defaults/skills/*/SKILL.md defaults/skills/*/*.md defaults/skills/*/references/*.md
 var defaultAssets embed.FS
 
 type defaultSkillItem struct {
@@ -193,16 +193,43 @@ func defaultItemHash(v RuntimeItem) string {
 }
 
 func defaultSkillFiles(id string) (map[string]string, error) {
-	dir := "defaults/skills/" + id + "/references"
-	entries, err := fs.ReadDir(defaultAssets, dir)
+	out := map[string]string{}
+	root := "defaults/skills/" + id
+	read := func(rel string) error {
+		raw, err := defaultAssets.ReadFile(root + "/" + rel)
+		if err != nil {
+			return err
+		}
+		if len(raw) == 0 || len(raw) > 1<<20 {
+			return fmt.Errorf("默认 Skill 附件大小无效: %s/%s", id, rel)
+		}
+		out[rel] = string(raw)
+		return nil
+	}
+	entries, err := fs.ReadDir(defaultAssets, root)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil, nil
 		}
 		return nil, err
 	}
-	out := map[string]string{}
 	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		name := entry.Name()
+		if !strings.HasSuffix(strings.ToLower(name), ".md") || name == "SKILL.md" || name == "skill-card.md" {
+			continue
+		}
+		if err := read(name); err != nil {
+			return nil, err
+		}
+	}
+	references, err := fs.ReadDir(defaultAssets, root+"/references")
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
+	}
+	for _, entry := range references {
 		if entry.IsDir() {
 			continue
 		}
@@ -210,14 +237,9 @@ func defaultSkillFiles(id string) (map[string]string, error) {
 		if !strings.HasSuffix(strings.ToLower(name), ".md") {
 			continue
 		}
-		raw, err := defaultAssets.ReadFile(dir + "/" + name)
-		if err != nil {
+		if err := read("references/" + name); err != nil {
 			return nil, err
 		}
-		if len(raw) == 0 || len(raw) > 1<<20 {
-			return nil, fmt.Errorf("默认 Skill 附件大小无效: %s/%s", id, name)
-		}
-		out["references/"+name] = string(raw)
 	}
 	if len(out) == 0 {
 		return nil, nil
@@ -427,6 +449,27 @@ func EnsureRuntimeDefaults(s *Store, tc Toolchain, repair bool, progress ...func
 			if e = install("agents", v.ID, func() (RuntimeItem, error) { return item, nil }, defaultItemHash(item)); e != nil {
 				return e
 			}
+		}
+		// Retire obsolete bundled items that were replaced by newer shipped skills.
+		// User-edited or customized copies stay untouched.
+		for _, key := range []string{"skills/ctf-orchestration"} {
+			existing, e := get[RuntimeItem](tx, "runtime_skills", "runtime_skills:"+strings.TrimPrefix(key, "skills/"))
+			if e == errNotFound {
+				continue
+			}
+			if e != nil {
+				return e
+			}
+			if !existing.Builtin || existing.SourcePath != "" || !defaultItemMatches(meta.Hashes[key], existing) {
+				continue
+			}
+			if _, e = tx.Exec("DELETE FROM records WHERE id=? AND kind=?", "runtime_skills:"+existing.ID, "runtime_skills"); e != nil {
+				return e
+			}
+			delete(known, key)
+			delete(meta.Hashes, key)
+			report.Retired = append(report.Retired, key)
+			changed = true
 		}
 		if changed || meta.ManifestVersion != m.Version {
 			meta.ManifestVersion = m.Version

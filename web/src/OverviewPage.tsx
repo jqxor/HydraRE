@@ -156,7 +156,7 @@ export default function OverviewPage({onOpenTask,action,onQueue,onProject}:{onOp
      {data.recent_tasks.length > 0
       ? <div className="folio-task-list">{data.recent_tasks.map(task => <button className="folio-task" key={task.id} onClick={()=>onOpenTask(task.id,task.project_id)}>
        <strong>{task.name}</strong>
-       <small>{task.module==='reverse'?'客户端':task.module==='both'?'双方向':'服务端'} · {task.mode==='native'?'真实执行':'模拟演示'}</small>
+       <small>{task.module==='reverse'?'客户端':task.module==='both'?'双方向':task.module==='ctf'?'CTF':'服务端'} · {task.mode==='native'?'真实执行':'模拟演示'}</small>
        <span className="folio-state">{statuses[taskDisplayStatus(task)]||task.status}</span>
        <Icon name="arrow" size={15}/>
       </button>)}</div>

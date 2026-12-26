@@ -118,19 +118,22 @@ func (job *ReportGeneration) active() bool {
 }
 
 type ReportGeneration struct {
-	SummaryHash string        `json:"summary_hash,omitempty"`
-	Reused      bool          `json:"reused,omitempty"`
-	ID          string        `json:"id"`
-	RoleID      string        `json:"role_id"`
-	SessionID   string        `json:"session_id,omitempty"`
-	SourceHash  string        `json:"source_hash"`
-	Status      string        `json:"status"`
-	StartedAt   string        `json:"started_at"`
-	EndedAt     string        `json:"ended_at,omitempty"`
-	Error       string        `json:"error,omitempty"`
-	FileIDs     []string      `json:"file_ids,omitempty"`
-	Assets      []ReportAsset `json:"assets,omitempty"`
-	POCs        []ReportAsset `json:"pocs,omitempty"`
+	SummaryHash string `json:"summary_hash,omitempty"`
+	Reused      bool   `json:"reused,omitempty"`
+	ID          string `json:"id"`
+	RoleID      string `json:"role_id"`
+	SessionID   string `json:"session_id,omitempty"`
+	SourceHash  string `json:"source_hash"`
+	Status      string `json:"status"`
+	// TemplateVersion marks CTF report template revisions. Older rendered
+	// reports (missing or stale version) are regenerated on demand.
+	TemplateVersion int           `json:"template_version,omitempty"`
+	StartedAt       string        `json:"started_at"`
+	EndedAt         string        `json:"ended_at,omitempty"`
+	Error           string        `json:"error,omitempty"`
+	FileIDs         []string      `json:"file_ids,omitempty"`
+	Assets          []ReportAsset `json:"assets,omitempty"`
+	POCs            []ReportAsset `json:"pocs,omitempty"`
 }
 
 // Older callers/tests still use this entry point. The execution path supplies
@@ -220,6 +223,9 @@ func (rt *RuntimeIntegration) generateFinalReport(ctx context.Context, taskID, r
 	}
 	if t.Mode != "native" {
 		return bad("正式报告导出仅用于真实执行任务")
+	}
+	if taskPlatform(t) == TaskPlatformCTF {
+		return rt.generateCTFReport(ctx, t, runID)
 	}
 	root, err := rt.store.taskDirectory(t)
 	if err != nil {

@@ -1,6 +1,7 @@
 import type {Task} from './types'
 
 export function taskHasValidationGaps(task:Task){
+ if(task.module==='ctf')return false
  if(task.goal_review?.status==='achieved')return false
  return task.validation?.status==='blocked'||task.validation?.candidates?.some(c=>['blocked','unverified','needs_evidence'].includes(c.status))||task.nodes?.some(n=>n.kind==='dynamic'&&n.summary?.startsWith('blocked'))
 }

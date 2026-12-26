@@ -237,7 +237,11 @@ func (rt *RuntimeIntegration) repairRuntimeResult(ctx context.Context, task Task
 		if messages != nil {
 			mark = len(messages.list())
 		}
-		spec.Prompt = resultRepairPrompt(original, lastErr, attempt) + currentGoalRevisionPrompt(task)
+		if q.Module == TaskModuleCTF {
+			spec.Prompt = ctfResultRepairPrompt(original, lastErr, attempt) + currentGoalRevisionPrompt(task)
+		} else {
+			spec.Prompt = resultRepairPrompt(original, lastErr, attempt) + currentGoalRevisionPrompt(task)
+		}
 		out, err := rt.run(ctx, spec, callbacks)
 		if strings.TrimSpace(out) != "" {
 			fixed = out

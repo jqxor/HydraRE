@@ -74,6 +74,10 @@ func NewHandlerWithIntegrations(store *Store, webDir, addr string, integrations 
 		}
 		respond(w, 200, v, e)
 	})
+	mux.HandleFunc("GET /api/ctf/flags", func(w http.ResponseWriter, r *http.Request) {
+		items, e := store.CTFFlagNotifications()
+		respond(w, 200, map[string]any{"items": items}, e)
+	})
 	store.registerOverview(mux)
 	store.registerEvidenceArchives(mux)
 	store.registerRuntimeRoutes(mux)
@@ -142,25 +146,27 @@ func NewHandlerWithIntegrations(store *Store, webDir, addr string, integrations 
 	})
 	mux.HandleFunc("POST /api/tasks", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
-			HTTPSMode    string             `json:"https_mode"`
-			ProjectID    string             `json:"project_id"`
-			Platform     string             `json:"platform"`
-			DeviceSerial string             `json:"device_serial"`
-			Name         string             `json:"name"`
-			Module       string             `json:"module"`
-			Entry        string             `json:"entry"`
-			Goal         string             `json:"goal"`
-			ClientEntry  string             `json:"client_entry"`
-			SampleID     string             `json:"sample_id"`
-			SerialQueue  bool               `json:"serial_queue"`
-			Mode         string             `json:"mode"`
-			Runtime      ExecutionSelection `json:"runtime"`
-			LoginMode    string             `json:"login_mode"`
+			HTTPSMode            string             `json:"https_mode"`
+			ProjectID            string             `json:"project_id"`
+			Platform             string             `json:"platform"`
+			DeviceSerial         string             `json:"device_serial"`
+			Name                 string             `json:"name"`
+			Module               string             `json:"module"`
+			Entry                string             `json:"entry"`
+			Goal                 string             `json:"goal"`
+			ClientEntry          string             `json:"client_entry"`
+			SampleID             string             `json:"sample_id"`
+			CTFDirections        []string           `json:"ctf_directions"`
+			ChallengeDescription string             `json:"challenge_description"`
+			SerialQueue          bool               `json:"serial_queue"`
+			Mode                 string             `json:"mode"`
+			Runtime              ExecutionSelection `json:"runtime"`
+			LoginMode            string             `json:"login_mode"`
 		}
 		if !jsonBody(w, r, &body) {
 			return
 		}
-		v, e := store.CreateTaskWithOptions(body.ProjectID, body.Name, body.Module, body.Entry, body.Goal, TaskOptions{Platform: body.Platform, LoginMode: body.LoginMode, HTTPSMode: body.HTTPSMode, AutoValidation: body.Mode == "native", DeviceSerial: body.DeviceSerial, ClientEntry: body.ClientEntry, SampleID: body.SampleID, SerialQueue: body.SerialQueue, Mode: body.Mode, Runtime: body.Runtime})
+		v, e := store.CreateTaskWithOptions(body.ProjectID, body.Name, body.Module, body.Entry, body.Goal, TaskOptions{Platform: body.Platform, LoginMode: body.LoginMode, HTTPSMode: body.HTTPSMode, AutoValidation: body.Mode == "native", DeviceSerial: body.DeviceSerial, ClientEntry: body.ClientEntry, SampleID: body.SampleID, CTFDirections: body.CTFDirections, ChallengeDescription: body.ChallengeDescription, SerialQueue: body.SerialQueue, Mode: body.Mode, Runtime: body.Runtime})
 		if e == nil && v.Discovery == nil && body.LoginMode == "install" && integrations.Runtime != nil {
 			if prepared, prepareErr := integrations.Runtime.startTaskLogin(v.ID); prepareErr == nil {
 				v = prepared

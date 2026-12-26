@@ -11,7 +11,7 @@ export function needsAttention(status:string,dispatching?:string){return !!dispa
 export function matchesHistoryFilter(status:string,filter:HistoryFilter,dispatching?:string){return filter==='all'||(filter==='active'?activePhases.has(status):needsAttention(status,dispatching))}
 export function historyTone(status:string){return attentionPhases.has(status)?'issue':status==='completed'?'ready':activePhases.has(status)?'active':'neutral'}
 export function sessionRole(role?:string,parent?:string){return ({'intel-recorder':'情报记录员','report-writer':'报告撰写员','side-question':'旁路问答','finding-retester':'漏洞复测员','app-unpack':'脱壳 Agent'} as Record<string,string>)[role||'']||(parent?'子 Agent':'主 Agent')}
-export function moduleName(module:string){return ({backend:'服务端',reverse:'客户端',validation:'动态验证'} as Record<string,string>)[module]||module}
+export function moduleName(module:string){return ({backend:'服务端',reverse:'客户端',validation:'动态验证',ctf:'CTF'} as Record<string,string>)[module]||module}
 export function timeValue(value?:string){const n=Date.parse(value||'');return Number.isFinite(n)?n:0}
 export function preview(text:string,length=180){const value=text.replace(/\s+/g,' ').trim();return value.length>length?`${value.slice(0,length)}…`:value}
 export function elapsed(start?:string,end?:string){const a=timeValue(start),b=timeValue(end);if(!a||!b||b<a)return '';const seconds=Math.floor((b-a)/1000);return seconds<60?`${seconds} 秒`:seconds<3600?`${Math.floor(seconds/60)} 分 ${seconds%60} 秒`:`${Math.floor(seconds/3600)} 小时 ${Math.floor(seconds%3600/60)} 分`}

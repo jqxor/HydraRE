@@ -11,7 +11,7 @@ func loadDispatchRound(tx *sql.Tx, task *Task) error {
 	}
 	var historical int
 	if task.Mode == "native" {
-		if err := tx.QueryRow(`SELECT count(*) FROM records WHERE kind='runtime_run' AND json_extract(body,'$.task_id')=? AND json_extract(body,'$.module') IN ('reverse','backend','validation')`, task.ID).Scan(&historical); err != nil {
+		if err := tx.QueryRow(`SELECT count(*) FROM records WHERE kind='runtime_run' AND json_extract(body,'$.task_id')=? AND json_extract(body,'$.module') IN ('reverse','backend','validation','ctf')`, task.ID).Scan(&historical); err != nil {
 			return err
 		}
 	}

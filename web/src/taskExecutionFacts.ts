@@ -1,7 +1,7 @@
 import type {Sample,Task} from './types'
 
 export type TaskAppIdentity=NonNullable<Task['sample_identities']>[number]
-export const testDirection:Record<string,string>={reverse:'客户端',backend:'服务端',both:'客户端 + 服务端'}
+export const testDirection:Record<string,string>={reverse:'客户端',backend:'服务端',both:'客户端 + 服务端',ctf:'CTF'}
 export function taskApps(task:Task,sample?:Sample,identities=task.sample_identities||[]):TaskAppIdentity[]{
  return identities.filter(f=>!f.error&&!!f.package&&(!sample||f.sample_id!==sample.id||!sample.sha256||sample.sha256===f.sha256))
 }
