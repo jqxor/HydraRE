@@ -16,6 +16,7 @@ import (
 	"hydrare/internal/agent"
 	agentcontext "hydrare/internal/agent/context"
 	"hydrare/internal/agent/contract"
+	"hydrare/internal/ompagent"
 	"hydrare/internal/storage"
 )
 
@@ -191,7 +192,7 @@ func (rt *RuntimeIntegration) startSideQuestion(taskID, requestID, question stri
 	spec.Prompt = question
 	runner := rt.questionRun
 	if runner == nil {
-		runner = agent.Run
+		runner = ompagent.Run
 	}
 	job := existing
 	rt.launchAuxiliary(key, t.ID, 2*time.Minute, func(ctx context.Context) {

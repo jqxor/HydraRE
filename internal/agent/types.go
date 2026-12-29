@@ -39,6 +39,9 @@ type Spec struct {
 	// MaxDepth < 0 permits delegation without a role-based depth restriction.
 	MaxDepth                                               int
 	Workspace, Home, Model, Prompt, ThreadID               string
+	ProviderID, ProviderName                               string
+	ProviderBaseURL, ProviderAPIFormat, ProviderAuthMode   string
+	ProviderToken                                          string
 	Env                                                    []string
 	Network, GuardDisabled                                 bool
 	RequireToolGuard                                       bool

@@ -29,7 +29,7 @@ export default function RuntimeSettings({view='all',onNavigateToRuntime}:{view?:
  const [config,setConfig]=useState(empty),[kind,setKind]=useState<Kind>('providers'),[draft,setDraft]=useState<RuntimeItem>(fresh),[editing,setEditing]=useState(false)
  const [environment,setEnvironment]=useState(''),[clearEnvironment,setClearEnvironment]=useState(false)
   const [token,setToken]=useState(''),[clearToken,setClearToken]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[importing,setImporting]=useState(false),[remove,setRemove]=useState<RuntimeItem>(),[loading,setLoading]=useState(true),[detecting,setDetecting]=useState(false)
- const [status,setStatus]=useState<{available:boolean;version:string;error:string;protocol:string;data_directory?:string}>()
+ const [status,setStatus]=useState<{available:boolean;version:string;error:string;protocol:string;omp_available?:boolean;data_directory?:string}>()
  const initialized=useRef(false)
  const [checks,setChecks]=useState<{name:string;result:string;source?:string}[]>()
  async function checkEnvironment(){setBusy(true);setChecks(undefined);setError('');try{setChecks(await api<{name:string;result:string;source?:string}[]>('/api/runtime/environment-check',{}))}catch(e){setError('环境检测失败：'+(e as Error).message)}finally{setBusy(false)}}
@@ -73,15 +73,15 @@ export default function RuntimeSettings({view='all',onNavigateToRuntime}:{view?:
 
  return <>
   {showStatus&&<>
-  <IntegrationPanel title="HydraReAgent 执行器" subtitle="新建任务统一使用 HydraReAgent 执行">
+  <IntegrationPanel title="HydraReAgent 执行器" subtitle="新建任务统一使用 HydraReAgent（omp 内核）执行">
    <div className="runtime-status">
-    <div className={`square-icon ${status?.available ? 'teal' : 'amber'}`}><Icon name="code"/></div>
+    <div className={`square-icon ${status?.available&&status?.omp_available!==false ? 'teal' : 'amber'}`}><Icon name="code"/></div>
     <div>
-     <strong>{status?.available ? status.version : loading ? '检测中…' : 'HydraReAgent 尚不可用'}</strong>
-     <p>{status?.available ? '原生 Agent · 模型直连 · 可取消和恢复' : status?.error || '正在读取执行器状态'}</p>
+     <strong>{status?.available ? (status.omp_available===false ? 'omp 内核未找到' : status.version) : loading ? '检测中…' : 'HydraReAgent 尚不可用'}</strong>
+     <p>{status?.available ? (status.omp_available===false ? '请安装 Oh My Pi（omp）并确保 omp 在 PATH 中，或设置 HYDRARE_OMP_BIN' : 'omp RPC 内核 · 模型直连 · 可取消和恢复') : status?.error || '正在读取执行器状态'}</p>
     </div>
     <div className="runtime-status-actions" role="group" aria-label="HydraReAgent 执行器操作">
-     <span className={status?.available ? 'live-tag' : 'type-tag'}>{status?.available ? '已就绪' : '待配置'}</span>
+     <span className={status?.available&&status?.omp_available!==false ? 'live-tag' : 'type-tag'}>{status?.available&&status?.omp_available!==false ? '已就绪' : '待配置'}</span>
       <Button icon="download" disabled={loading || busy || importing} onClick={() => void importOpenDesign()}>{importing ? '导入中…' : '导入 OpenDesign'}</Button>
       <Button icon="refresh" disabled={loading || busy || detecting} onClick={() => void checkEnvironment()}>一键检测环境</Button>
     </div>
@@ -134,7 +134,7 @@ export function TaskRuntimeFields({module,selection,onSelection,discovery=false}
  const primaryAgent=<label>{module==='reverse'?'客户端 Agent':module==='ctf'?'CTF Agent':'服务端 Agent'}<select value={selection.agent_id} onChange={event=>onSelection({...selection,agent_id:event.target.value})}><option value="">自动编排</option>{options}</select></label>
  const clientAgent=<label>客户端 Agent<select value={selection.client_agent_id||''} onChange={event=>onSelection({...selection,client_agent_id:event.target.value})}><option value="">自动编排</option>{options}</select></label>
  return <fieldset className="task-runtime-fields"><legend>HydraReAgent 执行</legend>
-  <p className="field-hint">内置 Agent 按测试方向自动配置，由 AI 按需调用角色、Skills 和 MCP。</p>
+  <p className="field-hint">omp 内核按测试方向自动配置，由 AI 按需调用角色、Skills 和 MCP。</p>
   <label>模型 Provider<select required disabled={loading} value={selection.provider_id} onChange={event=>onSelection({...selection,provider_id:event.target.value})}><option value="">{loading?'正在加载 Provider…':'请选择已配置的 Provider'}</option>{config.providers.filter(item=>item.enabled&&item.credential_configured).map(item=><option key={item.id} value={item.id}>{item.name} · {item.model}</option>)}</select></label>
   {!!customAgents.length&&<><div className={`task-agent-grid ${module==='both'?'two-directions':''}`}>{primaryAgent}{module==='both'&&clientAgent}</div><p className="field-hint">可选自定义主 Agent；保持自动编排时，平台使用该方向的内置总览。已启用的内置专家始终供 AI 按需选择。</p></>}
   <label className="runtime-check"><input type="checkbox" checked={selection.network} onChange={event=>onSelection({...selection,network:event.target.checked})}/>允许执行工具联网</label>

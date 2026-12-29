@@ -1,12 +1,12 @@
 package platform
 
 import (
-	"hydrare/internal/agent"
-	"hydrare/internal/agent/contract"
-	"hydrare/internal/storage"
 	"context"
 	"database/sql"
 	"encoding/json"
+	"hydrare/internal/agent"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/storage"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -89,24 +89,23 @@ func TestSideQuestionUsesImmutableSnapshotIsIdempotentAndDoesNotSteerTask(t *tes
 func TestSideQuestionRunsNativeModelAndPersistsDiagnostics(t *testing.T) {
 	s := testStore(t)
 	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var input map[string]any
-		if e := json.NewDecoder(r.Body).Decode(&input); e != nil {
-			t.Error(e)
-		}
-		raw, _ := json.Marshal(input)
-		if !strings.Contains(string(raw), "任务现在有什么发现") {
-			t.Error("question missing")
-		}
-		if tools, ok := input["tools"].([]any); ok && len(tools) > 0 {
-			t.Error("fresh question unexpectedly received execution tools")
-		}
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"finish_reason": "stop", "message": map[string]string{"content": "当前尚无已确认漏洞，缺少动态证据。"}}}, "usage": map[string]int{"prompt_tokens": 20, "completion_tokens": 5}})
+		w.WriteHeader(200)
 	}))
 	defer model.Close()
 	task := runtimeTaskWithProvider(t, s, testProject(t, s), model.URL, "chat_completions")
 	rt := NewRuntimeIntegration(s)
 	defer rt.Close()
+	var captured agent.Spec
+	rt.questionRun = func(ctx context.Context, spec agent.Spec, cb agent.Callbacks) (string, error) {
+		captured = spec
+		if e := cb.Message(agent.MessageObservation{ThreadID: spec.ThreadID, Text: "当前尚无已确认漏洞，缺少动态证据。"}); e != nil {
+			return "", e
+		}
+		if e := cb.Usage(spec.ThreadID, agent.TokenUsage{Input: 20, Output: 5, Total: 25}); e != nil {
+			return "", e
+		}
+		return "当前尚无已确认漏洞，缺少动态证据。", nil
+	}
 	q, e := rt.startSideQuestion(task.ID, "native-question", "任务现在有什么发现？")
 	if e != nil {
 		t.Fatal(e)
@@ -114,17 +113,11 @@ func TestSideQuestionRunsNativeModelAndPersistsDiagnostics(t *testing.T) {
 	rt.auxWG.Wait()
 	var saved SideQuestion
 	s.transaction(func(tx *sql.Tx) error { var e error; saved, e = get[SideQuestion](tx, "side_question", q.ID); return e })
-	if saved.Status != "completed" || !strings.Contains(saved.Answer, "缺少动态证据") {
+	if saved.Status != "completed" || !strings.Contains(saved.Answer, "缺少动态证据") || saved.Usage.Total != 25 {
 		t.Fatal(saved)
 	}
-	db, e := storage.Open(filepath.Join(s.Root, "agent.sqlite"))
-	if e != nil {
-		t.Fatal(e)
-	}
-	defer db.Close()
-	calls, e := db.ModelCalls(task.ID, q.SessionID, 10, 0)
-	if e != nil || len(calls) != 1 || calls[0].RoleID != "side-question" || calls[0].Usage.Total != 25 {
-		t.Fatal(calls, e)
+	if captured.ProviderBaseURL == "" || captured.ProviderToken == "" || captured.ProviderAPIFormat != "chat_completions" || !captured.NoTools {
+		t.Fatalf("side question did not carry omp provider configuration: %+v", captured)
 	}
 }
 func TestSideQuestionCancelAndRestartPreservePartialAnswer(t *testing.T) {

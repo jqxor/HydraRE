@@ -19,6 +19,7 @@ import (
 	"hydrare/internal/agent"
 	"hydrare/internal/guard"
 	"hydrare/internal/modelapi"
+	"hydrare/internal/ompagent"
 )
 
 type RuntimeRun struct {
@@ -105,7 +106,7 @@ func NewRuntimeIntegration(s *Store, _ ...string) *RuntimeIntegration {
 	// Re-detect after the managed root and saved custom directories are known
 	// so tools installed earlier or in user folders are visible on startup.
 	tc := DetectToolchain()
-	return &RuntimeIntegration{store: s, run: agent.Run, recorderRun: agent.Run, reporterRun: agent.Run, unpackRun: agent.Run, captureDoctorRun: agent.Run, detectToolchain: DetectToolchain, toolchain: tc, hostTools: os.Getenv("HYDRARE_HOST_TOOLS") == "1", intelSessions: map[[sha256.Size]byte]*intelSession{}}
+	return &RuntimeIntegration{store: s, run: ompagent.Run, questionRun: ompagent.Run, recorderRun: ompagent.Run, reporterRun: ompagent.Run, unpackRun: ompagent.Run, captureDoctorRun: ompagent.Run, detectToolchain: DetectToolchain, toolchain: tc, hostTools: os.Getenv("HYDRARE_HOST_TOOLS") == "1", intelSessions: map[[sha256.Size]byte]*intelSession{}}
 }
 
 func (rt *RuntimeIntegration) Toolchain() Toolchain {
@@ -916,7 +917,7 @@ func (rt *RuntimeIntegration) RegisterRoutes(mux *http.ServeMux) {
 		respond(w, 200, v, e)
 	})
 	mux.HandleFunc("GET /api/runtime/status", func(w http.ResponseWriter, r *http.Request) {
-		reply(w, 200, map[string]any{"available": true, "version": "HydraRe/0.1.0", "error": "", "protocol": "native Go agent / direct provider", "sandbox": "task policy (no OS sandbox)", "data_directory": rt.store.Root, "report_export": true, "report_summary": true, "open_result_directory": true, "open_task_directory": true, "task_sample_info": true, "tool_discovery": true, "task_memory": true, "evidence_archive": true, "side_questions": true, "finding_retests": true, "model_calls": true, "task_queue_plans": true, "task_guard_policy": true, "unified_tool_guard": true, "task_preflight": true})
+		reply(w, 200, map[string]any{"available": true, "version": "HydraRe/0.1.0", "error": "", "protocol": "omp (Oh My Pi) RPC / direct provider", "agent_kernel": "omp", "omp_available": ompagent.Available(), "sandbox": "task policy (no OS sandbox)", "data_directory": rt.store.Root, "report_export": true, "report_summary": true, "open_result_directory": true, "open_task_directory": true, "task_sample_info": true, "tool_discovery": true, "task_memory": true, "evidence_archive": true, "side_questions": true, "finding_retests": true, "model_calls": true, "task_queue_plans": true, "task_guard_policy": true, "unified_tool_guard": true, "task_preflight": true})
 	})
 	mux.HandleFunc("GET /api/runtime/runs", func(w http.ResponseWriter, r *http.Request) {
 		var out = []RuntimeRun{}

@@ -37,7 +37,7 @@ Core pieces:
 
 - **Electron desktop shell + Go sidecar**: the shell owns the window and local assets; the Go process owns tasks, Agents, devices, traffic, SQLite, and reports.
 - **React workbench**: overview, tasks, unified queue, sample library, traffic, assets, intelligence, knowledge, device wall, settings, and audit pages.
-- **Agent runtime**: Planner / Worker orchestration with parallel subagents, Skills, MCP servers, context compaction, checkpoints, and multiple model protocols.
+- **Agent runtime**: task execution uses the Oh My Pi (`omp`) RPC kernel; HydraRe owns queueing, Provider injection, guard approvals, evidence, subagent events, and reports, with Skills, MCP, context compaction, and resume.
 - **Docker toolbox**: jadx, radare2, Frida, nmap, nuclei, YARA, SQLMap, REA, web/network utilities, and a complete CTF toolchain.
 - **Evidence-backed delivery**: vulnerability tasks produce formal vulnerability reports (Markdown + Word); CTF tasks produce a professional CTF Writeup with challenge metadata, TL;DR, key solution, exploit steps, script index, flag verification, and evidence index.
 
@@ -105,6 +105,8 @@ CTF is a dedicated platform and module that does not reuse Android / Windows / L
 ## Quick Start
 
 ### 1. Electron Desktop App
+
+Task execution requires the Oh My Pi (`omp`) executable. On Windows run `irm https://omp.sh/install.ps1 | iex`, or set `HYDRARE_OMP_BIN` to `omp.exe`; HydraRe also searches `PATH` and `%LOCALAPPDATA%\omp\omp.exe`. For each task HydraRe generates an isolated omp configuration and injects the selected Provider, model, MCP servers, and guard extension into the omp RPC session.
 
 Windows artifacts under `desktop/dist/`:
 
@@ -232,7 +234,8 @@ The desktop app sets `HYDRARE_DOCKER_TOOLBOX=1` and injects toolbox MCP servers;
 | Directory | Responsibility |
 | --- | --- |
 | `cmd/hydrare/` | Go sidecar entry; `report`, `import-legacy`, `mcp-intel`, `mcp-exec` subcommands |
-| `internal/agent/` | Agent runtime: sessions, turn state machine, context budget, tool scheduling, subagents |
+| `internal/ompagent/` | Oh My Pi (`omp`) RPC kernel adapter: session config, event/callback mapping, guard extension, MCP injection |
+| `internal/agent/` | Legacy Agent contracts, types, and historical session compatibility (production tasks run on omp) |
 | `internal/platform/` | Platforms, tasks, queue, evidence, guard, capability catalog, reports, devices, traffic, intelligence, knowledge, CTF |
 | `internal/modelapi/` | OpenAI Responses / Chat Completions / Anthropic Messages adapters |
 | `internal/guard/` | Command and HTTP guard policies, policy snapshots, audit |

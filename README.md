@@ -39,7 +39,7 @@ HydraRe 是一个完全在本机运行的安全审查工作台。它把「选材
 
 - **Electron 桌面端 + Go sidecar**：桌面端只负责窗口与本地资源加载；Go 进程负责任务、Agent、设备、流量、数据库和报告。
 - **React 工作台**：总览、任务、统一队列、样本库、流量、资产、情报、知识库、设备屏幕墙、设置和审计等页面。
-- **Agent 运行时**：Planner / Worker 并行编排，可加载 Skills、MCP 与多角色子 Agent；支持多个模型协议、上下文压缩与断点恢复。
+- **Agent 运行时**：任务执行内核为 Oh My Pi（`omp`）RPC；HydraRe 负责任务队列、模型 Provider 注入、护栏审批、证据、子 Agent 事件与报告。支持 Skills、MCP、上下文压缩与断点恢复。
 - **Docker 工具容器**：jadx、radare2、Frida、nmap、nuclei、YARA、SQLMap、REA、局域网与 Web 工具，以及完整的 CTF 工具链。
 - **证据链与报告**：任务证据不随模型结论消失；漏洞任务输出正式报告（Markdown + Word），CTF 任务输出专业 CTF Writeup（含题目元数据、TL;DR、关键解法、利用步骤、脚本索引、Flag 与验证、证据索引）。
 
@@ -117,6 +117,8 @@ CTF 是独立平台与独立模块，不混入 Android / Windows / Linux 的漏�
 ## 快速开始
 
 ### 1. 使用 Electron 桌面端
+
+任务执行依赖 Oh My Pi（`omp`）可执行文件。Windows 可执行 `irm https://omp.sh/install.ps1 | iex` 安装，或设置 `HYDRARE_OMP_BIN` 指向 `omp.exe`；HydraRe 也会自动查找 PATH 与 `%LOCALAPPDATA%\omp\omp.exe`。HydraRe 会为每个任务生成隔离的 omp 配置，将当前选择的 Provider、模型、MCP 与护栏扩展注入 omp RPC 会话。
 
 Windows 构建产物在 `desktop/dist/`：
 
@@ -251,7 +253,8 @@ docker compose -f docker/toolbox/compose.yml build
 | 目录 | 职责 |
 | --- | --- |
 | `cmd/hydrare/` | Go sidecar 入口；支持 `report`、`import-legacy`、`mcp-intel`、`mcp-exec` 子命令 |
-| `internal/agent/` | Agent 运行时：会话、turn 状态机、上下文预算、工具调度、子 Agent |
+| `internal/ompagent/` | omp（Oh My Pi）RPC 执行内核适配：会话配置、事件/回调映射、护栏扩展与 MCP 注入 |
+| `internal/agent/` | 旧版 Agent 契约、类型与历史会话兼容实现（生产任务默认由 omp 执行） |
 | `internal/platform/` | 平台、任务、队列、证据、护栏、智能体目录、报告、设备、流量、情报、知识、CTF |
 | `internal/modelapi/` | OpenAI Responses / Chat Completions / Anthropic Messages 适配 |
 | `internal/guard/` | 命令与 HTTP 护栏、策略快照与审计 |

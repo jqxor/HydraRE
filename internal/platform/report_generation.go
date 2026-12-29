@@ -638,6 +638,7 @@ func (rt *RuntimeIntegration) runReportWriter(ctx context.Context, t Task, facts
 		}
 		if spec.Provider == nil {
 			spec.Provider = provider.New(providerConfig(bundle.Provider, providerToken))
+			spec.ProviderBaseURL, spec.ProviderAPIFormat, spec.ProviderAuthMode, spec.ProviderToken = bundle.Provider.BaseURL, bundle.Provider.APIFormat, bundle.Provider.AuthMode, providerToken
 			spec.Env = append([]string(nil), os.Environ()...)
 			spec.Env = append(spec.Env, "TZ=Asia/Shanghai", "HYDRARE_WORKSPACE="+root)
 			spec.GuardDisabled = !bundle.Selection.guardEnabled()

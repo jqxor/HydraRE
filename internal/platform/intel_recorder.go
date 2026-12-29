@@ -1,12 +1,6 @@
 package platform
 
 import (
-	"hydrare/internal/agent"
-	"hydrare/internal/agent/contract"
-	"hydrare/internal/appidentity"
-	"hydrare/internal/localtime"
-	"hydrare/internal/provider"
-	"hydrare/internal/storage"
 	"context"
 	"crypto/sha256"
 	"database/sql"
@@ -14,6 +8,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hydrare/internal/agent"
+	"hydrare/internal/agent/contract"
+	"hydrare/internal/appidentity"
+	"hydrare/internal/localtime"
+	"hydrare/internal/provider"
+	"hydrare/internal/storage"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -210,7 +210,7 @@ func (rt *RuntimeIntegration) submitIntelObservations(ctx context.Context, paren
 			prompt := intelRecorderPrompt(chunk, payload, "")
 			var recorded []IntelInput
 			for attempt := 0; attempt < intelRecorderTries; attempt++ {
-				spec := agent.Spec{TraceID: traceID, ParentID: rootSessionID, Workspace: root, Home: appidentity.AgentHome(root), Database: filepath.Join(rt.store.Root, "agent.sqlite"), TaskID: task.ID, RoleID: intelRecorderAgentID, ThreadID: job.SessionID, System: role.Content + rawInformationPolicy() + localtime.Prompt(), Prompt: prompt, Provider: provider.New(providerConfig(bundle.Provider, token)), ContextWindow: bundle.Provider.ContextWindow, MaxOutput: bundle.Provider.MaxOutputTokens, Concurrency: 1, NoTools: true}
+				spec := agent.Spec{TraceID: traceID, ParentID: rootSessionID, Workspace: root, Home: appidentity.AgentHome(root), Database: filepath.Join(rt.store.Root, "agent.sqlite"), TaskID: task.ID, RoleID: intelRecorderAgentID, ThreadID: job.SessionID, Model: bundle.Provider.Model, ProviderID: bundle.Provider.ID, ProviderName: bundle.Provider.Name, ProviderBaseURL: bundle.Provider.BaseURL, ProviderAPIFormat: bundle.Provider.APIFormat, ProviderAuthMode: bundle.Provider.AuthMode, ProviderToken: token, System: role.Content + rawInformationPolicy() + localtime.Prompt(), Prompt: prompt, Provider: provider.New(providerConfig(bundle.Provider, token)), ContextWindow: bundle.Provider.ContextWindow, MaxOutput: bundle.Provider.MaxOutputTokens, Concurrency: 1, NoTools: true}
 				if start > 0 || attempt > 0 {
 					spec.ThreadID = contract.ID("session")
 				}

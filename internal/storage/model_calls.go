@@ -19,6 +19,8 @@ type ModelCall struct {
 	TurnID           string             `json:"turn_id"`
 	RoleID           string             `json:"role_id,omitempty"`
 	Model            string             `json:"model"`
+	ProviderID       string             `json:"provider_id,omitempty"`
+	ProviderName     string             `json:"provider_name,omitempty"`
 	Operation        string             `json:"operation"`
 	Status           string             `json:"status"`
 	StartedAt        string             `json:"started_at"`
