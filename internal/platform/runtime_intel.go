@@ -1,13 +1,13 @@
 package platform
 
 import (
-	"hydrare/internal/agent"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"hydrare/internal/agent"
 	"net"
 	"net/http"
 	"strings"
@@ -57,6 +57,39 @@ type intelSession struct {
 	context       context.Context
 	auditBusy     bool
 	auditCount    int
+	mcpPool       *lazyMCPPool
+}
+
+// setMCPServers installs this run's external MCP servers into the lazy
+// gateway pool without starting any of them. The hydrare_intel server itself
+// remains a direct in-process MCP server so the gateway tools are always
+// available immediately.
+func (s *intelSession) setMCPServers(workspace string, servers []agent.MCPServer) {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	ctx := s.context
+	previous := s.mcpPool
+	pool := newLazyMCPPool(ctx, workspace, servers)
+	s.mcpPool = pool
+	s.mu.Unlock()
+	if previous != nil {
+		previous.Close()
+	}
+}
+
+func (s *intelSession) closeMCPServers() {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	pool := s.mcpPool
+	s.mcpPool = nil
+	s.mu.Unlock()
+	if pool != nil {
+		pool.Close()
+	}
 }
 
 func (rt *RuntimeIntegration) RegisterIntelRoutes(mux *http.ServeMux, addr string) {
@@ -113,6 +146,7 @@ func (rt *RuntimeIntegration) RegisterIntelRoutes(mux *http.ServeMux, addr strin
 	rt.registerEndpointAgentRoutes(mux)
 	rt.registerFlowTools(mux)
 	rt.registerUIRoutes(mux)
+	rt.registerLazyMCPRoutes(mux)
 	mux.HandleFunc("POST /api/internal/context/read", rt.handleTaskContext)
 	host, port, e := net.SplitHostPort(addr)
 	if e == nil {
@@ -214,6 +248,7 @@ func (rt *RuntimeIntegration) revokeIntelSession(s *intelSession) {
 	s.mu.Lock()
 	s.revoked = true
 	s.mu.Unlock()
+	s.closeMCPServers()
 	rt.intelMu.Lock()
 	delete(rt.intelSessions, s.hash)
 	rt.intelMu.Unlock()

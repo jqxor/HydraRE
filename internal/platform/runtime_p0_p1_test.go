@@ -182,8 +182,17 @@ func TestDisconnectedProtocolKeepsRootAndChildDeltaFiles(t *testing.T) {
 	rt.tick(context.Background())
 	waitRuntime(t, rt)
 	after, _ := s.Task(task.ID)
-	if after.Status != "failed" {
-		t.Fatal("disconnect reported completion", after.Status)
+	if after.Status != "queued" {
+		t.Fatal("disconnect did not keep the task queued for automatic retry", after.Status)
+	}
+	foundRetry := false
+	for _, item := range after.Events {
+		if item.Kind == "runtime_retry" && strings.Contains(item.Message, "只有用户可暂停") {
+			foundRetry = true
+		}
+	}
+	if !foundRetry {
+		t.Fatal("disconnect was not recorded as an automatic retry", after.Events)
 	}
 	root, _ := s.taskDirectory(task)
 	paths, _ := filepath.Glob(filepath.Join(root, "artifacts/conversations/*/*.md"))

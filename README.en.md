@@ -37,7 +37,7 @@ Core pieces:
 
 - **Electron desktop shell + Go sidecar**: the shell owns the window and local assets; the Go process owns tasks, Agents, devices, traffic, SQLite, and reports.
 - **React workbench**: overview, tasks, unified queue, sample library, traffic, assets, intelligence, knowledge, device wall, settings, and audit pages.
-- **Agent runtime**: task execution uses the Oh My Pi (`omp`) RPC kernel; HydraRe owns queueing, Provider injection, guard approvals, evidence, subagent events, and reports, with Skills, MCP, context compaction, and resume.
+- **Agent runtime**: task execution uses the Oh My Pi (`omp`) RPC kernel; HydraRe owns queueing, Provider injection, guard approvals, evidence, subagent events, and reports, with lazy Skills/MCP loading, an auto-injected runtime-environment Skill, context compaction, and resume.
 - **Docker toolbox**: jadx, radare2, Frida, nmap, nuclei, YARA, SQLMap, REA, web/network utilities, and a complete CTF toolchain.
 - **Evidence-backed delivery**: vulnerability tasks produce formal vulnerability reports (Markdown + Word); CTF tasks produce a professional CTF Writeup with challenge metadata, TL;DR, key solution, exploit steps, script index, flag verification, and evidence index.
 
@@ -58,6 +58,7 @@ Vulnerability review tasks support:
 - An automatic dedicated dynamic-validation stage after main modules; CTF tasks skip it.
 - Editable goal split into **Purpose** and **Shared acceptance** for non-CTF tasks; CTF tasks use the default flag goal automatically.
 - Host fact-based final reports; interrupted / blocked / cancelled tasks keep completed evidence and workspace files.
+- **Automatic retry and offline-first execution**: when the model service, an upstream API, or a remote target is temporarily unreachable, the task stays queued and retries with bounded exponential backoff instead of auto-pausing or becoming `blocked`; only the user can pause or cancel. When a remote target is down, the Agent first finishes offline reverse engineering, static analysis, and local reproduction, and asks the user for a target address or account login only after local work is complete.
 
 ## CTF Workbench
 
@@ -77,7 +78,7 @@ CTF is a dedicated platform and module that does not reuse Android / Windows / L
 - Default Skills: the matching OpenCode CTF skill packages — `ctf-solver` (overall workflow), `ctf-web` / `ctf-reverse` / `ctf-pwn` / `ctf-misc` / `ctf-crypto` (direction skills), plus `ctf-anti-honeypot` for anti-honeypot and decoy-flag awareness; Planner / Worker parallel dispatch, `agent_spawn_batch`, `agent_wait_any`, and per-intent output directories.
 - Toolbox includes `ctf-mcp` (codec / hash / flag scan / HTTP helper) and CTF tooling:
   `pwntools`, `pycryptodome`, `gmpy2`, `z3-solver`, `requests`, `unicorn`, `tshark`, `binwalk`, `foremost`, `steghide`, `exiftool`, `zbarimg`, `socat`, `netcat`, `radare2`, `gdb`, `qemu-user`, `sqlmap`, `nuclei`, `ffuf`, `nmap`.
-- No vulnerability traffic proxy, no Android device, no E1–E4 gates, no vulnerability report requirement; flags must come from real responses, program output, or decrypted data. Any flag-shaped candidate (real or decoy) is immediately recorded as task output with candidate evidence and `handoff/ctf/flag.json`, and the frontend shows a small popup; analysis continues until verification succeeds or the user pauses, without blocking in repeated verification loops.
+- No vulnerability traffic proxy, no Android device, no E1–E4 gates, no vulnerability report requirement; flags must come from real responses, program output, or decrypted data. Any flag-shaped candidate (real or decoy) is immediately recorded as task output with candidate evidence and `handoff/ctf/flag.json`, and the frontend shows a small popup; analysis continues until verification succeeds or the user pauses, without blocking in repeated verification loops. When the remote target is unreachable, finish local reverse engineering, static analysis, payload/script construction, and local reproduction first, retry the remote with backoff, and ask the user for target or login details only after local work is complete.
 - Finished CTF tasks generate a **CTF Writeup** (Markdown + Word) under `result/` using a professional CTF writeup template: challenge metadata, TL;DR, challenge material and first-look analysis, key solution, exploit/solving steps, script and command index, flag and verification, dead ends / blockers, and evidence index. Intermediate runs use a CTF progress report with the same structure instead of the vulnerability report template. If only a candidate is retained or no flag is obtained, verification status and blockers are recorded honestly.
 
 ## Workbench Modules
@@ -98,7 +99,10 @@ CTF is a dedicated platform and module that does not reuse Android / Windows / L
 
 - Root Agent acts as Planner; child Agents act as Workers executing one intent and returning facts, evidence, and blockers.
 - Capability catalog is frozen into each task snapshot; main and child Agents can use all enabled Skills, MCP servers, and roles as needed.
-- Automatic context compaction, checkpoints, resume, interrupted-subagent protection, and JSON contract correction.
+- A `运行环境` (runtime environment) Skill is generated and injected at startup with OS, shell backend, workspace, temporary directory, and probed tool versions/paths; version probes are cached in-process for 10 minutes so modules and tasks do not repeatedly explore the environment.
+- Skills are not scanned eagerly: omp starts with `--no-skills` and loads individual skills on demand through `hydrare_intel skill_load` or by reading `.agents/skills/<id>/SKILL.md`.
+- External MCP servers are lazy-loaded: `.omp/mcp.json` only exposes the built-in `hydrare_intel` server; Docker / CTF / security-tool MCP servers start on first use through `mcp_list` / `mcp_tools` / `mcp_call` and reuse their connection.
+- Automatic context compaction, checkpoints, resume, interrupted-subagent protection, automatic retry with backoff for runtime/acceptance blockers, and JSON contract correction; unattended runs never pause themselves.
 - Supports OpenAI Responses, Chat Completions, and Anthropic Messages; Provider credentials are encrypted at rest.
 - Supports importing local OpenDesign runtime settings, plus custom Providers / Agents / Skills / MCP.
 

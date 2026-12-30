@@ -664,7 +664,7 @@ func (rt *RuntimeIntegration) runReportWriter(ctx context.Context, t Task, facts
 						env = append(env, key+"="+value)
 					}
 				}
-				spec.Servers = append(spec.Servers, agent.MCPServer{ID: m.ID, Transport: m.Transport, Command: m.Command, Args: m.Args, URL: m.URL, Token: credential, Env: env, Optional: m.Optional || bundle.CapabilityMode == "auto"})
+				spec.Servers = append(spec.Servers, agent.MCPServer{ID: m.ID, Name: m.Name, Transport: m.Transport, Command: m.Command, Args: m.Args, URL: m.URL, Token: credential, Env: env, Optional: m.Optional || bundle.CapabilityMode == "auto"})
 			}
 			for _, sub := range taskExecutionRoles(bundle) {
 				spec.Roles = append(spec.Roles, agent.Role{ID: sub.ID, Name: sub.Name, Instructions: sub.Content + capabilityPolicy(bundle, true) + rawInformationPolicy()})
@@ -678,6 +678,10 @@ func (rt *RuntimeIntegration) runReportWriter(ctx context.Context, t Task, facts
 	spec.Servers = slices.DeleteFunc(append([]agent.MCPServer(nil), spec.Servers...), func(s agent.MCPServer) bool { return s.ID == reservedIntelMCPID })
 	if token != "" {
 		spec.Servers = append(spec.Servers, agent.MCPServer{ID: reservedIntelMCPID, Transport: "inprocess", URL: rt.intelURL, Token: token})
+	}
+	if session != nil && token != "" && rt.intelURL != "" {
+		session.setMCPServers(root, spec.Servers)
+		spec.LazyMCP = true
 	}
 	spec.ParentID, spec.ThreadID, spec.RoleID = source.ThreadID, job.SessionID, reportWriterAgentID
 	spec.StatusOnCancel = func() string { return "interrupted" }

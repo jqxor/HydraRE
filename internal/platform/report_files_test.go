@@ -97,7 +97,7 @@ func TestInvalidReportReferencesDoNotDiscardAnalysisOrReadSecrets(t *testing.T) 
 	}
 }
 
-func TestFailedRunKeepsAlreadyWrittenReportAsUnreviewedPartial(t *testing.T) {
+func TestUnfinishedRunKeepsAlreadyWrittenReportAsUnreviewedPartial(t *testing.T) {
 	s := testStore(t)
 	task := runtimeTask(t, s, testProject(t, s))
 	rt := NewRuntimeIntegration(s, "fake")
@@ -115,7 +115,16 @@ func TestFailedRunKeepsAlreadyWrittenReportAsUnreviewedPartial(t *testing.T) {
 	rt.tick(context.Background())
 	waitRuntime(t, rt)
 	after, _ := s.Task(task.ID)
-	if after.Status != "failed" || len(after.ReportFiles) != 1 || !after.ReportFiles[0].Partial {
+	if after.Status != "queued" || len(after.ReportFiles) != 1 || !after.ReportFiles[0].Partial {
 		t.Fatal(after.Status, after.ReportFiles)
+	}
+	found := false
+	for _, item := range after.Events {
+		if item.Kind == "runtime_retry" && strings.Contains(item.Message, "只有用户可暂停") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("unfinished run was not queued for automatic retry", after.Events)
 	}
 }

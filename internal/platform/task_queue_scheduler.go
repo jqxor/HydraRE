@@ -69,6 +69,9 @@ func (s *Store) dispatchPlannedQueue(tx *sql.Tx) error {
 	if cohort == "" && active.TaskID != "" {
 		key := queueCohort(byID[active.TaskID])
 		for _, row := range rows {
+			if row.Status == "queued" && queueRetryPending(row) {
+				continue
+			}
 			task := byID[row.TaskID]
 			if queueCohort(task) == key && (row.Status == "queued" || task.Scheduling != nil && queuePending(row.Status)) {
 				cohort = key
@@ -78,7 +81,7 @@ func (s *Store) dispatchPlannedQueue(tx *sql.Tx) error {
 	}
 	if cohort == "" {
 		for _, row := range rows {
-			if row.Status == "queued" {
+			if row.Status == "queued" && !queueRetryPending(row) {
 				cohort = queueCohort(byID[row.TaskID])
 				active.TaskID = row.TaskID
 				break
@@ -107,6 +110,9 @@ func (s *Store) dispatchPlannedQueue(tx *sql.Tx) error {
 				busyDevices[task.DeviceSerial] = true
 			}
 		}
+		if row.Status == "queued" && queueRetryPending(row) {
+			continue
+		}
 		if queueCohort(task) == cohort && queuePending(row.Status) {
 			stage = min(stage, taskQueueStage(task))
 		}
@@ -114,6 +120,11 @@ func (s *Store) dispatchPlannedQueue(tx *sql.Tx) error {
 	for _, entry := range rows {
 		task := byID[entry.TaskID]
 		if entry.Status != "queued" || queueCohort(task) != cohort || taskQueueStage(task) != stage || busyTasks[task.ID] || task.DeviceSerial != "" && busyDevices[task.DeviceSerial] {
+			continue
+		}
+		if queueRetryPending(entry) {
+			// Waiting for the backoff window of an automatic retry. Keep the
+			// task queued so a user pause/cancel remains available.
 			continue
 		}
 		if task.Status == "cancelled" || task.Status == "failed" || task.Status == "completed" {
@@ -154,6 +165,7 @@ func (s *Store) dispatchPlannedQueue(tx *sql.Tx) error {
 			continue
 		}
 		entry.Status, entry.UpdatedAt = "running", now()
+		entry.RetryAt = ""
 		setTaskStatus(&task, "running")
 		task.QueuePosition, task.executionModule = 0, entry.Module
 		if entry.Module == validationModule && task.Validation != nil {

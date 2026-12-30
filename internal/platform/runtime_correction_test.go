@@ -149,10 +149,21 @@ func TestModelResponseExhaustionAndAuthenticationAreVisibleWaits(t *testing.T) {
 			current, _ := s.Task(task.ID)
 			want := "needs_evidence"
 			if auth {
-				want = "blocked"
+				want = "queued"
 			}
 			if current.Status != want || calls != 1 {
 				t.Fatal("unexpected replay or failure", current.Status, calls)
+			}
+			if auth {
+				found := false
+				for _, item := range current.Events {
+					if item.Kind == "model_retry" && strings.Contains(item.Message, "只有用户可暂停") {
+						found = true
+					}
+				}
+				if !found {
+					t.Fatal("authentication failure was not queued for automatic retry", current.Events)
+				}
 			}
 		})
 	}
@@ -235,8 +246,17 @@ func TestCandidateErrorIsCorrectedWithLiveToolsInSameRun(t *testing.T) {
 		}
 	}
 	current, _ := s.Task(task.ID)
-	if calls != 3 || current.Status != "blocked" || current.Validation.Candidates[0].Status != "blocked" || len(current.ValidationAttempts) != 1 {
-		t.Fatal("candidate correction did not retain same attempt", calls, current.Status, current.Validation)
+	if calls != 3 || current.Status != "queued" || current.Validation.Candidates[0].Status != "blocked" || len(current.ValidationAttempts) != 1 {
+		t.Fatal("candidate correction did not retain same attempt and queue retry", calls, current.Status, current.Validation)
+	}
+	foundRetry := false
+	for _, item := range current.Events {
+		if item.Kind == "goal_retry" && strings.Contains(item.Message, "只有用户可暂停") {
+			foundRetry = true
+		}
+	}
+	if !foundRetry {
+		t.Fatal("blocked goal review did not queue an automatic retry", current.Events)
 	}
 }
 

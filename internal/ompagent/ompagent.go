@@ -174,10 +174,10 @@ func Run(ctx context.Context, spec agent.Spec, cb agent.Callbacks) (string, erro
 	if exeErr != nil {
 		exe = ""
 	}
-	if err = writeMCPConfig(workspace, spec.Servers, exe); err != nil {
+	if err = writeMCPConfig(workspace, spec.Servers, exe, spec.LazyMCP); err != nil {
 		return "", err
 	}
-	appendPath, err := writeSystemAppend(agentDir, workspace, spec.System, spec.Roles)
+	appendPath, err := writeSystemAppend(agentDir, workspace, spec.System, spec.Roles, spec.NoTools)
 	if err != nil {
 		return "", err
 	}
@@ -228,6 +228,10 @@ func Run(ctx context.Context, spec agent.Spec, cb agent.Callbacks) (string, erro
 		args = append(args, "--no-tools", "--no-context-files", "--no-skills", "--no-rules")
 	} else {
 		args = append(args, "--no-extensions")
+		// HydraRe skills are plain files and are loaded explicitly through
+		// hydrare_intel skill_load or read. Do not make OMP scan and list every
+		// skill into the system prompt on each session start.
+		args = append(args, "--no-skills")
 		if extensionPath != "" {
 			args = append(args, "--extension", extensionPath)
 		}

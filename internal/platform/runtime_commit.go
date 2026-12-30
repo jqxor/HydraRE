@@ -97,35 +97,39 @@ func (rt *RuntimeIntegration) persistRuntimeOutcome(taskID string, q QueueEntry,
 				event(&current, "replan", fmt.Sprintf("最终结果格式不符合契约，原始输出已保留；宿主自动续跑并把错误交回模型自校正（%d/%d）。", entry.ContractResumeCount, maxContractAutoResume))
 				autoResumed = true
 			} else if reason := agent.TaskPauseReason(err); reason != "" {
+				delay := queueRetry(&entry, "运行时错误，自动重试（不暂停任务）")
 				run.Status, run.Error = "interrupted", err.Error()
-				entry.Status, entry.UpdatedAt = "paused", run.UpdatedAt
-				if e = parkTaskQueueTx(tx, &current, "pause"); e != nil {
-					return e
+				setTaskStatus(&current, "queued")
+				if q.Module == validationModule && current.Validation != nil {
+					current.Validation.Status, current.Validation.Summary = "queued", err.Error()
 				}
-				event(&current, "paused", fmt.Sprintf("%s，任务已暂停。%s。运行记录 %s，已登记 %d 条命令、%d 条证据。", reason, run.Error, run.ID, len(current.Commands), len(current.Evidence)))
+				event(&current, "runtime_retry", fmt.Sprintf("%s：%s。任务保持队列，约 %.0f 秒后自动重试（第 %d 次）；只有用户可暂停或取消。", reason, stopReason(err), delay.Seconds(), entry.RetryCount))
+				autoResumed = true
 			} else if modelServiceBlocked(err) {
-				run.Status, run.Error = "blocked", err.Error()
-				entry.Status = "blocked"
-				setTaskStatus(&current, "blocked")
+				delay := queueRetry(&entry, "模型服务暂不可用，自动重试（不暂停任务）")
+				run.Status, run.Error = "interrupted", err.Error()
+				setTaskStatus(&current, "queued")
 				if q.Module == validationModule && current.Validation != nil {
-					current.Validation.Status = "blocked"
+					current.Validation.Status = "queued"
 					current.Validation.Summary = err.Error()
 				}
-				event(&current, "model_blocked", "任务自动停止："+stopReason(err))
+				event(&current, "model_retry", fmt.Sprintf("模型服务暂不可用（%s）。任务不暂停、不阻塞，约 %.0f 秒后自动重试（第 %d 次）；只有用户可暂停或取消。", stopReason(err), delay.Seconds(), entry.RetryCount))
+				autoResumed = true
 			} else {
-				if q.Module == validationModule && current.Validation != nil {
-					current.Validation.Status = "failed"
-					current.Validation.Summary = err.Error()
-				}
-				run.Status = "failed"
+				delay := queueRetry(&entry, "运行异常，自动重试（不暂停任务）")
+				run.Status = "interrupted"
 				run.Error = err.Error()
 				if len(run.ModelDiagnostics) > 0 && (strings.Contains(run.Error, "stream") || strings.Contains(run.Error, "response.failed")) {
 					last := run.ModelDiagnostics[len(run.ModelDiagnostics)-1]
 					run.Error += "；兼容层最近错误（含子线程）：" + last.Message
 				}
-				entry.Status = "failed"
-				setTaskStatus(&current, "failed")
-				event(&current, "error", "任务自动停止："+stopReason(err))
+				setTaskStatus(&current, "queued")
+				if q.Module == validationModule && current.Validation != nil {
+					current.Validation.Status = "queued"
+					current.Validation.Summary = err.Error()
+				}
+				event(&current, "runtime_retry", fmt.Sprintf("运行异常：%s。任务保持队列，约 %.0f 秒后自动重试（第 %d 次）；只有用户可暂停或取消。", stopReason(err), delay.Seconds(), entry.RetryCount))
+				autoResumed = true
 			}
 		} else if resumeBlocked && entry.AutoResumeCount == 0 {
 			// 断点续跑保护：中断运行遗留的子 Agent 未被重派，自动续跑一次。
@@ -317,6 +321,16 @@ func (rt *RuntimeIntegration) persistRuntimeOutcome(taskID string, q QueueEntry,
 				event(&current, "module_completed", message)
 			} else {
 				event(&current, "module_completed", moduleName(q.Module)+" HydraReAgent 模块完成，动态验证状态："+result.Dynamic.Status)
+			}
+		}
+		if entry.Status == "completed" {
+			clearQueueRetry(&entry)
+		}
+		if entry.Status == "queued" {
+			for index, node := range current.Nodes {
+				if node.Status == "running" && nodeModule(current, node) == q.Module {
+					current.Nodes[index].Status = "pending"
+				}
 			}
 		}
 		if entry.Status == "paused" || entry.Status == "failed" || entry.Status == "blocked" {

@@ -13,9 +13,9 @@ import (
 type TokenUsage = contract.Usage
 type Provider = contract.Provider
 type MCPServer struct {
-	ID, Transport, Command, URL, Token string
-	Args, Env                          []string
-	Optional                           bool
+	ID, Name, Transport, Command, URL, Token string
+	Args, Env                                []string
+	Optional                                 bool
 }
 type Role struct {
 	ID, Name, Instructions string
@@ -45,6 +45,10 @@ type Spec struct {
 	Env                                                    []string
 	Network, GuardDisabled                                 bool
 	RequireToolGuard                                       bool
+	// LazyMCP keeps external MCP servers cold and routes them through the
+	// hydrare_intel gateway (mcp_list/mcp_tools/mcp_call) instead of spawning
+	// every server when the session starts.
+	LazyMCP                                                bool
 	System, Database, TaskID, TraceID                      string
 	Provider                                               Provider
 	ProviderFor                                            func(model string) Provider

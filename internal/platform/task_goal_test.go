@@ -46,9 +46,12 @@ func TestGoalGateRequiresEvidenceAndPersistsNextRound(t *testing.T) {
 			if err := h.rt.store.transaction(func(tx *sql.Tx) error { return applyGoalReviewTx(tx, &task, &q, h.run, &review, "performed") }); err != nil {
 				t.Fatal(err)
 			}
-			want := map[string]string{"achieved": "completed", "continue": "queued", "waiting_user": "queued", "blocked": "blocked"}[status]
+			want := map[string]string{"achieved": "completed", "continue": "queued", "waiting_user": "queued", "blocked": "queued"}[status]
 			if task.Status != want || task.GoalReview.Round != 1 || (status != "achieved" && moduleDone(task, validationModule)) {
 				t.Fatal(task.Status, q, task.GoalReview)
+			}
+			if status == "blocked" && (q.RetryCount != 1 || q.RetryAt == "" || !strings.Contains(q.DispatchReason, "自动重试")) {
+				t.Fatalf("blocked goal review should auto-retry without pausing: %+v", q)
 			}
 			if status == "continue" {
 				if err := h.rt.store.transaction(func(tx *sql.Tx) error { return applyGoalReviewTx(tx, &task, &q, h.run, &review, "performed") }); err != nil {

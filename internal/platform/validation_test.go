@@ -133,8 +133,8 @@ func TestResearchLeadReachesValidationWithNoBusinessFindings(t *testing.T) {
 	}
 	final, _ := s.Task(task.ID)
 	items, err := s.TaskIntelligence(task.ProjectID, task.ID)
-	if err != nil || runs != 2 || final.Validation.Status != "blocked" || len(final.Findings) != 0 || len(items) != 1 || items[0].Research.Truth != "unknown" {
-		t.Fatal("lost truth boundary or skipped verification", runs, final.Validation, items, err)
+	if err != nil || runs != 2 || final.Status != "queued" || final.Validation == nil || final.Validation.Status != "queued" || len(final.Validation.Candidates) != 1 || final.Validation.Candidates[0].Status != "blocked" || len(final.Findings) != 0 || len(items) != 1 || items[0].Research.Truth != "unknown" {
+		t.Fatal("lost truth boundary or skipped verification", runs, final.Status, final.Validation, items, err)
 	}
 }
 func TestValidationWaitsForBothDirectionsAndAppendsOnce(t *testing.T) {

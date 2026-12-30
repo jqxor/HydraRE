@@ -130,7 +130,7 @@ func (rt *RuntimeIntegration) prepareWithTraffic(t Task, module, intelToken stri
 				}
 			}
 			credentials.MCP = append(credentials.MCP, map[string]any{"id": m.ID, "transport": m.Transport, "url": m.URL, "command": m.Command, "args": m.Args, "token": value, "environment": originalEnvironment})
-			servers = append(servers, agent.MCPServer{ID: m.ID, Transport: m.Transport, Command: m.Command, Args: m.Args, URL: m.URL, Token: value, Env: menv, Optional: m.Optional || b.CapabilityMode == "auto"})
+			servers = append(servers, agent.MCPServer{ID: m.ID, Name: m.Name, Transport: m.Transport, Command: m.Command, Args: m.Args, URL: m.URL, Token: value, Env: menv, Optional: m.Optional || b.CapabilityMode == "auto"})
 		}
 		return nil
 	})
@@ -157,6 +157,13 @@ func (rt *RuntimeIntegration) prepareWithTraffic(t Task, module, intelToken stri
 		credentials.MCP = append(credentials.MCP, map[string]any{"id": reservedIntelMCPID, "transport": "inprocess", "url": rt.intelURL, "token": intelToken})
 		servers = append(servers, agent.MCPServer{ID: reservedIntelMCPID, Transport: "inprocess", URL: rt.intelURL, Token: intelToken, Env: auditEnv})
 	}
+	lazyMCP := false
+	if intel != nil && intelToken != "" && rt.intelURL != "" {
+		intel.setMCPServers(workspace, servers)
+		lazyMCP = true
+	}
+	runtimeEnvironment := rt.runtimeEnvironmentSkillMarkdown(t, module, b, tc, shellBackend, workspace, home, temporary, lazyMCP)
+	runtimeEnvironmentInjected := runtimeEnvironmentSkillInjected(runtimeEnvironment)
 	rawCredentials, _ := json.MarshalIndent(credentials, "", "  ")
 	if err := workspaceWrite(workspace, "runtime-credentials.json", rawCredentials); err != nil {
 		return agent.Spec{}, nil, err
@@ -171,6 +178,8 @@ func (rt *RuntimeIntegration) prepareWithTraffic(t Task, module, intelToken stri
 			} else {
 				roleInstructions += sharedTaskToolsPolicy() + taskPlatformPolicy(t, shellBackend) + intelPolicy() + jadxCLIPolicy(tc) + researchPolicy() + intelDetailsPolicy() + taskGuardPolicy(b, effectiveGuardPolicy(t)) + runtimeEfficiencyPolicy(true) + plannerWorkerChildPolicy() + taskAcceptancePolicy() + capabilityPolicy(b, true) + rawInformationPolicy()
 			}
+			roleInstructions += runtimeEnvironmentInjected
+			roleInstructions += resilientExecutionPolicy()
 			roles = append(roles, agent.Role{ID: sub.ID, Name: sub.Name, Instructions: roleInstructions})
 		}
 	}
@@ -256,6 +265,9 @@ func (rt *RuntimeIntegration) prepareWithTraffic(t Task, module, intelToken stri
 	} else {
 		instructions += taskAcceptancePolicy() + capabilityPolicy(b, false) + rawInformationPolicy()
 	}
+	instructions += runtimeEnvironmentInjected
+	instructions += resilientExecutionPolicy()
+	instructions += "\n工具使用：shell 执行本机命令；文件用 read/write/edit/grep/glob；Skill 按需用 hydrare_intel skill_load 或 read .agents/skills/<id>/SKILL.md；外部 MCP 经 mcp-hydrare_intel mcp_list / mcp_tools / mcp_call 按需启动；子 Agent 用 task/wait（宿主工具真实名称为 mcp__hydrare_intel_<tool> 或 mcp-hydrare_intel <tool> 命令，以工具目录为准）。Shell 没有 OS 沙箱，严格遵守任务范围。\n"
 	if e = workspaceWrite(workspace, "AGENTS.md", []byte(instructions)); e != nil {
 		return agent.Spec{}, nil, e
 	}
@@ -288,6 +300,9 @@ func (rt *RuntimeIntegration) prepareWithTraffic(t Task, module, intelToken stri
 				return agent.Spec{}, nil, e
 			}
 		}
+	}
+	if e = workspaceWrite(workspace, filepath.Join(".agents", "skills", runtimeEnvironmentSkillID, "SKILL.md"), runtimeEnvironmentSkillFile(runtimeEnvironment)); e != nil {
+		return agent.Spec{}, nil, e
 	}
 
 	state, e := rt.store.StateFor(t.ProjectID, t.ID)
@@ -389,14 +404,13 @@ func (rt *RuntimeIntegration) prepareWithTraffic(t Task, module, intelToken stri
 	agentConcurrency := max(limits.AgentConcurrency, limits.SubagentConcurrency)
 	maxChildren := max(8, limits.SubagentConcurrency*4)
 
-	instructions += "\n工具使用：shell执行本机命令；workspace_read/workspace_write读写工作区；skill_read按需读取技能；agent_spawn/agent_spawn_batch/agent_wait/agent_answer/agent_send/agent_stop调度子Agent。宿主工具名称带hydrare_intel__前缀。Shell没有OS沙箱，严格遵守任务范围。\n"
 	return agent.Spec{RoleID: b.Agent.ID, Relations: rt.taskRelations(t.ID), StatusOnCancel: func() string {
 		current, err := rt.store.Task(t.ID)
 		if err != nil {
 			return "interrupted"
 		}
 		return current.Status
-	}, MaxDepth: limits.DelegationDepth, Workspace: workspace, Home: home, Model: b.Provider.Model, ProviderID: b.Provider.ID, ProviderName: b.Provider.Name, ProviderBaseURL: config.BaseURL, ProviderAPIFormat: config.Format, ProviderAuthMode: config.AuthMode, ProviderToken: config.Token, Env: env, Network: b.Selection.Network, RequireToolGuard: b.Selection.guardEnabled(), GuardDisabled: !b.Selection.guardEnabled(), System: instructions, Database: filepath.Join(rt.store.Root, "agent.sqlite"), TaskID: t.ID, Provider: provider.New(config), ProviderFor: modelProvider, Servers: servers, Roles: roles, ContextWindow: b.Provider.ContextWindow, MaxOutput: b.Provider.MaxOutputTokens, Concurrency: agentConcurrency, ToolConcurrency: limits.LightToolConcurrency, ShellConcurrency: limits.ShellConcurrency, DelegationGrace: time.Duration(limits.DelegationGraceSeconds) * time.Second, MaxChildren: maxChildren, DelegationTokens: limits.TaskTokenBudget}, secrets, nil
+	}, MaxDepth: limits.DelegationDepth, Workspace: workspace, Home: home, Model: b.Provider.Model, ProviderID: b.Provider.ID, ProviderName: b.Provider.Name, ProviderBaseURL: config.BaseURL, ProviderAPIFormat: config.Format, ProviderAuthMode: config.AuthMode, ProviderToken: config.Token, Env: env, Network: b.Selection.Network, RequireToolGuard: b.Selection.guardEnabled(), GuardDisabled: !b.Selection.guardEnabled(), LazyMCP: lazyMCP, System: instructions, Database: filepath.Join(rt.store.Root, "agent.sqlite"), TaskID: t.ID, Provider: provider.New(config), ProviderFor: modelProvider, Servers: servers, Roles: roles, ContextWindow: b.Provider.ContextWindow, MaxOutput: b.Provider.MaxOutputTokens, Concurrency: agentConcurrency, ToolConcurrency: limits.LightToolConcurrency, ShellConcurrency: limits.ShellConcurrency, DelegationGrace: time.Duration(limits.DelegationGraceSeconds) * time.Second, MaxChildren: maxChildren, DelegationTokens: limits.TaskTokenBudget}, secrets, nil
 }
 
 var _ = context.Background

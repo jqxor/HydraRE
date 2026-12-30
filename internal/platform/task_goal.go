@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -441,31 +442,42 @@ func applyGoalReviewTx(tx *sql.Tx, t *Task, q *QueueEntry, run RuntimeRun, propo
 	}
 	switch review.Status {
 	case "achieved":
+		clearQueueRetry(q)
 		setTaskStatus(t, "completed")
 	default:
-		if review.Status != "blocked" {
-			for i := range t.Nodes {
-				if nodeModule(*t, t.Nodes[i]) == validationModule || t.Nodes[i].Kind == "report" {
-					t.Nodes[i].Status = "pending"
-				}
+		for i := range t.Nodes {
+			if nodeModule(*t, t.Nodes[i]) == validationModule || t.Nodes[i].Kind == "report" {
+				t.Nodes[i].Status = "pending"
 			}
-			t.Validation.CompletedAt = ""
 		}
+		t.Validation.CompletedAt = ""
 		switch review.Status {
 		case "waiting_user":
+			clearQueueRetry(q)
 			q.Status = "waiting_user"
 			t.Validation.Status = "waiting_user"
 			setTaskStatus(t, "waiting_user")
 			t.Validation.LoginGate = &ValidationLoginGate{State: "waiting_user", Reason: review.Summary}
 		case "blocked":
-			q.Status = "blocked"
-			t.Validation.Status = "blocked"
-			setTaskStatus(t, "blocked")
 			if review.ClosedNoWork {
+				q.Status = "blocked"
+				t.Validation.Status = "blocked"
+				setTaskStatus(t, "blocked")
 				q.Status = "completed"
 				setTaskStatus(t, "completed")
+				clearQueueRetry(q)
+			} else {
+				// Automatic pauses are forbidden: upstream/remote blockers keep
+				// the task queued and retried. The next round is told to finish
+				// offline reverse/static work first and only ask the user after
+				// local work is complete.
+				delay := queueRetry(q, "验收受阻，自动重试并优先离线推进")
+				t.Validation.Status = "queued"
+				setTaskStatus(t, "queued")
+				event(t, "goal_retry", fmt.Sprintf("验收受阻，任务不暂停、不阻塞；约 %.0f 秒后自动重试（第 %d 次）。先完成可离线推进的逆向/静态分析；本地做完仍缺靶机或账号登录时再向用户申请；只有用户可暂停或取消。", delay.Seconds(), q.RetryCount))
 			}
 		default:
+			clearQueueRetry(q)
 			q.Status = "queued"
 			q.DispatchReason = "宿主验收后重新入队"
 			if review.StalledRounds >= 1 || fabricationRepeat {
@@ -951,6 +963,6 @@ func goalReviewPolicy() string {
 ` + goalCriterionContractPolicy() + `
 goal_hash 使用交接文件指纹；criteria.status 为 met（满足）/gap（缺口）/blocked（阻塞）/not_applicable（不适用）；met 必须引用任务真实观察，not_applicable 写理由。evidence_ids只填宿主ID，不填文件路径；文件路径放detail。可引用本任务历史真实观察ID，不能用原始模型输出或格式修复记录代替验证证据。status 为 achieved（已达成）/continue（继续）/waiting_user（等待用户）/blocked（阻塞）。没有漏洞也可完成覆盖验收，但空候选和无Sink回调不证明目标达成。
 经证据确认被排除、且任务范围内已无可执行补测的类别用 not_applicable（不适用，detail 写排除依据与升格条件）；blocked（阻塞）只用于仍存在可执行补测、但当前环境或前提不可用的验收条目，并在 next_actions 写明补测方式。已有尝试与证据的 blocked 动态候选属于已登记的断点清单，如实写明即作为交付的剩余风险，不阻止收尾；未提交终态或未验证（unverified）的候选仍必须先处理。
-目标有可执行证据缺口就选继续（continue），并给出具体 next_actions；只对确需补测的阻塞（blocked）/未验证（unverified）候选填 retry_candidate_ids，已验证/排除项不重复。宿主复用线程与材料排下一轮，不重做全量反编译。补充功能覆盖可用 feature_record，双方向指定feature.module，服务端tested仍需真实明文证据。仅当登录门禁未决（未登录且未确认）才可填等待用户（waiting_user）及解除条件；登录已确认后宿主自动把 waiting_user 转为下一轮调度，登录以外的人工条件直接写进 next_actions 与解除条件即可。工具/环境不可恢复填阻塞（blocked）及恢复步骤。仅桥枚举、短等待或ADB启动不能替代实际只读调用、完整回调和业务UI/流量对照。
+目标有可执行证据缺口就选继续（continue），并给出具体 next_actions；只对确需补测的阻塞（blocked）/未验证（unverified）候选填 retry_candidate_ids，已验证/排除项不重复。宿主复用线程与材料排下一轮，不重做全量反编译。补充功能覆盖可用 feature_record，双方向指定feature.module，服务端tested仍需真实明文证据。远程靶机、接口、上游服务或登录态暂时不可用时，不要自行判 blocked 或暂停任务：先完成所有可离线推进的逆向/静态分析、本地复现与脚本准备，并按退避复测远程；本地工作都完成后仍缺用户提供的靶机地址、账号或登录态时，填 waiting_user 并在 next_actions 写清已完成的本地工作、具体请求与解除条件。非用户可提供且确实不可恢复的环境缺口才填 blocked（宿主会保持队列自动重试，只有用户可暂停）。登录已确认后宿主自动把 waiting_user 转为下一轮调度。仅桥枚举、短等待或ADB启动不能替代实际只读调用、完整回调和业务UI/流量对照。
 `
 }

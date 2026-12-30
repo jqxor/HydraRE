@@ -109,15 +109,15 @@ func TestRuntimeOutcomeDoesNotOverwriteNewerTaskState(t *testing.T) {
 	}
 }
 
-func TestMalformedToolBatchParksTaskAndKeepsMaterials(t *testing.T) {
-	assertInputErrorParksTask(t, modelapi.ToolCallError("invalid_tool_arguments", 1, 0, 9))
+func TestMalformedToolBatchAutoRetriesTaskAndKeepsMaterials(t *testing.T) {
+	assertInputErrorAutoRetries(t, modelapi.ToolCallError("invalid_tool_arguments", 1, 0, 9), "invalid_tool_arguments")
 }
 
-func TestRecentContextBudgetParksTaskAndKeepsMaterials(t *testing.T) {
-	assertInputErrorParksTask(t, fmt.Errorf("prepare model input: %w", &agentcontext.RecentContextBudgetError{}))
+func TestRecentContextBudgetAutoRetriesTaskAndKeepsMaterials(t *testing.T) {
+	assertInputErrorAutoRetries(t, fmt.Errorf("prepare model input: %w", &agentcontext.RecentContextBudgetError{}), "自动重试")
 }
 
-func assertInputErrorParksTask(t *testing.T, cause error) {
+func assertInputErrorAutoRetries(t *testing.T, cause error, messageContains string) {
 	t.Helper()
 	store := testStore(t)
 	task := runtimeTask(t, store, testProject(t, store))
@@ -143,22 +143,31 @@ func assertInputErrorParksTask(t *testing.T, cause error) {
 	rt := NewRuntimeIntegration(store)
 	defer rt.Close()
 	resumed, err := rt.persistRuntimeOutcome(task.ID, entry, run, agentResult{}, cause, false, nil)
-	if resumed || err != nil {
+	if !resumed || err != nil {
 		t.Fatal(resumed, err)
 	}
 	if err := store.Advance(); err != nil {
 		t.Fatal(err)
 	}
 	after, err := store.Task(task.ID)
-	if err != nil || after.Status != "paused" || after.Nodes[0].Status != "paused" || len(after.Evidence) != 1 || after.Evidence[0].ID != "prior" {
+	if err != nil || after.Status == "paused" || after.Status == "blocked" || after.Nodes[0].Status != "pending" || len(after.Evidence) != 1 || after.Evidence[0].ID != "prior" {
 		t.Fatal(after, err)
 	}
 	if len(after.CapabilityUses) != 1 || after.CapabilityUses[0].Status != "interrupted" {
 		t.Fatal("unexpected root role status", after.CapabilityUses)
 	}
-	last := after.Events[len(after.Events)-1]
-	if last.Kind != "paused" || !strings.Contains(last.Message, cause.Error()) {
-		t.Fatal("missing pause reason", last)
+	last := Event{}
+	foundRetry := false
+	for _, item := range after.Events {
+		if item.Kind == "runtime_retry" && strings.Contains(item.Message, messageContains) && strings.Contains(item.Message, "自动重试") {
+			last, foundRetry = item, true
+		}
+	}
+	if !foundRetry {
+		t.Fatal("missing auto retry reason", after.Events)
+	}
+	if !strings.Contains(last.Message, "只有用户可暂停") {
+		t.Fatalf("retry event must preserve user-only pause semantics: %+v", last)
 	}
 	if err := store.transaction(func(tx *sql.Tx) error {
 		stored, err := get[RuntimeRun](tx, "runtime_run", run.ID)
@@ -173,7 +182,11 @@ func assertInputErrorParksTask(t *testing.T, cause error) {
 			if err != nil {
 				return err
 			}
-			if row.Status != "paused" {
+			if key == entry.ID {
+				if row.Status != "queued" || row.RetryCount != 1 || row.RetryAt == "" {
+					return fmt.Errorf("retry schedule missing: %+v", row)
+				}
+			} else if row.Status != "queued" && row.Status != "running" {
 				return fmt.Errorf("%s: %s", key, row.Status)
 			}
 		}
@@ -228,18 +241,18 @@ func TestRuntimeOutcomeExposesChineseStopReasonAndReleasesQueue(t *testing.T) {
 			}
 			found := false
 			for _, item := range loaded.Events {
-				if strings.Contains(item.Message, "任务自动停止：") && strings.Contains(item.Message, scenario.want) {
+				if (item.Kind == "runtime_retry" || item.Kind == "model_retry") && strings.Contains(item.Message, scenario.want) && strings.Contains(item.Message, "自动重试") {
 					found = true
 					break
 				}
 			}
 			if !found {
-				t.Fatalf("missing Chinese stop reason: %s; events: %+v", scenario.want, loaded.Events)
+				t.Fatalf("missing Chinese retry reason: %s; events: %+v", scenario.want, loaded.Events)
 			}
 			if err := store.Advance(); err != nil {
 				t.Fatal(err)
 			}
-			assertQueue(t, store, next.ID+"_backend")
+			assertQueue(t, store, next.ID+"_backend", task.ID+"_backend")
 		})
 	}
 }
@@ -267,8 +280,20 @@ func TestDispatchedWorkerMissingConfigStopsOnce(t *testing.T) {
 			t.Fatal(item)
 		}
 	}
-	if got.Status != "failed" || counts["worker_started"] != 0 || counts["worker_start_failed"] != 1 || counts["note"] != 1 {
+	if got.Status != "queued" || counts["worker_started"] != 0 || counts["worker_start_failed"] != 1 || counts["note"] != 1 {
 		t.Fatal(got.Status, counts)
+	}
+	if err := store.transaction(func(tx *sql.Tx) error {
+		entry, err := get[QueueEntry](tx, moduleQueueKind, task.ID+"_backend")
+		if err != nil {
+			return err
+		}
+		if entry.Status != "queued" || entry.RetryCount != 1 || entry.RetryAt == "" {
+			t.Fatalf("worker start failure should auto retry without pausing: %+v", entry)
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
 	}
 	if err := store.transaction(func(tx *sql.Tx) error {
 		var count int

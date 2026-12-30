@@ -62,6 +62,61 @@ func (o *probeOutput) Write(p []byte) (int, error) {
 	return n, nil
 }
 
+func toolchainVersionKey(tc Toolchain) string {
+	var b strings.Builder
+	b.WriteString(tc.JavaHome)
+	b.WriteByte('\x00')
+	b.WriteString(tc.UV)
+	for _, tool := range tc.Tools {
+		b.WriteByte('\x00')
+		b.WriteString(tool.ID)
+		b.WriteByte('=')
+		b.WriteString(tool.Path)
+		if tool.Available {
+			b.WriteString(":1")
+		} else {
+			b.WriteString(":0")
+		}
+	}
+	return b.String()
+}
+
+func (rt *RuntimeIntegration) cachedEnvironmentVersions(tc Toolchain) []versionCheck {
+	if rt == nil {
+		return nil
+	}
+	key := toolchainVersionKey(tc)
+	rt.versionsMu.Lock()
+	defer rt.versionsMu.Unlock()
+	if len(rt.versions) == 0 || rt.versionsKey != key || time.Since(rt.versionsAt) > 10*time.Minute {
+		return nil
+	}
+	return append([]versionCheck(nil), rt.versions...)
+}
+
+// environmentVersions caches version probes for a toolchain snapshot so task
+// startup, module handoff, and the auto-loaded 运行环境 skill reuse one probe
+// instead of spawning --version commands on every module.
+func (rt *RuntimeIntegration) environmentVersions(ctx context.Context, tc Toolchain) []versionCheck {
+	key := toolchainVersionKey(tc)
+	if rt != nil {
+		rt.versionsMu.Lock()
+		if len(rt.versions) > 0 && rt.versionsKey == key && time.Since(rt.versionsAt) <= 10*time.Minute {
+			rows := append([]versionCheck(nil), rt.versions...)
+			rt.versionsMu.Unlock()
+			return rows
+		}
+		rt.versionsMu.Unlock()
+	}
+	rows := checkVersions(ctx, tc)
+	if rt != nil {
+		rt.versionsMu.Lock()
+		rt.versions, rt.versionsKey, rt.versionsAt = append([]versionCheck(nil), rows...), key, time.Now()
+		rt.versionsMu.Unlock()
+	}
+	return rows
+}
+
 func checkVersions(ctx context.Context, tc Toolchain) []versionCheck {
 	rows := make([]versionCheck, len(tc.Tools))
 	var workers sync.WaitGroup

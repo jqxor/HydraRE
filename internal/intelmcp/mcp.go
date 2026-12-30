@@ -52,7 +52,7 @@ func ServeConfigured(ctx context.Context, in io.Reader, out io.Writer, base, tok
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+token)
 		requestClient := client
-		if path == "/api/internal/intel/submit" {
+		if path == "/api/internal/intel/submit" || strings.HasPrefix(path, "/api/internal/mcp/") {
 			copy := *client
 			copy.Timeout = 10 * time.Minute
 			requestClient = &copy
@@ -260,6 +260,30 @@ func ServeConfigured(ctx context.Context, in io.Reader, out io.Writer, base, tok
 				if e = json.Unmarshal(p.Arguments, &args); e == nil {
 					text, e = post("/api/internal/intel/evaluate", map[string]any{"conversion_ids": args.ConversionIDs})
 				}
+			case "mcp_list":
+				text, e = post("/api/internal/mcp/list", map[string]any{})
+			case "mcp_tools":
+				var args map[string]json.RawMessage
+				if e = json.Unmarshal(p.Arguments, &args); e == nil {
+					payload := map[string]any{}
+					for _, key := range []string{"server", "query", "tool", "schema"} {
+						if v, ok := args[key]; ok {
+							payload[key] = v
+						}
+					}
+					text, e = post("/api/internal/mcp/tools", payload)
+				}
+			case "mcp_call":
+				var args map[string]json.RawMessage
+				if e = json.Unmarshal(p.Arguments, &args); e == nil {
+					payload := map[string]any{}
+					for _, key := range []string{"server", "tool", "arguments"} {
+						if v, ok := args[key]; ok {
+							payload[key] = v
+						}
+					}
+					text, e = post("/api/internal/mcp/call", payload)
+				}
 			default:
 				if e = fail(req.ID, -32602, "未知工具"); e != nil {
 					return e
@@ -384,6 +408,11 @@ func toolsWithAudit(audit bool) []map[string]any {
 	result = append(result, flowTools()...)
 	result = append(result, workTools()...)
 	result = append(result, workflowTools()...)
+	result = append(result,
+		map[string]any{"name": "mcp_list", "description": "列出当前任务配置但默认未启动的外部 MCP 服务（懒加载；启动会话时不会启动它们）。需要某服务工具时继续调用 mcp_tools 或 mcp_call。", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{}, "additionalProperties": false}, "annotations": map[string]any{"readOnlyHint": true, "destructiveHint": false}},
+		map[string]any{"name": "mcp_tools", "description": "按需启动并列出指定外部 MCP 服务的工具（首次会启动服务/容器，之后复用连接）。默认只返回工具名和摘要；传 query 搜索工具，传 tool 或 schema:true 返回参数 schema。", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{"server": map[string]any{"type": "string", "description": "mcp_list 返回的服务 ID"}, "query": map[string]any{"type": "string", "description": "按工具名/描述关键词过滤（可选）"}, "tool": map[string]any{"type": "string", "description": "精确工具名，返回其完整 inputSchema（可选）"}, "schema": map[string]any{"type": "boolean", "description": "是否返回全部工具的 inputSchema，默认 false"}}, "required": []string{"server"}, "additionalProperties": false}, "annotations": map[string]any{"readOnlyHint": true, "destructiveHint": false}},
+		map[string]any{"name": "mcp_call", "description": "调用外部 MCP 服务的一个工具；首次调用会自动启动对应服务，后续复用连接。只调用当前任务实际需要的工具，不要批量启动全部外部服务。", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{"server": map[string]any{"type": "string"}, "tool": map[string]any{"type": "string"}, "arguments": map[string]any{"type": "object", "description": "传给该 MCP 工具的参数对象（默认 {}）"}}, "required": []string{"server", "tool"}, "additionalProperties": false}, "annotations": map[string]any{"readOnlyHint": false, "destructiveHint": true}},
+	)
 	for _, entry := range result {
 		if entry["name"] == "intel_add" {
 			original := entry["inputSchema"].(map[string]any)

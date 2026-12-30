@@ -1,11 +1,11 @@
 package platform
 
 import (
-	"hydrare/internal/agent"
-	"hydrare/internal/modelapi"
 	"context"
 	"errors"
 	"fmt"
+	"hydrare/internal/agent"
+	"hydrare/internal/modelapi"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -37,11 +37,11 @@ func TestModelTimeoutAppearsInTaskTimeline(t *testing.T) {
 		if item.Kind == "environment_check" && strings.Contains(item.Message, "adb：未找到") {
 			checked = true
 		}
-		if item.Kind == "model_blocked" && strings.Contains(item.Message, "模型未在时限内响应") {
+		if item.Kind == "model_retry" && strings.Contains(item.Message, "模型未在时限内响应") {
 			explained = true
 		}
 	}
-	if !checked || !explained || after.Status != "blocked" {
+	if !checked || !explained || after.Status != "queued" {
 		t.Fatalf("status=%s checked=%v explained=%v events=%v", after.Status, checked, explained, after.Events)
 	}
 }

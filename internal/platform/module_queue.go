@@ -22,6 +22,8 @@ type QueueEntry struct {
 	TaskName            string            `json:"task_name"`
 	AutoResumeCount     int               `json:"auto_resume_count,omitempty"`
 	ContractResumeCount int               `json:"contract_resume_count,omitempty"`
+	RetryCount          int               `json:"retry_count,omitempty"`
+	RetryAt             string            `json:"retry_at,omitempty"`
 	ResearchFollowups   int               `json:"research_followups,omitempty"`
 	Platform            string            `json:"platform,omitempty"`
 	DeviceSerial        string            `json:"device_serial,omitempty"`

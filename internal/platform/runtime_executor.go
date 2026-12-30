@@ -76,6 +76,10 @@ type RuntimeIntegration struct {
 	detectToolchain  func() Toolchain
 	toolchainMu      sync.RWMutex
 	toolchain        Toolchain
+	versionsMu       sync.Mutex
+	versions         []versionCheck
+	versionsKey      string
+	versionsAt       time.Time
 	defaultsMu       sync.Mutex
 	hostTools        bool
 	hostInstallRun   func(context.Context, string, []string, []string, string, func(string, int64, int64)) ([]byte, error)
@@ -417,7 +421,7 @@ func (rt *RuntimeIntegration) execute(ctx context.Context, t Task, q QueueEntry,
 	var capture *taskTraffic
 	var captureErr error
 	if credentialErr == nil && !platformValidation && !reviewOnly {
-		checks := checkVersions(ctx, rt.Toolchain())
+		checks := rt.environmentVersions(ctx, rt.Toolchain())
 		var labels []string
 		for _, check := range checks {
 			labels = append(labels, check.Name+"："+check.Result)

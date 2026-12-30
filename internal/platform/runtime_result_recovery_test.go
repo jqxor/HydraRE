@@ -388,8 +388,8 @@ func TestFinalizationRecoveryPreservesTerminalCandidatesAndDoesNotStartCapture(t
 	rt.tick(context.Background())
 	waitRuntime(t, rt)
 	current, _ := s.Task(task.ID)
-	if current.Status != "blocked" || calls != 1 {
-		t.Fatal(current.Status, calls)
+	if current.Status != "queued" || calls != 1 || len(current.Validation.Candidates) != 1 || current.Validation.Candidates[0].Status != "blocked" {
+		t.Fatal(current.Status, calls, current.Validation)
 	}
 	var count int
 	if err := s.db.QueryRow("SELECT count(*) FROM records WHERE kind='traffic_capture' AND json_extract(body,'$.task_id')=?", task.ID).Scan(&count); err != nil || count != 0 {
@@ -473,7 +473,7 @@ func TestGoalContractOnlyRepairPreservesCandidatesAndSkipsCapture(t *testing.T) 
 	rt.tick(context.Background())
 	waitRuntime(t, rt)
 	current, _ := s.Task(task.ID)
-	if current.Status != "blocked" {
+	if current.Status != "queued" {
 		t.Fatal(current.Status)
 	}
 	var count int

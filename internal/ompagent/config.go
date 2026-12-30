@@ -253,7 +253,21 @@ func mcpConfig(servers []agent.MCPServer, executable string) map[string]any {
 	return out
 }
 
-func writeMCPConfig(workspace string, servers []agent.MCPServer, executable string) error {
+func writeMCPConfig(workspace string, servers []agent.MCPServer, executable string, lazy bool) error {
+	if lazy {
+		// External servers are exposed through hydrare_intel's lazy gateway.
+		// Keep only the in-process host server so OMP does not start Docker
+		// containers or load every external tool schema at session startup.
+		filtered := make([]agent.MCPServer, 0, 1)
+		for _, server := range servers {
+			if server.Transport == "inprocess" {
+				filtered = append(filtered, server)
+			}
+		}
+		if len(filtered) > 0 {
+			servers = filtered
+		}
+	}
 	dir := filepath.Join(workspace, ".omp")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
@@ -304,8 +318,11 @@ const ompKernelNote = `
   - agent_spawn / agent_spawn_batch → task（批量用 task 的 tasks 参数；按任务简报选择 agent）
   - agent_wait / agent_wait_any / agent_list / agent_answer → 直接等待 task 返回或使用 wait；不要调用不存在的 agent_* 工具
   - agent_send / agent_stop → 不再提供；不要调用旧名，按 task / wait 返回结果收敛
-  - workspace_read / workspace_write → read / write / edit（grep、glob 辅助检索）；skill_read → 用 read 读取 .agents/skills/<id>/SKILL.md，或用 skill://<id> 引用
-  - HydraRe 宿主 MCP 工具的真实名称是 mcp__hydrare_intel_<tool>，不是 hydrare_intel__<tool>；以工具目录里的实际名称为准
+  - workspace_read / workspace_write → read / write / edit（grep、glob 辅助检索）；skill_read → 按需加载技能，不要预加载全部技能
+  - HydraRe 宿主 MCP 工具的真实名称是 mcp__hydrare_intel_<tool> 或命名空间命令 mcp-hydrare_intel <tool> -j '<json>'；以工具目录里的实际名称为准
+- 运行环境 Skill「运行环境」已在启动时自动加载到 AGENTS.md；其中已给出 OS、Shell 后端、工作区、已探测工具版本与路径。除非工具实际报错，否则不要再运行 pwd/ls/which/--version 探索环境。
+- Skills 不随启动全量扫描或列出：按需用 mcp-hydrare_intel skill_load -j '{"id":"<skill-id>","reason":"..."}'（或 read .agents/skills/<id>/SKILL.md）加载当前需要的单个技能，不要一次性读取全部 Skill。
+- 外部 MCP（Docker/pentest/jadx/rea/ctf 等）默认懒加载，不随会话启动：先 mcp-hydrare_intel mcp_list，再用 mcp-hydrare_intel mcp_tools -j '{"server":"<id>","query":"<关键词>"}'（首次会启动对应服务）或直接 mcp-hydrare_intel mcp_call -j '{"server":"<id>","tool":"<tool>","arguments":{...}}'；不要一次启动或查询全部 MCP。
 - Shell 命令使用 bash；子 Agent 使用 task / wait。当前任务角色已注册为 omp 项目 Agent，在 task 中按角色 ID 选用。
 - 需要返回结果 JSON 时直接输出完整 JSON 文本；不要用 reply 或 yield 工具代替宿主回复。
 `
@@ -360,7 +377,7 @@ func writeRoleAgents(workspace string, roles []agent.Role) ([]string, error) {
 	return ids, nil
 }
 
-func writeSystemAppend(agentDir, workspace, system string, roles []agent.Role) (string, error) {
+func writeSystemAppend(agentDir, workspace, system string, roles []agent.Role, forceSystem bool) (string, error) {
 	if err := os.MkdirAll(agentDir, 0700); err != nil {
 		return "", err
 	}
@@ -372,7 +389,12 @@ func writeSystemAppend(agentDir, workspace, system string, roles []agent.Role) (
 	trimmedSystem := strings.TrimSpace(system)
 	if trimmedSystem != "" {
 		existing, _ := os.ReadFile(filepath.Join(workspace, "AGENTS.md"))
-		if strings.TrimSpace(string(existing)) != trimmedSystem {
+		existingText := strings.TrimSpace(string(existing))
+		// OMP loads AGENTS.md as a context file for normal sessions. Only
+		// append the system prompt when it is not already that context (or
+		// when context files are disabled for a no-tools auxiliary run);
+		// otherwise the entire instruction file would be sent twice every turn.
+		if forceSystem || existingText == "" || existingText != trimmedSystem && !strings.Contains(existingText, trimmedSystem) {
 			appendText = system
 		}
 	}

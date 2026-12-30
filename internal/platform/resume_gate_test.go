@@ -204,6 +204,9 @@ func TestResumeGateRetriesOnceAndPersistsFailureAcrossTaskRunAndRole(t *testing.
 	}
 	rt.tick(context.Background())
 	waitRuntime(t, rt)
+	if _, err := s.Action(task.ID, "pause"); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := s.Action(task.ID, "resume"); err != nil {
 		t.Fatal(err)
 	}

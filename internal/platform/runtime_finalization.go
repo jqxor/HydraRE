@@ -3,6 +3,7 @@ package platform
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"log"
 
 	"hydrare/internal/agent"
@@ -29,12 +30,12 @@ func (rt *RuntimeIntegration) recordWorkerStartFailure(q QueueEntry, cause error
 		if runtimeForModule(task, entry.Module) == nil {
 			reason = "缺少模块运行配置"
 		}
-		event(&task, "worker_start_failed", "已派发但执行器未启动："+reason+"。未执行本轮任务。")
-		setTaskStatus(&task, "failed")
-		entry.Status, entry.UpdatedAt = "failed", now()
+		delay := queueRetry(&entry, "执行器启动失败，自动重试（不暂停任务）")
+		setTaskStatus(&task, "queued")
 		if entry.Module == validationModule && task.Validation != nil {
-			task.Validation.Status, task.Validation.Summary = "failed", reason
+			task.Validation.Status, task.Validation.Summary = "queued", reason
 		}
+		event(&task, "worker_start_failed", fmt.Sprintf("已派发但执行器未启动：%s；任务不暂停，约 %.0f 秒后自动重试（第 %d 次），只有用户可暂停或取消。", reason, delay.Seconds(), entry.RetryCount))
 		if err = save(tx, "task", task.ID, task); err != nil {
 			return err
 		}

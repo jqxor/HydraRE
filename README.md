@@ -39,7 +39,7 @@ HydraRe 是一个完全在本机运行的安全审查工作台。它把「选材
 
 - **Electron 桌面端 + Go sidecar**：桌面端只负责窗口与本地资源加载；Go 进程负责任务、Agent、设备、流量、数据库和报告。
 - **React 工作台**：总览、任务、统一队列、样本库、流量、资产、情报、知识库、设备屏幕墙、设置和审计等页面。
-- **Agent 运行时**：任务执行内核为 Oh My Pi（`omp`）RPC；HydraRe 负责任务队列、模型 Provider 注入、护栏审批、证据、子 Agent 事件与报告。支持 Skills、MCP、上下文压缩与断点恢复。
+- **Agent 运行时**：任务执行内核为 Oh My Pi（`omp`）RPC；HydraRe 负责任务队列、模型 Provider 注入、护栏审批、证据、子 Agent 事件与报告。支持 Skills/MCP 按需懒加载、自动注入的运行环境 Skill、上下文压缩与断点恢复。
 - **Docker 工具容器**：jadx、radare2、Frida、nmap、nuclei、YARA、SQLMap、REA、局域网与 Web 工具，以及完整的 CTF 工具链。
 - **证据链与报告**：任务证据不随模型结论消失；漏洞任务输出正式报告（Markdown + Word），CTF 任务输出专业 CTF Writeup（含题目元数据、TL;DR、关键解法、利用步骤、脚本索引、Flag 与验证、证据索引）。
 
@@ -64,6 +64,7 @@ HydraRe 是一个完全在本机运行的安全审查工作台。它把「选材
 - **专属动态验证阶段**：主模块完成后自动追加验证阶段，逐项核对候选与证据。
 - **目标编辑**：在创建时可填写「目的」与「共同验收」，运行时由宿主持续核对。
 - **自动收尾**：任务完成后由报告 Agent 基于宿主事实生成报告；失败 / 阻塞 / 取消也会保留已完成结果。
+- **自动重试与离线优先**：模型服务、上游接口或远端靶机暂时不可用时，任务保持排队并按指数退避自动重试，不自动暂停或置为 `blocked`；只有用户可暂停或取消。远端不可达时先完成可离线推进的逆向、静态分析和本地复现，本地做完仍缺靶机地址或账号登录时再向用户明确申请。
 
 ---
 
@@ -85,7 +86,7 @@ CTF 是独立平台与独立模块，不混入 Android / Windows / Linux 的漏�
 - CTF 默认 Skills：基于 OpenCode CTF 技能包的 `ctf-solver`（总流程）、`ctf-web` / `ctf-reverse` / `ctf-pwn` / `ctf-misc` / `ctf-crypto`（方向技能），以及 `ctf-anti-honeypot`（反蜜罐 / 假 flag 识别）；支持 Planner / Worker 并行、`agent_spawn_batch` / `agent_wait_any` 与独立输出目录。
 - 工具箱内置 `ctf-mcp`（编解码 / 哈希 / flag 扫描 / HTTP 辅助）及 CTF 常用工具：
   `pwntools`、`pycryptodome`、`gmpy2`、`z3-solver`、`requests`、`unicorn`、`tshark`、`binwalk`、`foremost`、`steghide`、`exiftool`、`zbarimg`、`socat`、`netcat`、`radare2`、`gdb`、`qemu-user`、`sqlmap`、`nuclei`、`ffuf`、`nmap`。
-- CTF 任务以实际响应、程序输出或解密结果中的 flag 为准。任何 flag 形态候选（无论真假）一经出现，宿主立即将其记录为任务产出并保存候选证据与 `handoff/ctf/flag.json`，前端同时弹出小提示；Agent 继续分析直到验证成功或用户暂停，但不会因反复验证同一候选而阻塞收尾。
+- CTF 任务以实际响应、程序输出或解密结果中的 flag 为准。任何 flag 形态候选（无论真假）一经出现，宿主立即将其记录为任务产出并保存候选证据与 `handoff/ctf/flag.json`，前端同时弹出小提示；Agent 继续分析直到验证成功或用户暂停，但不会因反复验证同一候选而阻塞收尾。远程靶机不可达时先完成本地逆向、静态分析、payload/脚本构造与本地复现并按退避复测，本地完成后仍缺靶机或账号登录再向用户明确申请。
 - 任务完成后生成 **CTF Writeup 报告**（Markdown + Word），写入任务的 `result/` 目录，采用专业 CTF 解题报告模板：题目元数据、TL;DR、题目材料与初步分析、关键解法、利用/求解步骤、脚本与命令索引、Flag 与验证、失败尝试 / 阻塞、证据索引；中途运行使用同结构的 CTF 进度报告，不再套用漏洞报告模板。若仅保留候选或未获取 flag，则如实记录验证状态与阻塞原因。
 
 ---
@@ -108,7 +109,10 @@ CTF 是独立平台与独立模块，不混入 Android / Windows / Linux 的漏�
 
 - 根 Agent 是 Planner，负责拆解、派发、整合与最终结论；子 Agent 是 Worker，执行单个 intent 并返回事实、证据与阻塞。
 - 能力目录自动冻结到任务快照：主 Agent、子 Agent 均按需使用全部已启用的 Skills、MCP 与角色目录，不被旧角色白名单限制。
-- 支持自动上下文压缩、检查点、断点续跑、子 Agent 中断保护与结果格式纠错。
+- 启动时自动加载 `运行环境` Skill，直接注入 OS、Shell 后端、工作区、临时目录与已探测工具版本/路径；版本探测结果在运行时内缓存 10 分钟，避免每个模块和每个任务重复执行环境探测命令。
+- Skills 不随会话全量扫描：omp 以 `--no-skills` 启动，需要时通过 `hydrare_intel skill_load` 或读取 `.agents/skills/<id>/SKILL.md` 加载单个技能。
+- 外部 MCP 懒加载：每个会话的 `.omp/mcp.json` 只直接启动内置 `hydrare_intel`，Docker / CTF / 安全工具等外部 MCP 经 `mcp_list` / `mcp_tools` / `mcp_call` 在首次使用时才启动并复用连接。
+- 支持自动上下文压缩、检查点、断点续跑、子 Agent 中断保护、运行时/验收受阻自动退避重试与结果格式纠错；无人值守时不会自行暂停任务。
 - 模型协议支持 OpenAI Responses、Chat Completions 与 Anthropic Messages；Provider 凭据加密保存。
 - 支持导入 OpenDesign 本机运行时配置；也支持自定义 Provider / Agent / Skill / MCP。
 

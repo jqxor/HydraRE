@@ -615,8 +615,11 @@ func TestRealOMPIntegrationIfConfigured(t *testing.T) {
 	if len(modelCalls) != 2 || total != 50 {
 		t.Fatalf("real omp model calls mismatch: %+v", modelCalls)
 	}
-	if prompt, _ := systemPrompt.Load().(string); !strings.Contains(prompt, "ctf-solver") || strings.Contains(prompt, "0-ui-ux-pro-max") {
-		t.Fatalf("omp skill discovery was not isolated to the task workspace: %q", truncate(prompt, 1000))
+	if prompt, _ := systemPrompt.Load().(string); !strings.Contains(prompt, "Real OMP fixture") || strings.Contains(prompt, "0-ui-ux-pro-max") {
+		t.Fatalf("omp system prompt did not use the task fixture: %q", truncate(prompt, 1000))
+	}
+	if _, err := os.Stat(filepath.Join(skillDir, "SKILL.md")); err != nil {
+		t.Fatalf("skill file should remain on disk for lazy skill_load/read: %v", err)
 	}
 }
 
