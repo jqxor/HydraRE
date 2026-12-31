@@ -7,15 +7,16 @@ import (
 )
 
 type Project struct {
-	StorageRoot   string   `json:"storage_root,omitempty"`
-	WorkDirectory string   `json:"work_directory,omitempty"`
-	ID            string   `json:"id"`
-	Name          string   `json:"name"`
-	Description   string   `json:"description"`
-	Scope         []string `json:"scope"`
-	DeviceSerial  string   `json:"device_serial,omitempty"`
-	CreatedAt     string   `json:"created_at"`
-	UpdatedAt     string   `json:"updated_at,omitempty"`
+	StorageRoot        string   `json:"storage_root,omitempty"`
+	WorkDirectory      string   `json:"work_directory,omitempty"`
+	ID                 string   `json:"id"`
+	Name               string   `json:"name"`
+	Description        string   `json:"description"`
+	Scope              []string `json:"scope"`
+	DeviceSerial       string   `json:"device_serial,omitempty"`
+	CapturePassthrough []string `json:"capture_passthrough,omitempty"`
+	CreatedAt          string   `json:"created_at"`
+	UpdatedAt          string   `json:"updated_at,omitempty"`
 }
 type Node struct {
 	ID          string   `json:"id"`

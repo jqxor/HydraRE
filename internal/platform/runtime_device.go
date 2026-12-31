@@ -103,6 +103,8 @@ type runtimeDevice struct {
 	hookCancel        context.CancelFunc
 	hookDone          chan struct{}
 	lastHeartbeat     time.Time
+	packetLogMu       sync.Mutex
+	lastPacketLog     time.Time
 	vpnReady          bool
 	probe             *traffic.TrustProbe
 	tlsResults        chan tlsCheckResult
@@ -169,7 +171,7 @@ func (rt *RuntimeIntegration) restoreDevice(ctx context.Context, lab *device.Lab
 		if _, e = lab.Command(ctx, "shell", "am", "start", "-n", "com.hydrare.capture/.ConfigActivity", "--es", "action", "stop", "--es", "config", j.Config); e != nil {
 			return fmt.Errorf("停止专用采集通道失败，保留恢复日志")
 		}
-		stopped := false
+		stopped, warmed := false, false
 		deadline := time.Now().Add(8 * time.Second)
 		for time.Now().Before(deadline) {
 			out, err := lab.Command(ctx, "shell", "am", "broadcast", "-n", "com.hydrare.capture/.ControlReceiver", "-a", "com.hydrare.capture.STATUS", "--es", "session", j.RunID)
@@ -185,6 +187,21 @@ func (rt *RuntimeIntegration) restoreDevice(ctx context.Context, lab *device.Lab
 				return fmt.Errorf("设备采集会话已改变，未停止其他会话，保留恢复日志")
 			}
 			if !strings.Contains(status, "HYDRARE_ACTIVE") {
+				// A cold companion process (killed/frozen by OEM power
+				// management) can swallow the first ordered broadcast and return
+				// result=0 without data. Warm the process once via its exported
+				// status activity, then re-query instead of failing the restore.
+				if !warmed {
+					warmed = true
+					if _, startErr := lab.Command(ctx, "shell", "am", "start", "-n", "com.hydrare.capture/.StatusActivity"); startErr == nil {
+						select {
+						case <-ctx.Done():
+							return ctx.Err()
+						case <-time.After(300 * time.Millisecond):
+						}
+						continue
+					}
+				}
 				return fmt.Errorf("采集组件不支持退出确认，请更新采集 APK 后重试恢复")
 			}
 			select {
@@ -278,10 +295,19 @@ func (d *runtimeDevice) update(fn func(*DeviceCaptureState)) {
 	defer d.updateMu.Unlock()
 	d.mu.Lock()
 	previous := d.state
-	fn(&d.state)
-	d.state.UpdatedAt = now()
-	state := d.state
+	next := d.state
+	fn(&next)
+	next.UpdatedAt = now()
+	d.state = next
 	d.mu.Unlock()
+	// Companion heartbeats arrive every 3s and only advance packet counters.
+	// Rewriting the task record for unchanged state is both unnecessary and
+	// slow enough (the task snapshot embeds the frozen runtime catalog) to
+	// starve the capture relay; keep the in-memory counters and skip the DB.
+	if captureStateSignature(previous) == captureStateSignature(next) {
+		return
+	}
+	state := next
 	persistErr := d.rt.store.transaction(func(tx *sql.Tx) error {
 		t, e := get[Task](tx, "task", d.t.ID)
 		if e != nil {
@@ -320,6 +346,18 @@ func (d *runtimeDevice) update(fn func(*DeviceCaptureState)) {
 		d.mu.Unlock()
 		d.cancel()
 	}
+}
+
+// captureStateSignature ignores the high-frequency heartbeat counters that
+// change on every companion status event; everything else is persisted.
+func captureStateSignature(s DeviceCaptureState) string {
+	s.Packets, s.Dropped, s.UpdatedAt = 0, 0, ""
+	// Decrypted is a running counter; state transitions (awaiting_app ->
+	// decrypted/failed) still change the signature. Persisting the task for
+	// every extra response would rewrite the embedded runtime catalog each time.
+	s.HTTPS.Decrypted = 0
+	b, _ := json.Marshal(s)
+	return string(b)
 }
 
 func httpsEventNeeded(previous, current HTTPSState) bool {
@@ -537,6 +575,24 @@ func (d *runtimeDevice) setup() error {
 			if v["state"] == "ready" && d.t.HTTPSMode == "auto" {
 				d.tlsOnce.Do(func() { go d.verifyHTTPS() })
 			}
+			return
+		}
+		// Raw VPN packets are high-frequency diagnostics: a busy App produces
+		// thousands per second. Persisting each one stalls the single SQLite
+		// writer and starves capture control. Keep packet totals in the status
+		// heartbeat above; only record exceptional packet states, at most one
+		// per second as sampled diagnostics.
+		packetState := fmt.Sprint(v["state"])
+		if packetState == "tcp_packet" || packetState == "dns_metadata" {
+			return
+		}
+		d.packetLogMu.Lock()
+		logPacket := time.Since(d.lastPacketLog) >= time.Second
+		if logPacket {
+			d.lastPacketLog = time.Now()
+		}
+		d.packetLogMu.Unlock()
+		if !logPacket {
 			return
 		}
 		raw, _ := json.Marshal(v)

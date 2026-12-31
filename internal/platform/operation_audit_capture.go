@@ -254,7 +254,12 @@ func auditMutationTx(tx *sql.Tx, kind, recordID string, raw []byte) error {
 		if err := json.Unmarshal(raw, &task); err != nil {
 			return err
 		}
-		old, _ = get[Task](tx, "task", recordID)
+		// Read the lean stored body directly; audit only diffs events/commands
+		// and must not pay to hydrate multi-megabyte Skill bodies on every save.
+		var oldRaw []byte
+		if err := tx.QueryRow("SELECT body FROM records WHERE id=? AND kind='task'", recordID).Scan(&oldRaw); err == nil {
+			_ = json.Unmarshal(oldRaw, &old)
+		}
 		seen := map[string]bool{}
 		for _, ev := range old.Events {
 			seen[ev.ID+ev.CreatedAt] = true

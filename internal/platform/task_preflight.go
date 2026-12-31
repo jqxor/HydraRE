@@ -373,6 +373,10 @@ func (rt *RuntimeIntegration) TaskPreflight(parent context.Context, taskID strin
 				}
 				if t.HTTPSMode == "opaque" || env.Config.HTTPSMode == "opaque" {
 					add("capture", "抓包与证书环境", "ready", "当前设为仅记录 TLS 密文模式，无需挂载系统 CA")
+				} else if env.Status == "ready" && env.Certificate == "manual_declared" {
+					add("capture", "抓包与证书环境", "ready", "设备 CA 已由用户确认手动安装并完成环境登记；任务启动时会核验实际 TLS 握手，项目配置的 certificate-pinned 域名按透传处理")
+				} else if env.Status == "needs_attention" && env.Certificate == "manual_required" {
+					addOptional("capture", "抓包与证书环境（可选）", "warning", fmt.Sprintf("当前设备为 Android API %d，系统 APEX 证书分区需要手动配置 CA；请在设备页下载设备 CA、安装到系统信任并确认手动信任，固定证书域名可配置透传后再开始动态抓包", sdkLevel))
 				} else if env.Error != "" && (env.Status == "failed" || env.Status == "blocked") {
 					addOptional("capture", "抓包与证书环境（可选）", "warning", "设备采集环境上次准备异常："+env.Error+"；静态分析可先开始，动态抓包会在任务中记录为阻塞")
 				} else if sdkLevel > 33 {

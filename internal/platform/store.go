@@ -1,7 +1,6 @@
 package platform
 
 import (
-	"hydrare/internal/host"
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
@@ -11,12 +10,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hydrare/internal/host"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -36,6 +37,10 @@ type Store struct {
 	runtimeLimits     atomic.Pointer[RuntimeLimits]
 	runtimeLimitsMu   sync.Mutex
 	taskDeleteMu      sync.Mutex
+	catalogMu         sync.Mutex
+	catalogCache      *cloudCatalog
+	catalogAt         time.Time
+	catalogURL        string
 	reportOrigin      string
 	replayActive      map[string]bool
 	exportMu          sync.Mutex
@@ -144,6 +149,10 @@ func Open(root string) (*Store, error) {
 	}
 	s := &Store{db: db, aead: aead, Root: absolute, lock: lock}
 	if e = s.initTokenUsage(); e != nil {
+		s.Close()
+		return nil, e
+	}
+	if e = s.initUsageStats(); e != nil {
 		s.Close()
 		return nil, e
 	}
@@ -276,7 +285,35 @@ func (s *Store) transaction(fn func(*sql.Tx) error) error {
 	return err
 }
 func save(tx *sql.Tx, kind, recordID string, value any) error {
-	b, e := json.Marshal(value)
+	var stripped *Task
+	if kind == "task" {
+		var task Task
+		var have bool
+		switch v := value.(type) {
+		case Task:
+			task, have = v, true
+		case *Task:
+			if v != nil {
+				task, have = *v, true
+			}
+		}
+		if have {
+			lean, blobs, changed := stripTaskSkillContent(task)
+			if changed {
+				if e := writeTaskSkillBlobsTx(tx, recordID, blobs); e != nil {
+					return e
+				}
+				stripped = &lean
+			}
+		}
+	}
+	var b []byte
+	var e error
+	if stripped != nil {
+		b, e = json.Marshal(stripped)
+	} else {
+		b, e = json.Marshal(value)
+	}
 	if e != nil {
 		return e
 	}
@@ -318,6 +355,11 @@ func get[T any](tx *sql.Tx, kind, recordID string) (T, error) {
 		return out, e
 	}
 	e = json.Unmarshal(b, &out)
+	if e == nil && kind == "task" {
+		if task, ok := any(&out).(*Task); ok {
+			hydrateTaskRuntime(tx, task)
+		}
+	}
 	return out, e
 }
 func list[T any](tx *sql.Tx, kind string) ([]T, error) {
@@ -335,6 +377,11 @@ func list[T any](tx *sql.Tx, kind string) ([]T, error) {
 		}
 		if e = json.Unmarshal(b, &record); e != nil {
 			return out, e
+		}
+		if kind == "task" {
+			if task, ok := any(&record).(*Task); ok {
+				hydrateTaskRuntime(tx, task)
+			}
 		}
 		out = append(out, record)
 	}

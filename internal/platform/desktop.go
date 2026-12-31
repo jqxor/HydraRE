@@ -21,6 +21,14 @@ func DesktopTokenHandler(next http.Handler, token string) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
+		// Task-scoped MCP/intel endpoints under /api/internal/ carry their own
+		// per-run bearer token (checked by requestIntelSession). OMP's
+		// mcp-hydrare_intel bridge only sends that token, not the desktop
+		// session header, so they must bypass the desktop-token gate.
+		if strings.HasPrefix(r.URL.Path, "/api/internal/") {
+			next.ServeHTTP(w, r)
+			return
+		}
 		supplied := r.Header.Get("X-HydraRe-Desktop-Token")
 		if supplied == "" {
 			supplied = r.URL.Query().Get("desktop_token")

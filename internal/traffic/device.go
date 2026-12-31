@@ -150,10 +150,16 @@ func (d *DeviceRelay) handle(c net.Conn) {
 		if json.Unmarshal(raw, &v) != nil {
 			return
 		}
+		// Acknowledge receipt before dispatching. The companion treats this as
+		// a liveness heartbeat and self-stops the VPN if no ACK arrives within
+		// 15s; slow event persistence (SQLite writes, packet bursts) must not
+		// be mistaken for a dead relay.
+		if _, e = io.WriteString(c, "OK\n"); e != nil {
+			return
+		}
 		if d.Event != nil {
 			d.Event(v)
 		}
-		io.WriteString(c, "OK\n")
 		return
 	}
 	if f[0] != "HYDRARE-TCP" || len(f) != 4 || net.ParseIP(f[2]) == nil {
@@ -359,6 +365,13 @@ func (d *DeviceRelay) mitm(c net.Conn, r *bufio.Reader, authority string) {
 			host = s
 		}
 	}
+	u := &url.URL{Scheme: "https", Host: net.JoinHostPort(host, port), Path: "/"}
+	if d.config.Passthrough != nil && d.config.Passthrough(u) &&
+		(d.config.Allow == nil || d.config.Allow(u)) &&
+		(d.config.Exclude == nil || !d.config.Exclude(u)) {
+		d.passthrough(c, r, u)
+		return
+	}
 	pu, _ := url.Parse(d.proxy.URL)
 	up, e := (&net.Dialer{Timeout: 10 * time.Second}).DialContext(d.ctx, "tcp", pu.Host)
 	if e != nil {
@@ -393,6 +406,47 @@ func (d *DeviceRelay) mitm(c net.Conn, r *bufio.Reader, authority string) {
 	c.Close()
 	up.Close()
 	<-done
+}
+
+// passthrough relays raw TLS for an explicitly allowed certificate-pinned host.
+// The client's handshake reaches the real origin unchanged; only an opaque
+// CONNECT record is saved so the flow is visible without breaking the app.
+func (d *DeviceRelay) passthrough(c net.Conn, r *bufio.Reader, u *url.URL) {
+	started := time.Now()
+	x := Exchange{ID: newID(), Source: "device", StartedAt: localtime.StampAt(started), Method: "CONNECT", URL: u.String(), Host: u.Host, Path: "/", Scheme: "https", State: "running", Error: "证书固定域名，按项目规则透传原始 TLS（未解密）"}
+	upstream, e := (&net.Dialer{Timeout: 10 * time.Second}).DialContext(d.ctx, "tcp", d.destination(u.Host))
+	if e != nil {
+		x.State, x.Error = "failed", "透传连接上游失败："+e.Error()
+		d.config.Save(x)
+		return
+	}
+	defer upstream.Close()
+	c.SetDeadline(time.Time{})
+	d.mu.Lock()
+	d.conns[upstream] = true
+	d.mu.Unlock()
+	defer func() { d.mu.Lock(); delete(d.conns, upstream); d.mu.Unlock() }()
+	request, response := recordBody(io.NopCloser(r)), recordBody(io.NopCloser(upstream))
+	if d.config.Save(x) != nil {
+		return
+	}
+	done := make(chan struct{})
+	go func() {
+		io.Copy(upstream, request)
+		if tcp, ok := upstream.(*net.TCPConn); ok {
+			tcp.CloseWrite()
+		}
+		close(done)
+	}()
+	io.Copy(c, response)
+	c.Close()
+	upstream.Close()
+	<-done
+	x.State = "opaque"
+	x.DurationMS = time.Since(started).Milliseconds()
+	x.Request = request.message("TLS", nil)
+	x.Response = response.message("TLS", nil)
+	d.config.Save(x)
 }
 
 func emulatorAddress(address string) string {

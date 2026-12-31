@@ -459,11 +459,19 @@ func (s *Store) advanceModuleQueue() error {
 						return e
 					}
 				} else {
-					setTaskStatus(&t, "paused")
+					// Another direction is still pending. Keep the task in the
+					// matching pending state instead of parking it as paused,
+					// otherwise a waiting_device entry is never woken when the
+					// shared device becomes idle again.
+					pending := false
 					for _, other := range rows {
-						if other.ID != entry.ID && other.TaskID == t.ID && (other.Status == "queued" || other.Status == "running") {
-							setTaskStatus(&t, "queued")
+						if other.ID != entry.ID && other.TaskID == t.ID && queuePending(other.Status) {
+							pending = true
+							setTaskStatus(&t, taskStatusForQueueEntry(other.Status))
 						}
+					}
+					if !pending {
+						setTaskStatus(&t, "paused")
 					}
 					for i := range t.Nodes {
 						if t.Nodes[i].Status == "running" {

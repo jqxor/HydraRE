@@ -238,4 +238,5 @@ func (s *Store) registerProjectRoutes(mux *http.ServeMux) {
 		err := s.DeleteProject(r.PathValue("id"))
 		respond(w, 200, map[string]bool{"deleted": err == nil}, err)
 	})
+	s.registerProjectPassthroughRoute(mux)
 }

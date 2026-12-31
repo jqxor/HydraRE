@@ -282,14 +282,18 @@ func (rt *RuntimeIntegration) persistRuntimeOutcome(taskID string, q QueueEntry,
 				}
 				current.Findings = append(current.Findings, finding)
 			}
-			setTaskStatus(&current, "paused")
+			pending := false
 			for _, m := range queueModules(current) {
 				if m != q.Module {
 					other, e := get[QueueEntry](tx, moduleQueueKind, current.ID+"_"+m)
-					if e == nil && other.Status == "queued" {
-						setTaskStatus(&current, "queued")
+					if e == nil && queuePending(other.Status) {
+						pending = true
+						setTaskStatus(&current, taskStatusForQueueEntry(other.Status))
 					}
 				}
+			}
+			if !pending {
+				setTaskStatus(&current, "paused")
 			}
 			if q.Module != validationModule && current.Validation != nil && mainModulesDone(current) {
 				if e = appendValidationQueueTx(tx, &current); e != nil {

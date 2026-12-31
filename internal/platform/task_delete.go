@@ -1,12 +1,12 @@
 package platform
 
 import (
-	"hydrare/internal/storage"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hydrare/internal/storage"
 	"log"
 	"net/http"
 	"os"
@@ -338,8 +338,10 @@ func (s *Store) DeleteTask(taskID string) error {
 		if _, err := tx.Exec("DELETE FROM records WHERE kind='queue_active' AND json_extract(body,'$.task_id')=?", taskID); err != nil {
 			return err
 		}
-		if _, err := tx.Exec("DELETE FROM records WHERE kind='task' AND id=?", taskID); err != nil {
-			return err
+		for _, id := range []string{taskID, taskRuntimeBlobID(taskID), taskRuntimeMetaID(taskID)} {
+			if _, err := tx.Exec("DELETE FROM records WHERE id=?", id); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.Exec("DELETE FROM records WHERE kind='task_deletion' AND id=?", job.ID); err != nil {
 			return err

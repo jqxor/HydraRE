@@ -68,6 +68,7 @@ type Config struct {
 	EmulatorGateway  bool // Only after the caller has verified ro.kernel.qemu on the selected device.
 	Context          context.Context
 	Allow            func(*url.URL) bool
+	Passthrough      func(*url.URL) bool // Certificate-pinned hosts kept as raw TLS; never decrypted.
 	GuardHTTP        func(*http.Request) error
 	Exclude          func(*url.URL) bool // Platform/model endpoints must never be recorded.
 	AdditionalCAPEM  []byte              // Explicit host-admin trust for private upstream origins.

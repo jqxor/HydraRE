@@ -29,6 +29,7 @@ func scopedTasks(tx *sql.Tx, projectID, taskID string) ([]Task, error) {
 		if err = json.Unmarshal(raw, &task); err != nil {
 			return nil, err
 		}
+		hydrateTaskRuntime(tx, &task)
 		tasks = append(tasks, task)
 	}
 	return tasks, rows.Err()

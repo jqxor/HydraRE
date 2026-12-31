@@ -28,6 +28,15 @@ func queuePending(status string) bool {
 	return status == "queued" || status == "running" || status == "waiting_device" || status == "waiting_user"
 }
 
+// taskStatusForQueueEntry mirrors a pending queue entry's wait state onto the
+// task so wakeDeviceEnvironmentTasks and UI actions can find it.
+func taskStatusForQueueEntry(status string) string {
+	if status == "waiting_device" || status == "waiting_user" {
+		return status
+	}
+	return "queued"
+}
+
 func (s *Store) dispatchPlannedQueue(tx *sql.Tx) error {
 	paused, err := queueDispatchPausedTx(tx)
 	if err != nil {

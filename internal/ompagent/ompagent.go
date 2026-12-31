@@ -264,13 +264,33 @@ func Run(ctx context.Context, spec agent.Spec, cb agent.Callbacks) (string, erro
 	}
 	tree := newProcessTree(cmd.Process.Pid)
 	defer tree.close()
-	frames := make(chan map[string]any, 128)
+	// OMP aborts a session once its RPC output spool exceeds 128 MiB
+	// ("RPC output delivery failed ... spool limit exceeded"), which showed up
+	// as "omp 进程提前结束" after long subagent bursts while slow callbacks held
+	// the main loop. Drain stdout into an unbounded in-memory queue so the pipe
+	// keeps flowing regardless of callback latency.
+	frames := make(chan map[string]any, 256)
+	rpcFrames := newRPCFrameQueue()
 	readErr := make(chan error, 1)
 	readerDone := make(chan struct{})
 	go func() {
 		defer close(readerDone)
+		readErr <- r.readFrames(runCtx, stdout, rpcFrames.push)
+		rpcFrames.close()
+	}()
+	go func() {
 		defer close(frames)
-		readErr <- r.readFrames(runCtx, stdout, frames)
+		for {
+			frame, ok := rpcFrames.pop()
+			if !ok {
+				return
+			}
+			select {
+			case frames <- frame:
+			case <-runCtx.Done():
+				return
+			}
+		}
 	}()
 	stderrDone := make(chan struct{})
 	go func() {
@@ -633,10 +653,59 @@ func (r *runner) handleFrame(frame map[string]any) error {
 	return nil
 }
 
-func (r *runner) readFrames(ctx context.Context, reader io.Reader, frames chan<- map[string]any) error {
+// rpcFrameQueue is an unbounded FIFO so stdout is always drained even when the
+// single frame consumer is busy with synchronous callbacks.
+type rpcFrameQueue struct {
+	mu     sync.Mutex
+	cond   *sync.Cond
+	items  []map[string]any
+	closed bool
+}
+
+func newRPCFrameQueue() *rpcFrameQueue {
+	q := &rpcFrameQueue{}
+	q.cond = sync.NewCond(&q.mu)
+	return q
+}
+
+func (q *rpcFrameQueue) push(frame map[string]any) {
+	q.mu.Lock()
+	q.items = append(q.items, frame)
+	q.mu.Unlock()
+	q.cond.Signal()
+}
+
+func (q *rpcFrameQueue) close() {
+	q.mu.Lock()
+	q.closed = true
+	q.mu.Unlock()
+	q.cond.Broadcast()
+}
+
+func (q *rpcFrameQueue) pop() (map[string]any, bool) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	for len(q.items) == 0 && !q.closed {
+		q.cond.Wait()
+	}
+	if len(q.items) == 0 {
+		return nil, false
+	}
+	frame := q.items[0]
+	q.items[0] = nil
+	q.items = q.items[1:]
+	return frame, true
+}
+
+func (r *runner) readFrames(ctx context.Context, reader io.Reader, emit func(map[string]any)) error {
 	buf := bufio.NewReaderSize(reader, 1<<20)
 	chunks := map[string]*chunkAccumulator{}
 	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
+		}
 		line, err := buf.ReadBytes('\n')
 		if len(line) > 0 {
 			line = []byte(strings.TrimSpace(string(line)))
@@ -662,11 +731,7 @@ func (r *runner) readFrames(ctx context.Context, reader io.Reader, frames chan<-
 					delete(chunks, chunkID)
 					frame = complete
 				}
-				select {
-				case frames <- frame:
-				case <-ctx.Done():
-					return ctx.Err()
-				}
+				emit(frame)
 			}
 		}
 		if err != nil {

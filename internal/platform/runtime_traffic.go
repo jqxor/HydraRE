@@ -132,6 +132,8 @@ func (rt *RuntimeIntegration) startTraffic(ctx context.Context, t Task, q QueueE
 			return false
 		}
 		return true
+	}, Passthrough: func(u *url.URL) bool {
+		return capturePassthroughMatches(u.Hostname(), project.CapturePassthrough)
 	}, AdditionalCAPEM: extraCA, Exclude: func(u *url.URL) bool {
 		if trafficSameEndpoint(u, provider) || trafficSameEndpoint(u, control) {
 			return true

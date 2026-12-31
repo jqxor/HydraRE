@@ -135,6 +135,66 @@ func TestDeviceRelayTLSOpaqueAndExplicitInterception(t *testing.T) {
 	}
 }
 
+func TestDeviceRelayPassthroughKeepsPinnedHostRawTLS(t *testing.T) {
+	origin := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "pinned-raw") }))
+	defer origin.Close()
+	u, _ := url.Parse(origin.URL)
+	var mu sync.Mutex
+	var flows []Exchange
+	host, port, _ := net.SplitHostPort(u.Host)
+	d, err := StartDevice(Config{
+		Context:     context.Background(),
+		Allow:       func(target *url.URL) bool { return target.Hostname() == host },
+		Passthrough: func(target *url.URL) bool { return target.Hostname() == host },
+		Save: func(x Exchange) error {
+			mu.Lock()
+			defer mu.Unlock()
+			flows = append(flows, x)
+			return nil
+		},
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	d.MITM.Store(true)
+	c, err := net.Dial("tcp", d.Addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetDeadline(time.Now().Add(3 * time.Second))
+	fmt.Fprintf(c, "HYDRARE-TCP %s %s %s\n", d.Token, host, port)
+	pool := x509.NewCertPool()
+	pool.AddCert(origin.Certificate())
+	tlsConn := tls.Client(c, &tls.Config{ServerName: host, RootCAs: pool, MinVersion: tls.VersionTLS12})
+	if err = tlsConn.Handshake(); err != nil {
+		t.Fatalf("pinned host was intercepted instead of passed through: %v", err)
+	}
+	fmt.Fprintf(tlsConn, "GET /pinned HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n", u.Host)
+	resp, err := http.ReadResponse(bufio.NewReader(tlsConn), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	tlsConn.Close()
+	if string(body) != "pinned-raw" {
+		t.Fatalf("unexpected passthrough response: %q", body)
+	}
+	d.Close()
+	mu.Lock()
+	defer mu.Unlock()
+	found := false
+	for _, x := range flows {
+		if x.State == "opaque" && x.Request.Bytes > 0 && strings.Contains(x.Error, "证书固定") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("passthrough session not recorded as opaque: %+v", flows)
+	}
+}
+
 func TestPlaintextRequiredNeverFallsBackToOpaqueTLS(t *testing.T) {
 	var connections atomic.Int32
 	origin := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
