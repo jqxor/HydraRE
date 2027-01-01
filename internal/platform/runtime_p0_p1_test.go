@@ -126,16 +126,19 @@ func TestRuntimeCheckpointUsesReferencesWithinTwelveKiB(t *testing.T) {
 	}
 }
 
-func TestLoginRequiredBeforeQueueAndObservedSessionsEncrypted(t *testing.T) {
+func TestLoginPreparationDoesNotBlockStaticQueueAndSessionsEncrypted(t *testing.T) {
 	s := testStore(t)
 	task := runtimeTask(t, s, testProject(t, s))
 	mutateTask(t, s, task.ID, func(t *Task) {
 		t.Login = &TaskLoginPreparation{Mode: "install", Status: "awaiting_login", SessionState: "not_provided", RunID: "login-test", CredentialIDs: []string{}}
 	})
-	if _, err := s.Action(task.ID, "start"); err == nil {
-		t.Fatal("task started before human confirmed login")
+	if _, err := s.Action(task.ID, "start"); err != nil {
+		t.Fatalf("login preparation must not block static queue: %v", err)
 	}
 	task, _ = s.Task(task.ID)
+	if task.Login == nil || task.Login.Status != "awaiting_login" || task.Login.SessionState != "not_provided" {
+		t.Fatal("static start fabricated or cleared the pending login state", task.Login)
+	}
 	c := &loginCredentialCollector{}
 	x := traffic.Exchange{ID: "own-flow", Source: "device", State: "completed", Method: "GET", Scheme: "https", URL: "https://api.hydrare.test/me", Request: traffic.Message{Protocol: "HTTP/1.1", Headers: http.Header{"Cookie": []string{"own_session=synthetic-session-secret"}}}, Response: traffic.Message{Protocol: "HTTP/1.1", Headers: http.Header{}, Body: []byte(`{"access_token":"synthetic-token-secret"}`)}}
 	if err := c.save(s, task, "login-test", x); err != nil {
