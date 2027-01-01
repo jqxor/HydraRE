@@ -850,6 +850,7 @@ func (rt *RuntimeIntegration) RegisterRoutes(mux *http.ServeMux) {
 	rt.registerReportGeneration(mux)
 	rt.registerUnpackRoutes(mux)
 	rt.registerNativeRuntime(mux)
+	rt.registerTaskProviderRoute(mux)
 	rt.registerGuardReviews(mux)
 	rt.store.registerToolsDirectory(mux, nil)
 	rt.registerToolPathRoutes(mux)
@@ -921,7 +922,7 @@ func (rt *RuntimeIntegration) RegisterRoutes(mux *http.ServeMux) {
 		respond(w, 200, v, e)
 	})
 	mux.HandleFunc("GET /api/runtime/status", func(w http.ResponseWriter, r *http.Request) {
-		reply(w, 200, map[string]any{"available": true, "version": "HydraRe/0.1.0", "error": "", "protocol": "omp (Oh My Pi) RPC / direct provider", "agent_kernel": "omp", "omp_available": ompagent.Available(), "sandbox": "task policy (no OS sandbox)", "data_directory": rt.store.Root, "report_export": true, "report_summary": true, "open_result_directory": true, "open_task_directory": true, "task_sample_info": true, "tool_discovery": true, "task_memory": true, "evidence_archive": true, "side_questions": true, "finding_retests": true, "model_calls": true, "task_queue_plans": true, "task_guard_policy": true, "unified_tool_guard": true, "task_preflight": true})
+		reply(w, 200, map[string]any{"available": true, "version": "HydraRe/0.1.0", "error": "", "protocol": "omp (Oh My Pi) RPC / direct provider", "agent_kernel": "omp", "omp_available": ompagent.Available(), "sandbox": "task policy (no OS sandbox)", "data_directory": rt.store.Root, "report_export": true, "report_summary": true, "open_result_directory": true, "open_task_directory": true, "task_sample_info": true, "tool_discovery": true, "task_memory": true, "evidence_archive": true, "side_questions": true, "finding_retests": true, "model_calls": true, "task_queue_plans": true, "task_guard_policy": true, "unified_tool_guard": true, "task_preflight": true, "task_provider_switch": true})
 	})
 	mux.HandleFunc("GET /api/runtime/runs", func(w http.ResponseWriter, r *http.Request) {
 		var out = []RuntimeRun{}

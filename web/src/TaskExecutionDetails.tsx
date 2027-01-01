@@ -16,7 +16,7 @@ function ExecutionTime({value,empty}:{value?:string;empty:string}){
  return <time dateTime={value}>{beijingTime(value,'full')}</time>
 }
 
-export default function TaskExecutionDetails({task,project,sample,sampleId,deviceControl,onViewFindings,folderSupported=false,sampleInfoSupported=false}:{task:Task;project?:Project;sample?:Sample;sampleId?:string;deviceControl?:ReactNode;onViewFindings?:()=>void;folderSupported?:boolean;sampleInfoSupported?:boolean}){
+export default function TaskExecutionDetails({task,project,sample,sampleId,deviceControl,providerControl,onViewFindings,folderSupported=false,sampleInfoSupported=false}:{task:Task;project?:Project;sample?:Sample;sampleId?:string;deviceControl?:ReactNode;providerControl?:ReactNode;onViewFindings?:()=>void;folderSupported?:boolean;sampleInfoSupported?:boolean}){
  const [resolved,setResolved]=useState<{owner:string;key:string;apps:TaskAppIdentity[]}>(),[opening,setOpening]=useState(false),[folderMessage,setFolderMessage]=useState(''),[folderError,setFolderError]=useState('')
  const owner=useRef(task.id);owner.current=task.id
  const identityKey=JSON.stringify([task.sample_identities||[],sampleId,sample?.sha256])
@@ -54,6 +54,7 @@ export default function TaskExecutionDetails({task,project,sample,sampleId,devic
  return <div className="task-execution-details" role="group" aria-label="任务执行信息">
   <div className="task-execution-mode"><Icon name={native?'code':'info'} size={15}/><strong>{native?'HydraReAgent 执行':'模拟执行'}</strong>
    {native&&<span className="task-execution-provider">{providers.length?providers.map(item=>`${item?.name} / ${item?.model}`).join(' · '):'模型信息未记录'}</span>}
+   {native&&providerControl}
    <span className="task-execution-description">{native?(task.module==='ctf'?'CTF 题目求解记录，以实际获取并验证的 flag 与可复现步骤为准；不套用漏洞挖掘验收。':'模型执行记录需复核，动态验证受阻会如实记录。'):'当前规划、情报、证据与动态验证由模拟执行器产生，不证明真实目标存在漏洞。'}</span>
   </div>
   {(task.goal_review?.status==='achieved'||confirmedTaskFindings(task).length>0||(task.module==='ctf'&&task.status==='completed'))&&<TaskOutcomeSummary key={task.id} task={task} onViewFindings={onViewFindings}/>}
