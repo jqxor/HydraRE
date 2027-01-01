@@ -167,13 +167,6 @@ func NewHandlerWithIntegrations(store *Store, webDir, addr string, integrations 
 			return
 		}
 		v, e := store.CreateTaskWithOptions(body.ProjectID, body.Name, body.Module, body.Entry, body.Goal, TaskOptions{Platform: body.Platform, LoginMode: body.LoginMode, HTTPSMode: body.HTTPSMode, AutoValidation: body.Mode == "native", DeviceSerial: body.DeviceSerial, ClientEntry: body.ClientEntry, SampleID: body.SampleID, CTFDirections: body.CTFDirections, ChallengeDescription: body.ChallengeDescription, SerialQueue: body.SerialQueue, Mode: body.Mode, Runtime: body.Runtime})
-		if e == nil && v.Discovery == nil && body.LoginMode == "install" && integrations.Runtime != nil {
-			if prepared, prepareErr := integrations.Runtime.startTaskLogin(v.ID); prepareErr == nil {
-				v = prepared
-			} else {
-				v, _ = store.setTaskLogin(v.ID, func(t *Task) error { t.Login.Status = "failed"; t.Login.Error = prepareErr.Error(); return nil })
-			}
-		}
 		respond(w, 201, v, e)
 	})
 	store.registerTaskDeletion(mux)

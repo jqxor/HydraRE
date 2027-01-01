@@ -1,7 +1,7 @@
 package platform
 
 import (
-	"fmt"
+	"database/sql"
 	"net/http"
 )
 
@@ -97,8 +97,48 @@ func (rt *RuntimeIntegration) registerLoginRoutes(mux *http.ServeMux) {
 			event(task, "login", "用户已确认人工登录；是否可用以只读验证为准，已观察会话保存在加密情报中。")
 			return nil
 		})
+		if err == nil {
+			task, err = rt.resumeValidationAfterLoginConfirm(taskID, task)
+		}
 		respond(w, 200, task, err)
 	})
+}
+
+// A validation task can finish its static modules before the user supplies a
+// login state. Once the human confirms that login preparation completed, the
+// already-appended validation stage is queued automatically instead of making
+// the user click a second confirmation on the same gate.
+func (rt *RuntimeIntegration) resumeValidationAfterLoginConfirm(taskID string, task Task) (Task, error) {
+	if task.Status != "waiting_user" || task.Validation == nil {
+		return task, nil
+	}
+	var out Task
+	err := rt.store.transaction(func(tx *sql.Tx) error {
+		current, e := get[Task](tx, "task", taskID)
+		if e != nil {
+			return e
+		}
+		out = current
+		if current.Status != "waiting_user" || current.Validation == nil {
+			return nil
+		}
+		q, e := get[QueueEntry](tx, moduleQueueKind, current.ID+"_"+validationModule)
+		if e == errNotFound {
+			return nil
+		}
+		if e != nil {
+			return e
+		}
+		if q.Status != "waiting_user" {
+			return nil
+		}
+		if e = rt.store.resumeValidationWithLoginTx(tx, &current, "confirmed", "用户已完成人工登录，继续验证"); e != nil {
+			return e
+		}
+		out = current
+		return nil
+	})
+	return out, err
 }
 
 func (rt *RuntimeIntegration) startTaskLogin(taskID string) (Task, error) {
@@ -120,8 +160,19 @@ func (rt *RuntimeIntegration) startTaskLogin(taskID string) (Task, error) {
 			module = "reverse"
 		}
 		bundle := runtimeForModule(*t, module)
-		if bundle == nil || !bundle.Selection.Network {
-			return bad("人工登录需要启用本任务网络访问，请在任务配置中开启后创建")
+		if bundle == nil {
+			return bad("缺少当前任务的执行配置")
+		}
+		if !bundle.Selection.Network {
+			// The user explicitly requested app login preparation; login traffic
+			// capture needs task network access even when static analysis ran
+			// with the network switch off.
+			for _, b := range []*RuntimeBundle{t.Runtime, t.ClientRuntime, t.ValidationRuntime} {
+				if b != nil {
+					b.Selection.Network = true
+				}
+			}
+			event(t, "runtime_config", "人工登录前启用本任务网络访问，用于采集登录流量并继续动态验证")
 		}
 		t.Login = &TaskLoginPreparation{Mode: "install", Status: "preparing", SessionState: "not_provided", RunID: runID, CredentialIDs: []string{}}
 		event(t, "login", "安装并打开选定 APK，等待用户人工登录；不启动 AI 分析。")
@@ -146,13 +197,6 @@ func (rt *RuntimeIntegration) startTaskLogin(taskID string) (Task, error) {
 			return nil
 		})
 	})
-}
-
-func requireTaskLoginReady(task Task) error {
-	if task.Login != nil && task.Login.Mode == "install" && task.Login.Status != "ready" {
-		return &Error{409, fmt.Sprintf("请先安装并打开 App，完成人工登录并确认后启动任务（当前：%s）", task.Login.Status)}
-	}
-	return nil
 }
 
 func (rt *RuntimeIntegration) recoverLoginPreparations() {

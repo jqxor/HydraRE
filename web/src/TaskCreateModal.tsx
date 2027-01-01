@@ -246,7 +246,7 @@ export default function TaskCreateModal({
             </>
           : <>
               <TaskRuntimeFields module={module} selection={runtime} onSelection={setRuntime}/>
-              {isAndroid && <label>任务开始前安装与登录<select aria-label="任务开始前安装与登录" value={loginMode} onChange={event => { const mode = event.target.value as 'skip' | 'install'; setLoginMode(mode); if (mode === 'install') setRuntime(value => ({ ...value, network: true })) }}><option value="skip">否，不安装、不准备登录态</option><option value="install">是，安装并打开 App，由我登录（启用本任务网络）</option></select></label>}
+              {isAndroid && <label>登录态动态验证<select aria-label="登录态动态验证" value={loginMode} onChange={event => { const mode = event.target.value as 'skip' | 'install'; setLoginMode(mode); if (mode === 'install') setRuntime(value => ({ ...value, network: true })) }}><option value="skip">否，不申请登录态</option><option value="install">是，静态分析后申请登录态（安装并打开 App，启用本任务网络）</option></select></label>}
             </>}
         {!isCtf && <TaskGoalField module={module} platform={platform} value={goal} onChange={setGoal} hasDirection={hasDirection}/>}
         <div className="form-notice"><Icon name="info" size={17}/>{discovering ? '保存后在任务详情点击「开始采集」。' : '保存后需显式启动，也可将模块拖入统一队列。'}</div>

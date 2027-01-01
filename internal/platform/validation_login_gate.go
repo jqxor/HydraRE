@@ -1,10 +1,10 @@
 package platform
 
 import (
-	"hydrare/internal/localtime"
-	"hydrare/internal/traffic"
 	"database/sql"
 	"encoding/json"
+	"hydrare/internal/localtime"
+	"hydrare/internal/traffic"
 	"net/http"
 	"strings"
 )
@@ -128,6 +128,107 @@ func applyLoginGateTx(tx *sql.Tx, t *Task, q *QueueEntry) (bool, error) {
 	}
 	return true, bumpQueue(tx)
 }
+func (s *Store) resumeValidationWithLoginTx(tx *sql.Tx, task *Task, decision, reason string) error {
+	if task == nil || task.Validation == nil {
+		return bad("缺少动态验证阶段")
+	}
+	q, e := get[QueueEntry](tx, moduleQueueKind, task.ID+"_"+validationModule)
+	if e != nil {
+		return e
+	}
+	if q.Status != "waiting_user" {
+		return &Error{409, "验证队列状态已改变"}
+	}
+	state := "ready"
+	if decision == "continue_without_login" {
+		state = "waived"
+		for i, c := range task.Validation.Candidates {
+			h := hypothesisForCandidateTx(tx, *task, c)
+			if h == nil || h.RequiresLogin == nil || *h.RequiresLogin {
+				task.Validation.Candidates[i].Status = "blocked"
+				task.Validation.Candidates[i].Detail = "用户未提供登录态，登录依赖由宿主阻塞；不作为未复现或安全结论"
+			}
+		}
+	} else if decision == "confirmed" && task.GoalReview != nil {
+		for i := range task.Validation.Candidates {
+			c := &task.Validation.Candidates[i]
+			if c.Status == "blocked" || c.Status == "unverified" {
+				c.Status = "pending"
+				c.AttemptID = ""
+			}
+		}
+	}
+	task.Validation.LoginGate = &ValidationLoginGate{State: state, Decision: decision, DecisionAt: now(), Reason: reason}
+	task.Validation.Status = "queued"
+	q.Status, q.UpdatedAt = "queued", now()
+	setTaskStatus(task, "queued")
+	event(task, "login_gate", reason)
+	if e = save(tx, moduleQueueKind, q.ID, q); e != nil {
+		return e
+	}
+	if e = save(tx, "task", task.ID, *task); e != nil {
+		return e
+	}
+	if e = bumpQueue(tx); e != nil {
+		return e
+	}
+	return s.dispatchModuleQueue(tx)
+}
+
+// prepareValidationLogin defers installing and opening the App until after
+// static analysis reached the appended validation stage. The login gate stays
+// waiting_user while the device session runs; /login/confirm then resumes the
+// validation queue automatically.
+func (rt *RuntimeIntegration) prepareValidationLogin(taskID string) (Task, error) {
+	var previous *TaskLoginPreparation
+	err := rt.store.transaction(func(tx *sql.Tx) error {
+		task, e := get[Task](tx, "task", taskID)
+		if e != nil {
+			return e
+		}
+		if task.Status != "waiting_user" || task.Validation == nil {
+			return &Error{409, "任务当前没有等待人工登录的动态验证"}
+		}
+		if !mobileValidation(task) {
+			return bad("当前任务不需要移动端登录准备")
+		}
+		q, e := get[QueueEntry](tx, moduleQueueKind, task.ID+"_"+validationModule)
+		if e != nil {
+			return e
+		}
+		if q.Status != "waiting_user" {
+			return &Error{409, "验证队列状态已改变"}
+		}
+		if task.Login != nil && loginInProgress(task.Login) {
+			return &Error{409, "登录准备正在进行中"}
+		}
+		if task.Login != nil && task.Login.Mode == "install" && task.Login.Status == "ready" && task.Login.SessionState == "user_confirmed" {
+			return &Error{409, "登录态已确认，请直接继续验证"}
+		}
+		previous = task.Login
+		task.Login = &TaskLoginPreparation{Mode: "install", Status: "not_requested", SessionState: "not_provided", CredentialIDs: []string{}}
+		task.UpdatedAt = now()
+		event(&task, "login", "已申请登录态：安装并打开所选 App，等待人工登录后继续动态验证")
+		return save(tx, "task", task.ID, task)
+	})
+	if err != nil {
+		return Task{}, err
+	}
+	started, err := rt.startTaskLogin(taskID)
+	if err != nil {
+		_ = rt.store.transaction(func(tx *sql.Tx) error {
+			current, e := get[Task](tx, "task", taskID)
+			if e != nil {
+				return e
+			}
+			current.Login = previous
+			return save(tx, "task", current.ID, current)
+		})
+		return Task{}, err
+	}
+	return started, nil
+}
+
 func (rt *RuntimeIntegration) registerValidationLogin(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/tasks/{id}/validation/login", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
@@ -136,8 +237,13 @@ func (rt *RuntimeIntegration) registerValidationLogin(mux *http.ServeMux) {
 		if !jsonBody(w, r, &in) {
 			return
 		}
+		if in.Decision == "prepare_login" {
+			task, err := rt.prepareValidationLogin(r.PathValue("id"))
+			respond(w, 200, task, err)
+			return
+		}
 		if in.Decision != "confirmed" && in.Decision != "continue_without_login" {
-			respond(w, 400, nil, bad("decision 必须为 confirmed 或 continue_without_login"))
+			respond(w, 400, nil, bad("decision 必须为 confirmed、continue_without_login 或 prepare_login"))
 			return
 		}
 		var task Task
@@ -157,43 +263,11 @@ func (rt *RuntimeIntegration) registerValidationLogin(mux *http.ServeMux) {
 			if q.Status != "waiting_user" {
 				return &Error{409, "验证队列状态已改变"}
 			}
-			state := "ready"
 			reason := "用户确认已在设备完成登录；仍须核实实际账号与会话"
 			if in.Decision == "continue_without_login" {
-				state = "waived"
 				reason = "用户明确选择无登录验证；登录依赖候选由宿主阻塞"
-				for i, c := range task.Validation.Candidates {
-					h := hypothesisForCandidateTx(tx, task, c)
-					if h == nil || h.RequiresLogin == nil || *h.RequiresLogin {
-						task.Validation.Candidates[i].Status = "blocked"
-						task.Validation.Candidates[i].Detail = "用户未提供登录态，登录依赖由宿主阻塞；不作为未复现或安全结论"
-					}
-				}
 			}
-			task.Validation.LoginGate = &ValidationLoginGate{State: state, Decision: in.Decision, DecisionAt: now(), Reason: reason}
-			if in.Decision == "confirmed" && task.GoalReview != nil {
-				for i := range task.Validation.Candidates {
-					c := &task.Validation.Candidates[i]
-					if c.Status == "blocked" || c.Status == "unverified" {
-						c.Status = "pending"
-						c.AttemptID = ""
-					}
-				}
-			}
-			task.Validation.Status = "queued"
-			q.Status, q.UpdatedAt = "queued", now()
-			setTaskStatus(&task, "queued")
-			event(&task, "login_gate", reason)
-			if e = save(tx, moduleQueueKind, q.ID, q); e != nil {
-				return e
-			}
-			if e = save(tx, "task", task.ID, task); e != nil {
-				return e
-			}
-			if e = bumpQueue(tx); e != nil {
-				return e
-			}
-			return rt.store.dispatchModuleQueue(tx)
+			return rt.store.resumeValidationWithLoginTx(tx, &task, in.Decision, reason)
 		})
 		respond(w, 200, task, err)
 	})

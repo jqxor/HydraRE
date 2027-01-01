@@ -125,9 +125,6 @@ func enqueueModuleTx(tx *sql.Tx, t *Task, module string) error {
 		return err
 	}
 	if t.Mode == "native" {
-		if err := requireTaskLoginReady(*t); err != nil {
-			return err
-		}
 		if taskPlatform(*t) == TaskPlatformAndroid {
 			if err = requireDeviceTx(tx, t.DeviceSerial); err != nil {
 				return err

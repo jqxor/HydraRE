@@ -451,7 +451,7 @@ describe('task directions and queue options', () => {
     expect(dialog.getByLabelText('共同验收')).toHaveValue(splitTaskGoal(taskGoalDefaults('linux').backend).acceptance)
     expect(dialog.queryByLabelText('执行设备 / 模拟器')).not.toBeInTheDocument()
     expect(dialog.getByText('Linux 执行环境')).toBeInTheDocument()
-    expect(dialog.queryByLabelText('任务开始前安装与登录')).not.toBeInTheDocument()
+    expect(dialog.queryByLabelText('登录态动态验证')).not.toBeInTheDocument()
     fireEvent.change(dialog.getByLabelText('任务名称'), { target: { value: 'Linux 任务' } })
     fireEvent.change(dialog.getByLabelText(/^服务端入口/), { target: { value: 'https://api.example.test' } })
     fireEvent.change(dialog.getByLabelText('目的'), { target: { value: '验证 Linux 任务' } })
