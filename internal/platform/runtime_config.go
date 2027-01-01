@@ -33,6 +33,7 @@ type RuntimeItem struct {
 	Optional        bool              `json:"optional,omitempty"`
 	BaseURL         string            `json:"base_url,omitempty"`
 	Model           string            `json:"model,omitempty"`
+	Headers         map[string]string `json:"headers,omitempty"`
 	ContextWindow   int               `json:"context_window,omitempty"`
 	APIFormat       string            `json:"api_format,omitempty"`
 	Vendor          string            `json:"vendor,omitempty"`
@@ -93,6 +94,60 @@ type runtimeSecret struct {
 }
 
 var runtimeID = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,63}$`)
+
+func validHeaderName(name string) bool {
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.ContainsRune("!#$%&'*+-.^_`|~", rune(c)) {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
+func validHeaderValue(value string) bool {
+	for i := 0; i < len(value); i++ {
+		c := value[i]
+		if c == '\t' || c >= 0x20 && c != 0x7f {
+			continue
+		}
+		return false
+	}
+	return true
+}
+
+func normalizeProviderHeaders(input map[string]string) (map[string]string, error) {
+	if len(input) == 0 {
+		return nil, nil
+	}
+	if len(input) > 32 {
+		return nil, bad("自定义请求头最多 32 项")
+	}
+	out := make(map[string]string, len(input))
+	for rawName, rawValue := range input {
+		name := strings.TrimSpace(rawName)
+		if name == "" || len(name) > 128 || !validHeaderName(name) {
+			return nil, bad("自定义请求头名称无效：" + truncateText(name, 80))
+		}
+		switch strings.ToLower(name) {
+		case "content-length", "transfer-encoding", "connection", "keep-alive", "proxy-connection", "proxy-authenticate", "proxy-authorization", "te", "trailer", "upgrade", "expect":
+			return nil, bad("自定义请求头不支持：" + name)
+		}
+		if len(rawValue) > 8192 || !validHeaderValue(rawValue) {
+			return nil, bad("自定义请求头值无效：" + name)
+		}
+		canonical := http.CanonicalHeaderKey(name)
+		if _, exists := out[canonical]; exists {
+			return nil, bad("自定义请求头重复：" + name)
+		}
+		out[canonical] = strings.TrimSpace(rawValue)
+	}
+	if len(out) == 0 {
+		return nil, nil
+	}
+	return out, nil
+}
 
 // reservedIntelMCPID is generated per run and bound to the task; a managed
 // record with the same ID would collide in the generated HydraReAgent config.
@@ -211,6 +266,15 @@ func (s *Store) SaveRuntime(kind string, input RuntimeInput) (RuntimeItem, error
 	v.Name = strings.TrimSpace(v.Name)
 	if !runtimeKind(kind) || !runtimeID.MatchString(v.ID) || v.Name == "" || len(v.Name) > 160 {
 		return v, bad("名称必填；ID 使用小写字母开头的字母、数字、下划线或短横线（最多 64 字符）")
+	}
+	if kind == "providers" {
+		headers, err := normalizeProviderHeaders(v.Headers)
+		if err != nil {
+			return v, err
+		}
+		v.Headers = headers
+	} else {
+		v.Headers = nil
 	}
 	if len(input.Token) > 16000 || strings.ContainsAny(input.Token, "\x00\r\n") {
 		return v, bad("凭证格式无效")

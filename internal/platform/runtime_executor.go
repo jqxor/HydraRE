@@ -493,7 +493,7 @@ func (rt *RuntimeIntegration) execute(ctx context.Context, t Task, q QueueEntry,
 			token := actualToken
 			var judge guard.Judge
 			if token != "" && bundle.Provider.BaseURL != "" && bundle.Provider.Model != "" {
-				judge = guard.NewResponsesJudge(guard.JudgeConfig{ObserveUsage: func(response map[string]any) { rt.store.recordAuxiliaryUsage(t.ID, response) }, AuthMode: bundle.Provider.AuthMode, APIFormat: bundle.Provider.APIFormat, BaseURL: bundle.Provider.BaseURL, Model: bundle.Provider.Model, Token: token})
+				judge = guard.NewResponsesJudge(guard.JudgeConfig{ObserveUsage: func(response map[string]any) { rt.store.recordAuxiliaryUsage(t.ID, response) }, AuthMode: bundle.Provider.AuthMode, APIFormat: bundle.Provider.APIFormat, BaseURL: bundle.Provider.BaseURL, Model: bundle.Provider.Model, Token: token, Headers: bundle.Provider.Headers})
 			}
 			audit = newTaskGuard(ctx, rt, t, q, run.ID, spec.Workspace, secrets, judge)
 		}

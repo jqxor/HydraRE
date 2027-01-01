@@ -145,7 +145,7 @@ func (rt *RuntimeIntegration) reviewGuard(requestCtx context.Context, session *i
 	if err = rt.store.transaction(func(tx *sql.Tx) error { return save(tx, "guard_review", out.ID, out) }); err != nil {
 		return out, err
 	}
-	result, reviewErr := guard.AuditReview(ctx, guard.JudgeConfig{ObserveUsage: func(response map[string]any) { rt.store.recordAuxiliaryUsage(task.ID, response) }, AuthMode: provider.AuthMode, APIFormat: provider.APIFormat, BaseURL: provider.BaseURL, Model: provider.Model, Token: token}, role.Content+rawInformationPolicy()+localtime.Prompt(), input)
+	result, reviewErr := guard.AuditReview(ctx, guard.JudgeConfig{ObserveUsage: func(response map[string]any) { rt.store.recordAuxiliaryUsage(task.ID, response) }, AuthMode: provider.AuthMode, APIFormat: provider.APIFormat, BaseURL: provider.BaseURL, Model: provider.Model, Token: token, Headers: provider.Headers}, role.Content+rawInformationPolicy()+localtime.Prompt(), input)
 	out.Status = "completed"
 	if reviewErr != nil {
 		out.Status = "failed"

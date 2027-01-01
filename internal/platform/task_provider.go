@@ -6,6 +6,18 @@ import (
 	"strings"
 )
 
+func sameProviderHeaders(a, b map[string]string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for key, value := range a {
+		if b[key] != value {
+			return false
+		}
+	}
+	return true
+}
+
 // switchTaskProvider updates every frozen runtime bundle of a task with the
 // current provider configuration. Running workers keep their in-memory
 // snapshot until they are canceled by the runtime integration, which lets the
@@ -50,7 +62,7 @@ func (s *Store) switchTaskProvider(taskID, providerID string) (Task, bool, error
 			}
 			hasBundle = true
 			old := b.Provider
-			if old.ID != provider.ID || old.Name != provider.Name || old.Model != provider.Model || old.BaseURL != provider.BaseURL || old.APIFormat != provider.APIFormat || old.AuthMode != provider.AuthMode || old.ContextWindow != provider.ContextWindow || old.MaxOutputTokens != provider.MaxOutputTokens {
+			if old.ID != provider.ID || old.Name != provider.Name || old.Model != provider.Model || old.BaseURL != provider.BaseURL || old.APIFormat != provider.APIFormat || old.AuthMode != provider.AuthMode || old.ContextWindow != provider.ContextWindow || old.MaxOutputTokens != provider.MaxOutputTokens || !sameProviderHeaders(old.Headers, provider.Headers) {
 				oldLabel := strings.TrimSpace(old.Name + " / " + old.Model)
 				if old.Name == "" && old.Model == "" {
 					oldLabel = old.ID

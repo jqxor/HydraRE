@@ -219,7 +219,7 @@ func (rt *RuntimeIntegration) runUnpackAgent(ctx context.Context, t Task, stateI
 		}); err != nil {
 			return "", err
 		}
-		judge := guard.NewResponsesJudge(guard.JudgeConfig{ObserveUsage: func(response map[string]any) { rt.store.recordAuxiliaryUsage(t.ID, response) }, AuthMode: bundle.Provider.AuthMode, APIFormat: bundle.Provider.APIFormat, BaseURL: bundle.Provider.BaseURL, Model: bundle.Provider.Model, Token: providerToken})
+		judge := guard.NewResponsesJudge(guard.JudgeConfig{ObserveUsage: func(response map[string]any) { rt.store.recordAuxiliaryUsage(t.ID, response) }, AuthMode: bundle.Provider.AuthMode, APIFormat: bundle.Provider.APIFormat, BaseURL: bundle.Provider.BaseURL, Model: bundle.Provider.Model, Token: providerToken, Headers: bundle.Provider.Headers})
 		audit := newTaskGuard(ctx, rt, t, QueueEntry{Module: "reverse"}, stateID, root, secrets, judge)
 		callbacks.Approve = audit.approve
 		callbacks.BeforeTool = audit.beforeTool

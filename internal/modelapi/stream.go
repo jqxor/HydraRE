@@ -190,6 +190,7 @@ func (c *Client) streamOnce(ctx context.Context, input map[string]any, delta fun
 	} else {
 		req.Header.Set("Authorization", "Bearer "+c.Config.Token)
 	}
+	ApplyHeaders(req, c.Config.Headers)
 	resp, err := c.httpClient().Do(req)
 	if err != nil {
 		if ctx.Err() != nil {

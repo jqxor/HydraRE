@@ -38,7 +38,7 @@ var providerPresets = func() []providerPreset {
 }()
 
 func providerConfig(p RuntimeItem, token string) modelapi.Config {
-	return modelapi.Config{BaseURL: p.BaseURL, Model: p.Model, Token: token, Format: p.APIFormat, AuthMode: p.AuthMode, MaxOutputTokens: p.MaxOutputTokens}
+	return modelapi.Config{BaseURL: p.BaseURL, Model: p.Model, Token: token, Format: p.APIFormat, AuthMode: p.AuthMode, MaxOutputTokens: p.MaxOutputTokens, Headers: p.Headers}
 }
 func (s *Store) registerProviderRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/runtime/providers/test", s.handleProviderTest)
@@ -47,13 +47,20 @@ func (s *Store) registerProviderRoutes(mux *http.ServeMux) {
 	})
 	mux.HandleFunc("POST /api/runtime/providers/models", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
-			ProviderID string `json:"provider_id"`
-			AuthMode   string `json:"auth_mode"`
-			BaseURL    string `json:"base_url"`
-			APIFormat  string `json:"api_format"`
-			Token      string `json:"token"`
+			ProviderID string            `json:"provider_id"`
+			AuthMode   string            `json:"auth_mode"`
+			BaseURL    string            `json:"base_url"`
+			APIFormat  string            `json:"api_format"`
+			Token      string            `json:"token"`
+			Headers    map[string]string `json:"headers"`
 		}
 		if !jsonBody(w, r, &in) {
+			return
+		}
+		headersProvided := in.Headers != nil
+		headers, headerErr := normalizeProviderHeaders(in.Headers)
+		if headerErr != nil {
+			respond(w, 400, nil, headerErr)
 			return
 		}
 		in.Token = strings.TrimSpace(in.Token)
@@ -64,17 +71,24 @@ func (s *Store) registerProviderRoutes(mux *http.ServeMux) {
 			return
 		}
 		token := strings.TrimSpace(in.Token)
-		if token == "" && in.ProviderID != "" {
+		if in.ProviderID != "" && (token == "" || !headersProvided) {
 			e := s.transaction(func(tx *sql.Tx) error {
 				p, e := get[RuntimeItem](tx, "runtime_providers", "runtime_providers:"+in.ProviderID)
 				if e != nil {
 					return e
 				}
-				if modelapi.BaseURL(p.BaseURL) != in.BaseURL || modelapi.Format(p.APIFormat) != in.APIFormat || modelapi.EffectiveAuth(p.AuthMode, p.APIFormat) != modelapi.EffectiveAuth(in.AuthMode, in.APIFormat) {
-					return bad("地址或协议已变更，请重新输入 API Key 后获取模型")
+				sameTarget := modelapi.BaseURL(p.BaseURL) == in.BaseURL && modelapi.Format(p.APIFormat) == in.APIFormat && modelapi.EffectiveAuth(p.AuthMode, p.APIFormat) == modelapi.EffectiveAuth(in.AuthMode, in.APIFormat)
+				if !headersProvided && sameTarget {
+					headers = p.Headers
 				}
-				token, e = s.runtimeSecret(tx, p.CredentialRef)
-				return e
+				if token == "" {
+					if !sameTarget {
+						return bad("地址或协议已变更，请重新输入 API Key 后获取模型")
+					}
+					token, e = s.runtimeSecret(tx, p.CredentialRef)
+					return e
+				}
+				return nil
 			})
 			if e != nil {
 				respond(w, 400, nil, e)
@@ -87,7 +101,7 @@ func (s *Store) registerProviderRoutes(mux *http.ServeMux) {
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 		defer cancel()
-		models, truncated, e := modelapi.New(modelapi.Config{BaseURL: in.BaseURL, Format: in.APIFormat, AuthMode: in.AuthMode, Token: token}).Models(ctx)
+		models, truncated, e := modelapi.New(modelapi.Config{BaseURL: in.BaseURL, Format: in.APIFormat, AuthMode: in.AuthMode, Token: token, Headers: headers}).Models(ctx)
 		if e != nil {
 			respond(w, 502, nil, &Error{502, e.Error() + "；若服务未开放模型列表，可手工填写模型 ID"})
 			return
@@ -100,14 +114,21 @@ func (s *Store) registerProviderRoutes(mux *http.ServeMux) {
 // of model discovery, and never creates a provider or a task.
 func (s *Store) handleProviderTest(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		ProviderID string `json:"provider_id"`
-		BaseURL    string `json:"base_url"`
-		APIFormat  string `json:"api_format"`
-		AuthMode   string `json:"auth_mode"`
-		Token      string `json:"token"`
-		Model      string `json:"model"`
+		ProviderID string            `json:"provider_id"`
+		BaseURL    string            `json:"base_url"`
+		APIFormat  string            `json:"api_format"`
+		AuthMode   string            `json:"auth_mode"`
+		Token      string            `json:"token"`
+		Model      string            `json:"model"`
+		Headers    map[string]string `json:"headers"`
 	}
 	if !jsonBody(w, r, &in) {
+		return
+	}
+	headersProvided := in.Headers != nil
+	headers, headerErr := normalizeProviderHeaders(in.Headers)
+	if headerErr != nil {
+		respond(w, 400, nil, headerErr)
 		return
 	}
 	in.Token = strings.TrimSpace(in.Token)
@@ -118,17 +139,24 @@ func (s *Store) handleProviderTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	token := strings.TrimSpace(in.Token)
-	if token == "" && in.ProviderID != "" {
+	if in.ProviderID != "" && (token == "" || !headersProvided) {
 		err := s.transaction(func(tx *sql.Tx) error {
 			p, err := get[RuntimeItem](tx, "runtime_providers", "runtime_providers:"+in.ProviderID)
 			if err != nil {
 				return err
 			}
-			if modelapi.BaseURL(p.BaseURL) != in.BaseURL || modelapi.Format(p.APIFormat) != in.APIFormat || modelapi.EffectiveAuth(p.AuthMode, p.APIFormat) != modelapi.EffectiveAuth(in.AuthMode, in.APIFormat) {
-				return bad("地址或协议已变更，请重新输入 API Key 后测试")
+			sameTarget := modelapi.BaseURL(p.BaseURL) == in.BaseURL && modelapi.Format(p.APIFormat) == in.APIFormat && modelapi.EffectiveAuth(p.AuthMode, p.APIFormat) == modelapi.EffectiveAuth(in.AuthMode, in.APIFormat)
+			if !headersProvided && sameTarget {
+				headers = p.Headers
 			}
-			token, err = s.runtimeSecret(tx, p.CredentialRef)
-			return err
+			if token == "" {
+				if !sameTarget {
+					return bad("地址或协议已变更，请重新输入 API Key 后测试")
+				}
+				token, err = s.runtimeSecret(tx, p.CredentialRef)
+				return err
+			}
+			return nil
 		})
 		if err != nil {
 			respond(w, 400, nil, err)
@@ -140,7 +168,7 @@ func (s *Store) handleProviderTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	start := time.Now()
-	client := modelapi.New(modelapi.Config{BaseURL: in.BaseURL, Format: in.APIFormat, AuthMode: in.AuthMode, Model: in.Model, Token: token})
+	client := modelapi.New(modelapi.Config{BaseURL: in.BaseURL, Format: in.APIFormat, AuthMode: in.AuthMode, Model: in.Model, Token: token, Headers: headers})
 	response, attempts, err := testModelConnection(r.Context(), 250*time.Millisecond, func(ctx context.Context) (map[string]any, error) {
 		return client.Respond(ctx, map[string]any{"input": "Reply OK.", "max_output_tokens": 32, "tools": []any{}, "tool_choice": "none"})
 	})

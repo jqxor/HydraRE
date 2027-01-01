@@ -187,3 +187,37 @@ it('assigns a free provider ID when a template already exists',async()=>{
  chooseTemplate('glm');expect(JSON.parse(screen.getByLabelText('配置草稿').textContent!).id).toBe('glm-3')
  chooseTemplate('xai');expect(JSON.parse(screen.getByLabelText('配置草稿').textContent!).id).toBe('xai-2')
 })
+
+it('parses custom request headers and sends them with model discovery and connection tests',async()=>{
+ const fetcher=vi.fn(async(path:string,_init?:RequestInit)=>{
+  if(path.includes('presets'))return jsonResponse({presets:[]})
+  if(path.includes('/providers/models'))return jsonResponse({models:[],truncated:false})
+  if(path.includes('/providers/test'))return jsonResponse({ok:true})
+  return jsonResponse({})
+ })
+ vi.stubGlobal('fetch',fetcher)
+ render(<Editor initial={{headers:{'X-Saved':'saved'}}}/>)
+ expect(screen.getByLabelText('自定义请求头')).toHaveValue('X-Saved: saved')
+ fireEvent.change(screen.getByLabelText('自定义请求头'),{target:{value:'X-Custom: one\nX-Trace: two'}})
+ expect(JSON.parse(screen.getByLabelText('配置草稿').textContent!).headers).toEqual({'X-Custom':'one','X-Trace':'two'})
+ fireEvent.change(screen.getByLabelText('API Key'),{target:{value:'synthetic-key'}})
+ fireEvent.change(screen.getByLabelText('模型 ID'),{target:{value:'fixture-model'}})
+ fireEvent.click(screen.getByRole('button',{name:'一键获取模型列表'}))
+ await waitFor(()=>expect(fetcher.mock.calls.some(([path])=>String(path).includes('/providers/models'))).toBe(true))
+ const modelsCall=fetcher.mock.calls.find(([path])=>String(path).includes('/providers/models'))!
+ expect(JSON.parse(String(modelsCall[1]?.body)).headers).toEqual({'X-Custom':'one','X-Trace':'two'})
+ fireEvent.click(screen.getByRole('button',{name:'测试模型连接'}))
+ await waitFor(()=>expect(fetcher.mock.calls.some(([path])=>String(path).includes('/providers/test'))).toBe(true))
+ const testCall=fetcher.mock.calls.find(([path])=>String(path).includes('/providers/test'))!
+ expect(JSON.parse(String(testCall[1]?.body)).headers).toEqual({'X-Custom':'one','X-Trace':'two'})
+})
+
+it('imports custom request headers from a JSON provider config',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>jsonResponse({presets:[]})))
+ render(<Editor/>)
+ fireEvent.click(screen.getByRole('button',{name:'导入 JSON 配置'}))
+ fireEvent.change(screen.getByLabelText('模型配置 JSON'),{target:{value:JSON.stringify({name:'Header model',base_url:'https://header.example.test/v1',api_format:'chat_completions',headers:{'X-Imported':'value'}})}})
+ fireEvent.click(screen.getByRole('button',{name:'读取配置'}))
+ expect(screen.getByLabelText('自定义请求头')).toHaveValue('X-Imported: value')
+ expect(JSON.parse(screen.getByLabelText('配置草稿').textContent!).headers).toEqual({'X-Imported':'value'})
+})

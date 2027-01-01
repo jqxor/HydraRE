@@ -275,7 +275,7 @@ func (rt *RuntimeIntegration) replayTraffic(ctx context.Context, flowID string, 
 		if err != nil {
 			return zero, &Error{403, "无法读取护栏复核配置"}
 		}
-		judge := guard.NewResponsesJudge(guard.JudgeConfig{ObserveUsage: func(response map[string]any) { rt.store.recordAuxiliaryUsage(task.ID, response) }, AuthMode: bundle.Provider.AuthMode, APIFormat: bundle.Provider.APIFormat, BaseURL: bundle.Provider.BaseURL, Model: bundle.Provider.Model, Token: token})
+		judge := guard.NewResponsesJudge(guard.JudgeConfig{ObserveUsage: func(response map[string]any) { rt.store.recordAuxiliaryUsage(task.ID, response) }, AuthMode: bundle.Provider.AuthMode, APIFormat: bundle.Provider.APIFormat, BaseURL: bundle.Provider.BaseURL, Model: bundle.Provider.Model, Token: token, Headers: bundle.Provider.Headers})
 		audit := newTaskGuard(ctx, rt, task, QueueEntry{ID: queueID, Module: module}, runID, directory, newSecretSet(), judge)
 		audit.secrets.add(token)
 		command := replayCommand(request, body)

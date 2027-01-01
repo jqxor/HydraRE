@@ -707,7 +707,7 @@ func (rt *RuntimeIntegration) runReportWriter(ctx context.Context, t Task, facts
 		return rt.recordNativeOperation(t, RuntimeRun{ID: job.ID, TaskID: t.ID, ProjectID: t.ProjectID, Module: "report"}, op, secrets)
 	}}
 	if !spec.GuardDisabled {
-		judge := guard.NewResponsesJudge(guard.JudgeConfig{ObserveUsage: func(response map[string]any) { rt.store.recordAuxiliaryUsage(t.ID, response) }, AuthMode: bundle.Provider.AuthMode, APIFormat: bundle.Provider.APIFormat, BaseURL: bundle.Provider.BaseURL, Model: bundle.Provider.Model, Token: providerToken})
+		judge := guard.NewResponsesJudge(guard.JudgeConfig{ObserveUsage: func(response map[string]any) { rt.store.recordAuxiliaryUsage(t.ID, response) }, AuthMode: bundle.Provider.AuthMode, APIFormat: bundle.Provider.APIFormat, BaseURL: bundle.Provider.BaseURL, Model: bundle.Provider.Model, Token: providerToken, Headers: bundle.Provider.Headers})
 		audit := newTaskGuard(ctx, rt, t, QueueEntry{Module: "report"}, job.ID, root, secrets, judge)
 		callbacks.Approve = audit.approve
 		callbacks.BeforeTool = audit.beforeTool

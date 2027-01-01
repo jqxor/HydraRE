@@ -22,6 +22,7 @@ type JudgeConfig struct {
 	BaseURL      string
 	Model        string
 	Token        string
+	Headers      map[string]string
 	Client       *http.Client
 }
 
@@ -61,7 +62,7 @@ func (j *ResponsesJudge) Review(ctx context.Context, req Request) (JudgeVerdict,
 		"store":        false,
 	}
 	if modelapi.Format(j.config.APIFormat) != modelapi.Responses {
-		response, e := modelapi.New(modelapi.Config{BaseURL: j.config.BaseURL, Model: j.config.Model, Token: j.config.Token, Format: j.config.APIFormat, AuthMode: j.config.AuthMode, Client: j.config.Client}).Respond(ctx, request)
+		response, e := modelapi.New(modelapi.Config{BaseURL: j.config.BaseURL, Model: j.config.Model, Token: j.config.Token, Format: j.config.APIFormat, AuthMode: j.config.AuthMode, Headers: j.config.Headers, Client: j.config.Client}).Respond(ctx, request)
 		if e != nil {
 			return JudgeVerdict{}, e
 		}
@@ -85,6 +86,7 @@ func (j *ResponsesJudge) Review(ctx context.Context, req Request) (JudgeVerdict,
 	} else {
 		httpReq.Header.Set("Authorization", "Bearer "+j.config.Token)
 	}
+	modelapi.ApplyHeaders(httpReq, j.config.Headers)
 	resp, err := j.config.Client.Do(httpReq)
 	if err != nil {
 		return JudgeVerdict{}, fmt.Errorf("请求复核模型失败：%w", err)

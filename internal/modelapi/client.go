@@ -31,6 +31,7 @@ type Config struct {
 	Client                        *http.Client
 	CompactionKey                 []byte
 	ObserveError                  func(Diagnostic)
+	Headers                       map[string]string
 }
 type Client struct {
 	Config Config
@@ -93,7 +94,34 @@ func New(config Config) *Client {
 	} else {
 		config.CompactionKey = append([]byte{}, config.CompactionKey...)
 	}
+	if len(config.Headers) > 0 {
+		headers := make(map[string]string, len(config.Headers))
+		for name, value := range config.Headers {
+			headers[name] = value
+		}
+		config.Headers = headers
+	}
 	return &Client{Config: config}
+}
+
+// ApplyHeaders merges provider-configured request headers after the protocol's
+// default headers, so a custom header can override defaults such as auth or
+// anthropic-version when an endpoint requires it.
+func ApplyHeaders(req *http.Request, headers map[string]string) {
+	if req == nil || len(headers) == 0 {
+		return
+	}
+	for rawName, value := range headers {
+		name := strings.TrimSpace(rawName)
+		if name == "" {
+			continue
+		}
+		if strings.EqualFold(name, "Host") {
+			req.Host = value
+			continue
+		}
+		req.Header.Set(name, value)
+	}
 }
 func (c *Client) httpClient() *http.Client {
 	if c.Config.Client != nil {
@@ -125,6 +153,7 @@ func (c *Client) request(ctx context.Context, method, path string, body any) (ma
 	} else {
 		request.Header.Set("Authorization", "Bearer "+c.Config.Token)
 	}
+	ApplyHeaders(request, c.Config.Headers)
 	response, e := c.httpClient().Do(request)
 	if e != nil {
 		if ctx.Err() != nil {
