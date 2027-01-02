@@ -11,7 +11,7 @@ import './queue-plans.css'
 export type {QueueEntry,QueueState} from './queueBoard'
 
 type Dragging={ids:string[];revision:number}
-const stateNames:Record<string,string>={running:'执行中',queued:'等待执行',available:'未排队',draft:'未启动',paused:'已暂停',failed:'执行失败',cancelled:'已取消',waiting_device:'等待设备',waiting_user:'等待人工条件',needs_evidence:'等待补证',interrupted:'已中断'}
+const stateNames:Record<string,string>={running:'执行中',queued:'等待执行',available:'未排队',draft:'未启动',paused:'已暂停',failed:'执行失败',blocked:'执行阻塞',cancelled:'已取消',waiting_device:'等待设备',waiting_user:'等待人工条件',needs_evidence:'等待补证',interrupted:'已中断'}
 const targetKey=(target:QueueDrop|null)=>target?target.kind==='shelf'?'shelf':target.kind==='insert'?`insert:${target.index}`:`merge:${target.taskId}`:''
 
 export default function QueuePage({onOpenTask}:{onOpenTask:(entry:QueueEntry)=>void}){
@@ -39,11 +39,16 @@ export default function QueuePage({onOpenTask}:{onOpenTask:(entry:QueueEntry)=>v
  function hasQueuedSource(){return !!drag.current?.ids.some(id=>queue.waiting.some(entry=>entry.task_id===id))}
 
  async function perform(path:string,body:unknown,method='POST',message=''){
-  if(mutation.current)return
+  if(mutation.current)return false
   mutation.current=true;epoch.current++;setBusy(true);setError('');setNotice('')
-  try{const result=await api<QueueState>(path,body,method);if(alive.current){setQueue(result);setNotice(message)}}
-  catch(reason){if(alive.current)setError((reason as Error).message);await load()}
+  try{const result=await api<QueueState>(path,body,method);if(alive.current){setQueue(result);setNotice(message)}return true}
+  catch(reason){if(alive.current)setError((reason as Error).message);await load();return false}
   finally{mutation.current=false;if(alive.current)setBusy(false)}
+ }
+ async function cancelTask(entry:QueueEntry){
+  if(busy||mutation.current)return
+  const cancelled=await perform(`/api/queue/tasks/${encodeURIComponent(entry.task_id)}/cancel`,{},'POST','任务已取消并移出执行队列，已有证据保留。')
+  if(cancelled&&alive.current)setSelectedId('')
  }
  function updateHover(target:QueueDrop|null){if(targetKey(hoverRef.current)===targetKey(target))return;hoverRef.current=target;setHover(target)}
  function end(){drag.current=null;setDragging(null);updateHover(null)}
@@ -148,6 +153,7 @@ export default function QueuePage({onOpenTask}:{onOpenTask:(entry:QueueEntry)=>v
   </section>
  }
  const status=selected?.task_summary?.status||selected?.status||''
+ const cancellable=!!selected&&!['completed','cancelled','deleting'].includes(status)
  return <div className="queue-page">
   <IntegrationHeading eyebrow="EXECUTION WORKSPACE" title="执行队列" description="上下拖动调整顺序，拖到另一张卡片上组成并行组，拖到间隙即可拆出。" action={<ActionButton icon="refresh" disabled={busy} onClick={()=>{setError('');void load()}}>刷新</ActionButton>}/>
   {(error||loadError)&&<IntegrationError retry={()=>{setError('');void load()}}>{error||loadError}</IntegrationError>}
@@ -181,10 +187,11 @@ export default function QueuePage({onOpenTask}:{onOpenTask:(entry:QueueEntry)=>v
       <ActionButton icon="arrow" onClick={()=>onOpenTask(selected)}>打开任务详情</ActionButton>
      </div>
      <div className="queue-detail-actions">
-      {selected.status==='running'?<><p>当前回合执行中，暂停后可重新编排。</p><ActionButton icon="pause" disabled={busy||selected.execution_active&&status!=='running'} onClick={()=>void perform(`/api/tasks/${selected.task_id}/pause`,{},'POST','任务已暂停，待回合退出后可拖动。')}>暂停任务</ActionButton><ActionButton disabled={busy} onClick={()=>void perform(`/api/queue/tasks/${selected.task_id}/cancel`,{})}>停止任务</ActionButton></>:<>
+      {selected.status==='running'?<><p>当前回合执行中，暂停后可重新编排。</p><ActionButton icon="pause" disabled={busy||selected.execution_active&&status!=='running'} onClick={()=>void perform(`/api/tasks/${selected.task_id}/pause`,{},'POST','任务已暂停，待回合退出后可拖动。')}>暂停任务</ActionButton>{cancellable&&<ActionButton icon="stop" disabled={busy} onClick={()=>void cancelTask(selected)}>取消任务</ActionButton>}</>:<>
        <h4>排队操作</h4>
        {chosenStage<0?<ActionButton icon="plus" disabled={busy||!movable(selected)} onClick={()=>void saveDrop([selected.task_id],{kind:'insert',index:stages.length})}>加入队列</ActionButton>:<div className="queue-detail-order"><ActionButton disabled={busy||!movable(selected)||!chosenParallel&&chosenStage===0} onClick={()=>move(selected,-1)} aria-label={`上移 ${selected.task_name}`}>{chosenParallel?'单独排在组前':'上移'}</ActionButton><ActionButton disabled={busy||!movable(selected)||!chosenParallel&&chosenStage===stages.length-1} onClick={()=>move(selected,1)} aria-label={`下移 ${selected.task_name}`}>{chosenParallel?'移出并行组':'下移'}</ActionButton><ActionButton icon="close" disabled={busy} onClick={()=>void saveDrop([selected.task_id],{kind:'shelf'})}>移出队列</ActionButton></div>}
        <label className="queue-merge-picker">与另一任务并行<select aria-label="选择要合并的任务" value={mergeId} disabled={busy||!movable(selected)} onChange={event=>setMergeId(event.target.value)}><option value="">选择任务…</option>{eligible.filter(entry=>entry.task_id!==selected.task_id&&!stages[chosenStage]?.includes(entry.task_id)).map(entry=><option key={entry.task_id} value={entry.task_id}>{entry.task_name} · {entry.device_serial||'未绑定设备'}</option>)}</select></label><ActionButton icon="folder" disabled={busy||!mergeId} onClick={()=>void saveDrop([selected.task_id],{kind:'merge',taskId:mergeId})}>合并为并行组</ActionButton>
+        {cancellable&&<ActionButton icon="stop" disabled={busy} onClick={()=>void cancelTask(selected)}>取消任务</ActionButton>}
       </>}
      </div>
     </>:<IntegrationEmpty icon="route" title="还没有任务">创建任务后，可在这里查看摘要并拖动排队。</IntegrationEmpty>}

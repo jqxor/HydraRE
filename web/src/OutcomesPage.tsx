@@ -92,7 +92,7 @@ export default function OutcomesPage({ tasks, projects, onOpenTask, selection = 
   }
 
   return <>
-    <IntegrationHeading eyebrow="OUTCOME SUMMARY" title="成果总结" description="按任务汇总分析成果；每个发现拥有独立报告页面，点击进入查看合并后的验证记录与证据。"/>
+    <IntegrationHeading eyebrow="OUTCOME SUMMARY" title="成果总结" description="按任务汇总分析成果；已取消任务不列入，每个发现拥有独立报告页面，点击查看合并后的验证记录与证据。"/>
     <div className="outcome-stats" aria-label="成果统计">
       {metrics.map(([label, value]) => <div key={label} className={label === '漏洞发现' ? 'outcome-stat-total' : ''}><span>{label}</span><strong>{number(value)}</strong></div>)}
     </div>

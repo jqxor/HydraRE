@@ -114,4 +114,11 @@ describe('outcome summary', () => {
     expect(markdown).not.toContain('导出组件越权')
     expect(markdown).not.toContain('日志证据')
   })
+
+  it('omits cancelled tasks from outcome summaries', () => {
+    const cancelled: Task = { ...task, id: 't-cancelled', name: '已取消任务', status: 'cancelled', findings: [] }
+    const report = buildOutcomeReport([task, cancelled], [project])
+    expect(report.tasks).toBe(1)
+    expect(report.items.map(item => item.task.id)).toEqual(['t1'])
+  })
 })

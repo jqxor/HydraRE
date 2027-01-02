@@ -104,11 +104,12 @@ export function buildOutcomeTask(task: Task, projects: Project[]): OutcomeTask {
 }
 
 export function buildOutcomeReport(tasks: Task[], projects: Project[]): OutcomeReport {
-  const items = tasks.map(task => buildOutcomeTask(task, projects))
+  const active = tasks.filter(task => task.status !== 'cancelled')
+  const items = active.map(task => buildOutcomeTask(task, projects))
     .sort((a, b) => (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0))
   const severity: OutcomeSeverity = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }
   const report: OutcomeReport = {
-    projects: new Set(tasks.map(task => task.project_id).filter(Boolean)).size,
+    projects: new Set(active.map(task => task.project_id).filter(Boolean)).size,
     tasks: items.length, tasksWithFindings: 0, findings: 0, confirmed: 0, dynamicTested: 0, pending: 0,
     simulated: 0, severity, evidence: 0, items,
   }

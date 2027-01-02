@@ -610,7 +610,7 @@ func (s *Store) Queue() (QueueState, error) {
 			byID[v.ID] = v
 		}
 		for _, t := range tasks {
-			if t.Status == "completed" || t.Status == "deleting" {
+			if t.Status == "completed" || t.Status == "cancelled" || t.Status == "deleting" {
 				continue
 			}
 			for _, module := range queueModules(t) {

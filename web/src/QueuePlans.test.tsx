@@ -23,6 +23,12 @@ function setup(value=initial,conflict=false){
    return response(structuredClone(queue))
   }
   if(path==='/api/queue/tasks/start'){queue={...queue,revision:queue.revision+1,dispatch_paused:false};return response(structuredClone(queue))}
+  if(path.startsWith('/api/queue/tasks/')&&path.endsWith('/cancel')){
+   if(conflict){queue.revision++;return response({error:'任务已变化，请刷新后重试'},409)}
+   const id=decodeURIComponent(path.split('/')[4])
+   queue={...queue,revision:queue.revision+1,running:queue.running.filter(task=>task.task_id!==id),waiting:queue.waiting.filter(task=>task.task_id!==id),available:queue.available.filter(task=>task.task_id!==id)}
+   return response(structuredClone(queue))
+  }
   throw new Error(`unexpected API ${path}`)
  })
  vi.stubGlobal('fetch',fetcher);const view=render(<QueuePage onOpenTask={vi.fn()}/>);return{fetcher,...view}
@@ -117,4 +123,17 @@ it('supports touch return and preserves the committed queue after stale dequeue 
   expect(await screen.findByRole('alert')).toHaveTextContent('队列已变化');expect(fetcher.mock.calls.some(([path])=>path==='/api/queue/tasks/dequeue')).toBe(true)
   expect(container.querySelector('.queue-pending [data-queue-target="A"]')).not.toBeNull()
  }finally{Object.defineProperty(document,'elementFromPoint',{configurable:true,value:previous})}
+})
+it('cancels a blocked shelf task from the queue and frees the shelf',async()=>{
+ const base=entry('X','device-x')
+ const blocked={...base,status:'available',task_summary:{...base.task_summary!,status:'blocked'}}
+ const {fetcher}=setup({...initial,running:[],waiting:[],available:[blocked]})
+ fireEvent.click(await screen.findByRole('button',{name:'查看任务摘要 任务 X'}))
+ const cancel=await screen.findByRole('button',{name:'取消任务'})
+ expect(cancel).toBeEnabled()
+ fireEvent.click(cancel)
+ await waitFor(()=>expect(fetcher).toHaveBeenCalledWith('/api/queue/tasks/X/cancel',expect.objectContaining({method:'POST',body:'{}'})))
+ expect(await screen.findByText('没有未排队的任务。')).toBeInTheDocument()
+ expect(screen.queryByRole('button',{name:'查看任务摘要 任务 X'})).not.toBeInTheDocument()
+ expect(screen.getByText(/任务已取消并移出执行队列/)).toBeInTheDocument()
 })
