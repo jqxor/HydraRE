@@ -136,6 +136,7 @@ func TestToolStatsBackfillsHistoricalRecordsIdempotently(t *testing.T) {
 		{ID: "audit_hist_external", Time: "2027-01-01T10:02:00+08:00", Actor: "ai", Source: "http", Action: "POST /api/internal/mcp/call", Summary: "调用任务工具", Status: "failure", ProjectID: project.ID, TaskID: task.ID, TaskName: task.Name, Module: "backend", Method: "POST", Path: "/api/internal/mcp/call", Details: map[string]any{"request": map[string]any{"server": "rea-mcp", "tool": "get_page"}}},
 		{ID: "audit_hist_native", Time: "2027-01-01T10:03:00+08:00", Actor: "ai", Source: "native", Action: "mcpToolCall", Summary: "调用 MCP 工具", Status: "success", ProjectID: project.ID, TaskID: task.ID, TaskName: task.Name, Module: "backend", Details: map[string]any{"server": "rea-mcp", "tool": "rea-mcp__get_page"}},
 		{ID: "audit_hist_read", Time: "2027-01-01T10:04:00+08:00", Actor: "ai", Source: "native", Action: "dynamicToolCall", Summary: "调用动态工具", Status: "success", ProjectID: project.ID, TaskID: task.ID, TaskName: task.Name, Module: "backend", Details: map[string]any{"tool": "read", "arguments": map[string]any{"path": ".agents/skills/alpha-skill/SKILL.md"}}},
+		{ID: "audit_hist_command", Time: "2027-01-01T10:05:00+08:00", Actor: "ai", Source: "native", Action: "command", Summary: "执行命令", Status: "success", ProjectID: project.ID, TaskID: task.ID, TaskName: task.Name, Module: "backend", Details: map[string]any{"command": "cat .agents/skills/alpha-skill/SKILL.md | head -40"}},
 	}
 	for _, entry := range entries {
 		if err := s.recordOperation(entry); err != nil {
@@ -150,7 +151,7 @@ func TestToolStatsBackfillsHistoricalRecordsIdempotently(t *testing.T) {
 	}
 	handler := testHandler(t, s)
 	first := decodeToolStats(t, handler)
-	if first.SkillTotalUses != 2 {
+	if first.SkillTotalUses != 3 {
 		t.Fatalf("backfilled skill uses mismatch: %+v", first.Skills)
 	}
 	if first.HostMCPTotalUses != 1 || first.ExternalMCPTotalUses != 2 || first.MCPTotalUses != 3 {
@@ -213,6 +214,7 @@ func TestToolStatsPathMappingAndSkillPath(t *testing.T) {
 	for path, want := range map[string]string{
 		".agents/skills/alpha-skill/SKILL.md":                  "alpha-skill",
 		"E:\\work\\.agents\\skills\\jsb-chain-probe\\SKILL.md": "jsb-chain-probe",
+		".agents/skills/runtime-environment/SKILL.md":          "",
 		"../.agents/skills/not-a-skill/other.md":               "",
 		".agents/skills/alpha-skill/reference/guide.md":        "",
 		"task-context.json":                                    "",
@@ -220,6 +222,15 @@ func TestToolStatsPathMappingAndSkillPath(t *testing.T) {
 		if got := skillIDFromPath(path); got != want {
 			t.Fatalf("skill path %q => %q, want %q", path, got, want)
 		}
+	}
+	if got := skillIDsFromCommand("cd .hydrare-tmp && cat .agents/skills/alpha-skill/SKILL.md | tail -c 2000"); len(got) != 1 || got[0] != "alpha-skill" {
+		t.Fatalf("command skill read detection mismatch: %v", got)
+	}
+	if got := skillIDsFromCommand("ls .agents/skills/alpha-skill/"); len(got) != 0 {
+		t.Fatalf("directory listing must not count as skill use: %v", got)
+	}
+	if got := skillIDsFromCommand("cat .agents/skills/runtime-environment/SKILL.md"); len(got) != 0 {
+		t.Fatalf("auto-injected environment skill must not count as a catalog skill: %v", got)
 	}
 	if !strings.Contains(mcpToolNameForPath("/api/internal/work/skill_load"), "skill_load") {
 		t.Fatal("skill_load path mapping missing")

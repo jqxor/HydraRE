@@ -129,7 +129,7 @@ func (s *Store) initToolUsage() error {
 	}
 	return s.transaction(func(tx *sql.Tx) error {
 		var marker string
-		err := tx.QueryRow("SELECT id FROM tool_usage_migrations WHERE id='backfill-v1'").Scan(&marker)
+		err := tx.QueryRow("SELECT id FROM tool_usage_migrations WHERE id='backfill-v2'").Scan(&marker)
 		if err == nil {
 			return nil
 		}
@@ -139,7 +139,7 @@ func (s *Store) initToolUsage() error {
 		if err = backfillToolUsageTx(tx); err != nil {
 			return err
 		}
-		_, err = tx.Exec("INSERT INTO tool_usage_migrations(id) VALUES('backfill-v1')")
+		_, err = tx.Exec("INSERT OR IGNORE INTO tool_usage_migrations(id) VALUES('backfill-v2')")
 		return err
 	})
 }
@@ -215,7 +215,7 @@ func backfillToolUsageTx(tx *sql.Tx) error {
 			audits.Close()
 			return err
 		}
-		if !bytes.Contains(raw, []byte("/api/internal/")) && !bytes.Contains(raw, []byte(`"action":"mcpToolCall"`)) && !bytes.Contains(raw, []byte(`"action":"dynamicToolCall"`)) {
+		if !bytes.Contains(raw, []byte("/api/internal/")) && !bytes.Contains(raw, []byte(`"action":"mcpToolCall"`)) && !bytes.Contains(raw, []byte(`"action":"dynamicToolCall"`)) && !bytes.Contains(raw, []byte(`"action":"command"`)) {
 			continue
 		}
 		var entry OperationAudit
@@ -300,6 +300,21 @@ func toolUsageFromAudit(entry OperationAudit, skillNames map[string]string) []to
 		}
 		use := CapabilityUse{ID: entry.ID, Kind: "skill", CapabilityID: skillID, Name: name, Module: entry.Module, RunID: entry.RunID, Status: "loaded", Source: "native_file_read", CreatedAt: entry.Time, UpdatedAt: entry.Time}
 		return []toolUseRow{skillUseRow(entry.TaskID, entry.ProjectID, entry.TaskName, entry.Module, entry.RunID, use)}
+	case "command":
+		command := stringValue(entry.Details["command"])
+		if command == "" {
+			return nil
+		}
+		rows := []toolUseRow{}
+		for _, skillID := range skillIDsFromCommand(command) {
+			name := skillNames[skillID]
+			if name == "" {
+				name = skillID
+			}
+			use := CapabilityUse{ID: entry.ID + "_skill_" + skillID, Kind: "skill", CapabilityID: skillID, Name: name, Module: entry.Module, RunID: entry.RunID, Status: "loaded", Source: "command_skill_read", CreatedAt: entry.Time, UpdatedAt: entry.Time}
+			rows = append(rows, skillUseRow(entry.TaskID, entry.ProjectID, entry.TaskName, entry.Module, entry.RunID, use))
+		}
+		return rows
 	}
 	return nil
 }
@@ -397,6 +412,18 @@ func upsertToolUseTx(tx *sql.Tx, row toolUseRow) error {
 	return err
 }
 
+func validSkillID(value string) bool {
+	if value == "" || value == runtimeEnvironmentSkillID {
+		return false
+	}
+	for _, ch := range value {
+		if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '-' || ch == '_') {
+			return false
+		}
+	}
+	return true
+}
+
 func skillIDFromPath(value string) string {
 	normalized := strings.ReplaceAll(strings.TrimSpace(value), "\\", "/")
 	marker := ".agents/skills/"
@@ -406,15 +433,34 @@ func skillIDFromPath(value string) string {
 	}
 	rest := normalized[index+len(marker):]
 	parts := strings.Split(rest, "/")
-	if len(parts) < 2 || parts[0] == "" || parts[len(parts)-1] != "SKILL.md" {
+	if len(parts) < 2 || !validSkillID(parts[0]) || parts[len(parts)-1] != "SKILL.md" {
 		return ""
 	}
-	for _, ch := range parts[0] {
-		if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '-' || ch == '_') {
-			return ""
-		}
-	}
 	return parts[0]
+}
+
+// skillIDsFromCommand detects shell commands that read a Skill file directly
+// (for example `cat .agents/skills/x/SKILL.md`) so those loads are counted even
+// when the agent bypasses skill_load.
+func skillIDsFromCommand(command string) []string {
+	normalized := strings.ReplaceAll(command, "\\", "/")
+	marker := ".agents/skills/"
+	seen := map[string]bool{}
+	out := []string{}
+	for {
+		index := strings.Index(normalized, marker)
+		if index < 0 {
+			break
+		}
+		normalized = normalized[index+len(marker):]
+		id, rest, ok := strings.Cut(normalized, "/")
+		if !ok || !validSkillID(id) || !strings.HasPrefix(rest, "SKILL.md") || seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, id)
+	}
+	return out
 }
 
 func mcpToolNameForPath(path string) string {

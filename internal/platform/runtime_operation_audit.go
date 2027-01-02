@@ -131,6 +131,41 @@ func (rt *RuntimeIntegration) recordNativeOperation(task Task, run RuntimeRun, o
 				}
 			}
 		}
+		if (op.Tool == "shell" || op.Tool == "bash" || op.Type == "commandExecution") && op.Phase == "completed" && op.Status == "completed" {
+			command := op.Command
+			if args, ok := entry.Details["arguments"].(map[string]any); ok {
+				if value, ok := args["command"].(string); ok && value != "" {
+					command = value
+				}
+			}
+			if ids := skillIDsFromCommand(command); len(ids) > 0 {
+				current, err := get[Task](tx, "task", task.ID)
+				if err != nil {
+					return err
+				}
+				if bundle := runtimeForModule(current, run.Module); bundle != nil {
+					matched := false
+					for _, skill := range bundle.Skills {
+						for _, id := range ids {
+							if skill.ID != id {
+								continue
+							}
+							use := CapabilityUse{ID: key + "_skill_" + skill.ID, Kind: "skill", CapabilityID: skill.ID, Name: skill.Name, Module: run.Module, RunID: run.ID, ThreadID: op.ThreadID, Status: "loaded", Source: "command_skill_read"}
+							putCapabilityUse(&current, use)
+							if err = recordSkillUseTx(tx, current, run.Module, run.ID, use); err != nil {
+								return err
+							}
+							matched = true
+						}
+					}
+					if matched {
+						if err = save(tx, "task", current.ID, current); err != nil {
+							return err
+						}
+					}
+				}
+			}
+		}
 		if op.Type == "mcpToolCall" && op.Server != "" && op.Server != reservedIntelMCPID && op.Tool != "" {
 			toolName := strings.TrimPrefix(op.Tool, op.Server+"__")
 			if toolName == "" {
