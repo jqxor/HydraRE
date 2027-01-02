@@ -389,6 +389,7 @@ func (rt *RuntimeIntegration) execute(ctx context.Context, t Task, q QueueEntry,
 	intelToken, session := rt.issueIntelSession(t.ProjectID, t.ID, q.ID, run.ID, newSecretSet())
 	defer rt.revokeIntelSession(session)
 	if session != nil {
+		session.taskName, session.module = t.Name, q.Module
 		session.mu.Lock()
 		session.context = ctx
 		session.mu.Unlock()

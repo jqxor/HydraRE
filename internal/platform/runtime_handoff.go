@@ -368,7 +368,8 @@ func runtimeBootstrapPrompt(module string) string {
 	if module != validationModule {
 		planHint = "、handoff/" + module + "/plan.json"
 	}
-	text := fmt.Sprintf(`执行当前 %s 模块。先读 AGENTS.md、task-guard-policy.json、task-context.json、task-goal.md、handoff/goal-review.json、handoff/%s/context.json、handoff/%s/resume.md%s 与 intelligence/README.md、knowledge/README.md；完整验收要求在 task-goal.md，不得省略。
+	text := fmt.Sprintf(`执行当前 %s 模块。先读环境（AGENTS.md 环境段、runtime-environment Skill）与 task-context.json、task-goal.md、task-guard-policy.json、handoff/goal-review.json、handoff/%s/context.json、handoff/%s/resume.md%s 与 intelligence/README.md、knowledge/README.md；完整验收要求在 task-goal.md，不得省略。
+环境已由宿主准备，勿重复环境探测；设备状态以最新 device_status 为准，不沿用旧“离线”结论。
 沿清单读取相关的实际代码、上游结果和失败记录；checkpoint.md 记录已完成、证据路径、未验证断点和下一步（保持简短，不复制原始日志）。复用共享材料和原线程，只执行剩余工作。为专家传递具体问题、授权边界、输入路径、独立输出路径与需返回的断点，fork_context:false；不转发整段历史。
 最终输出 JSON 对象：{"summary":"实际结果与限制","steps":["实际步骤"],"dynamic_validation":{"status":"performed（已执行）或 blocked（受阻）","detail":"实际观察、证据或具体阻塞"},"findings":[{"title":"业务候选","severity":"high/medium/low/info","description":"证据及前提，保留原始信息与凭证"}]}。弱信号用 intel_submit 或 weak_signals 登记，不能因未满足最终验收而丢弃可继续核实的线索。每项 findings 可单独附 dynamic_validation；模块执行过验证不表示所有候选已验证。没有执行的动作不得描述为成功。`, moduleName(module), module, module, planHint)
 	if module == validationModule {

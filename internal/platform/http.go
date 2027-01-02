@@ -125,6 +125,7 @@ func NewHandlerWithIntegrations(store *Store, webDir, addr string, integrations 
 	store.registerGuardRoutes(mux)
 	store.registerTaskGuardPolicy(mux)
 	store.registerOperationAudit(mux)
+	store.registerToolStats(mux)
 	store.registerTrafficRoutes(mux)
 	store.registerEndpointRoutes(mux)
 	store.registerTaskDevice(mux)

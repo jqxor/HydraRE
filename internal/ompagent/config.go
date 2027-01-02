@@ -320,7 +320,7 @@ const ompKernelNote = `
   - agent_send / agent_stop → 不再提供；不要调用旧名，按 task / wait 返回结果收敛
   - workspace_read / workspace_write → read / write / edit（grep、glob 辅助检索）；skill_read → 按需加载技能，不要预加载全部技能
   - HydraRe 宿主 MCP 工具的真实名称是 mcp__hydrare_intel_<tool> 或命名空间命令 mcp-hydrare_intel <tool> -j '<json>'；以工具目录里的实际名称为准
-- 运行环境 Skill「运行环境」已在启动时自动加载到 AGENTS.md；其中已给出 OS、Shell 后端、工作区、已探测工具版本与路径。除非工具实际报错，否则不要再运行 pwd/ls/which/--version 探索环境。
+- 运行环境已由宿主在启动时探测并准备：开始任何分析前先读 AGENTS.md 的“运行环境”段与 .agents/skills/runtime-environment/SKILL.md（以及 task-context.json）；其中已给出 OS、Shell 后端、工作区、已探测工具版本与路径、样本与设备状态。除非工具实际报错、版本不匹配或切换设备，否则不要再运行 pwd/ls/which/where/--version/adb get-state/getprop 等命令探索环境。设备状态以当前 task-context.json 与最新 device_status 刷新结果为准，不沿用旧轮次“设备离线/未就绪”结论。
 - Skills 不随启动全量扫描或列出：按需用 mcp-hydrare_intel skill_load -j '{"id":"<skill-id>","reason":"..."}'（或 read .agents/skills/<id>/SKILL.md）加载当前需要的单个技能，不要一次性读取全部 Skill。
 - 外部 MCP（Docker/pentest/jadx/rea/ctf 等）默认懒加载，不随会话启动：先 mcp-hydrare_intel mcp_list，再用 mcp-hydrare_intel mcp_tools -j '{"server":"<id>","query":"<关键词>"}'（首次会启动对应服务）或直接 mcp-hydrare_intel mcp_call -j '{"server":"<id>","tool":"<tool>","arguments":{...}}'；不要一次启动或查询全部 MCP。
 - Shell 命令使用 bash；子 Agent 使用 task / wait。当前任务角色已注册为 omp 项目 Agent，在 task 中按角色 ID 选用。

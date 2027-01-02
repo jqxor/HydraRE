@@ -52,6 +52,7 @@ import { combineTaskGoal, taskGoalParts } from './taskGoals'
 import GuardPage from './GuardPage'
 import OperationAuditPage from './OperationAuditPage'
 import SettingsPage from './SettingsPage'
+import ToolStatsPage from './ToolStatsPage'
 import {findingValidationView,taskValidationOverview} from './taskOutcome'
 import { emptyState, type State, type Task, type Project, type Intelligence, type Sample } from './types'
 
@@ -313,6 +314,7 @@ export default function App() {
           {route.page === 'wall' && <DeviceWallPage/>}
   {route.page === 'mirror' && <MirrorPage/>}
           {route.page === 'store' && <StorePage  onCreateTask={createTaskFromSample} onSamplesChanged={() => void refresh()}/>}
+          {route.page === 'tool-stats' && <ToolStatsPage/>}
           {route.page === 'settings' && <>
             <PageHeading eyebrow="SETTINGS" title="工作空间设置" description="管理本机工作目录、外观和运行环境。"/>
             <SettingsPage section={route.taskId} dark={dark} onToggleTheme={() => setDark(!dark)} onUpdateStatus={next => setAvailableUpdate(next.update_available && next.latest_version ? next.latest_version : '')}/>

@@ -43,6 +43,7 @@ func ServeConfigured(ctx context.Context, in io.Reader, out io.Writer, base, tok
 	fail := func(id json.RawMessage, code int, message string) error {
 		return enc.Encode(map[string]any{"jsonrpc": "2.0", "id": id, "error": map[string]any{"code": code, "message": message}})
 	}
+	activeTool := ""
 	post := func(path string, payload any) (string, error) {
 		body, _ := json.Marshal(payload)
 		req, e := http.NewRequestWithContext(ctx, http.MethodPost, base+path, bytes.NewReader(body))
@@ -51,6 +52,9 @@ func ServeConfigured(ctx context.Context, in io.Reader, out io.Writer, base, tok
 		}
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+token)
+		if activeTool != "" {
+			req.Header.Set("X-HydraRe-MCP-Tool", activeTool)
+		}
 		requestClient := client
 		if path == "/api/internal/intel/submit" || strings.HasPrefix(path, "/api/internal/mcp/") {
 			copy := *client
@@ -132,6 +136,7 @@ func ServeConfigured(ctx context.Context, in io.Reader, out io.Writer, base, tok
 				}
 				continue
 			}
+			activeTool = p.Name
 			var text string
 			var e error
 			switch p.Name {

@@ -1,0 +1,45 @@
+/* Tool statistics catalog: Skill/MCP usage totals and per-tool breakdowns. */
+.tool-stats-page{display:grid;gap:18px;min-width:0}
+.tool-stats-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;min-width:0}
+.tool-stats-card{min-width:0;padding:15px 16px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.tool-stats-card span{display:block;color:var(--muted);font-size:12px}
+.tool-stats-card strong{display:block;margin-top:6px;font:600 clamp(21px,2vw,29px)/1.15 var(--font-mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tool-stats-card small{display:block;margin-top:6px;color:var(--muted);font-size:11px;line-height:1.5}
+.tool-stats-card-primary{border-color:color-mix(in srgb,var(--primary) 30%,var(--border));background:var(--primary-subtle)}
+.tool-stats-card-primary span,.tool-stats-card-primary small,.tool-stats-card-primary strong{color:var(--primary)}
+.tool-stats-panel{padding:16px 18px;border:1px solid var(--border);border-radius:10px;background:var(--surface);min-width:0}
+.tool-stats-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.tool-stats-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tool-stats-tabs>button{padding:7px 14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--muted);font:500 12px/1.4 inherit;cursor:pointer}
+.tool-stats-tabs>button.selected{border-color:var(--primary);background:var(--primary-subtle);color:var(--primary)}
+.tool-stats-search{min-width:220px;flex:0 1 280px}
+.tool-stats-search input{font-size:12px}
+.tool-stats-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:9px}
+.tool-stats-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+.tool-stats-table th{padding:9px 11px;border-bottom:1px solid var(--border);background:var(--surface-subtle);color:var(--muted);font-weight:500;text-align:left}
+.tool-stats-table td{padding:9px 11px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tool-stats-table tbody tr:last-child td{border-bottom:0}
+.tool-stats-table td strong{font-weight:500}
+.tool-stats-table code{display:block;margin-top:2px;color:var(--muted);font:11px/1.5 var(--font-mono);overflow-wrap:anywhere;white-space:normal}
+.tool-stats-count{font:600 14px/1.4 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--primary)}
+.tool-stats-zero{color:var(--muted);font:500 13px/1.4 var(--font-mono);font-variant-numeric:tabular-nums}
+.tool-stats-disabled{color:var(--muted)}
+.tool-stats-unconfigured{color:#8a5a12;background:#f8efd9}
+.tool-stats-empty{padding:18px 4px;text-align:center;margin:0}
+.tool-stats-servers{display:grid;gap:12px}
+.tool-stats-server{border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface-subtle)}
+.tool-stats-server-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;padding:13px 14px}
+.tool-stats-server-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.tool-stats-server-title>div{min-width:0}
+.tool-stats-server-title strong{display:block;font-size:13px}
+.tool-stats-server-title code{display:block;margin-top:2px;color:var(--muted);font:11px/1.4 var(--font-mono)}
+.tool-stats-server-metrics{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;color:var(--muted);font-size:11px}
+.tool-stats-server-metrics strong{color:var(--text);font:600 12px/1.4 var(--font-mono);font-variant-numeric:tabular-nums}
+.tool-stats-subtable{border:0;border-top:1px solid var(--border);border-radius:0;background:var(--surface)}
+.tool-stats-status{font-size:11px;white-space:nowrap}
+.tool-stats-status.status-success,.tool-stats-status.status-loaded,.tool-stats-status.status-completed{color:var(--primary)}
+.tool-stats-status.status-failure{color:#b4472f}
+.tool-stats-status.status-running{color:#8a5a12}
+.tool-stats-footer{margin-top:14px;color:var(--muted);font-size:11px;line-height:1.8}
+@media(max-width:900px){.tool-stats-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.tool-stats-summary{grid-template-columns:1fr}.tool-stats-panel{padding:14px}.tool-stats-search{flex-basis:100%;min-width:0}}

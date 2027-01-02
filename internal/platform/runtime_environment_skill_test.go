@@ -29,9 +29,22 @@ func TestPrepareAutoLoadsRuntimeEnvironmentSkillAndKeepsMCPLazyPool(t *testing.T
 	if !spec.LazyMCP {
 		t.Fatal("main task with an intel session should use lazy MCP")
 	}
-	for _, want := range []string{"运行环境（启动时自动加载）", "python：3.13.9", "不要再用 `pwd`", "mcp-hydrare_intel mcp_list", "skills", "按需加载"} {
+	for _, want := range []string{"运行环境（启动时自动加载）", "python：3.13.9", "不要再用 `pwd`", "mcp-hydrare_intel mcp_list", "skills", "按需加载", "先读运行环境，再开始工作", "adb get-state", "旧轮次", "device_status"} {
 		if !strings.Contains(spec.System, want) {
 			t.Fatalf("runtime environment skill missing %q in system prompt", want)
+		}
+	}
+	for _, role := range spec.Roles {
+		if !strings.Contains(role.Instructions, "先读运行环境，再开始工作") || !strings.Contains(role.Instructions, "旧轮次") {
+			t.Fatalf("role %s did not receive the environment-first policy", role.ID)
+		}
+	}
+	if policy := runtimeEnvironmentPolicy(); !strings.Contains(policy, "先读运行环境，再开始工作") || !strings.Contains(policy, "adb getprop") {
+		t.Fatalf("environment policy missing required guidance: %s", policy)
+	}
+	for _, want := range []string{"先读环境", "勿重复环境探测", "device_status"} {
+		if !strings.Contains(runtimeBootstrapPrompt("backend"), want) {
+			t.Fatalf("bootstrap prompt missing environment-first guidance %q", want)
 		}
 	}
 	workspace, err := store.taskDirectory(task)

@@ -23,7 +23,10 @@ const sections = [
     {id: 'store', title: '应用商店', icon: 'shop'},
     {id: 'knowledge', title: '知识库', icon: 'book'},
   ]},
-  {title: '系统', pages: [{id: 'settings', title: '设置', icon: 'settings'}]},
+  {title: '系统', pages: [
+    {id: 'tool-stats', title: '工具统计', icon: 'activity'},
+    {id: 'settings', title: '设置', icon: 'settings'},
+  ]},
 ] as const
 
 type Destination = typeof sections[number]['pages'][number]

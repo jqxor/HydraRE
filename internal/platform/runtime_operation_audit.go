@@ -94,7 +94,11 @@ func (rt *RuntimeIntegration) recordNativeOperation(task Task, run RuntimeRun, o
 				if bundle := runtimeForModule(current, run.Module); bundle != nil {
 					for _, skill := range bundle.Skills {
 						if skill.ID == args.ID {
-							putCapabilityUse(&current, CapabilityUse{ID: key, Kind: "skill", CapabilityID: skill.ID, Name: skill.Name, Module: run.Module, RunID: run.ID, ThreadID: op.ThreadID, Status: "loaded", Source: "native_skill_read"})
+							use := CapabilityUse{ID: key, Kind: "skill", CapabilityID: skill.ID, Name: skill.Name, Module: run.Module, RunID: run.ID, ThreadID: op.ThreadID, Status: "loaded", Source: "native_skill_read"}
+							putCapabilityUse(&current, use)
+							if err = recordSkillUseTx(tx, current, run.Module, run.ID, use); err != nil {
+								return err
+							}
 							if err = save(tx, "task", current.ID, current); err != nil {
 								return err
 							}
@@ -104,8 +108,67 @@ func (rt *RuntimeIntegration) recordNativeOperation(task Task, run RuntimeRun, o
 				}
 			}
 		}
+		if op.Tool == "read" && op.Type == "dynamicToolCall" && op.Phase == "completed" && op.Status == "completed" {
+			if skillID := skillIDFromArguments(entry.Details["arguments"]); skillID != "" && skillID != runtimeEnvironmentSkillID {
+				current, err := get[Task](tx, "task", task.ID)
+				if err != nil {
+					return err
+				}
+				if bundle := runtimeForModule(current, run.Module); bundle != nil {
+					for _, skill := range bundle.Skills {
+						if skill.ID == skillID {
+							use := CapabilityUse{ID: key, Kind: "skill", CapabilityID: skill.ID, Name: skill.Name, Module: run.Module, RunID: run.ID, ThreadID: op.ThreadID, Status: "loaded", Source: "native_file_read"}
+							putCapabilityUse(&current, use)
+							if err = recordSkillUseTx(tx, current, run.Module, run.ID, use); err != nil {
+								return err
+							}
+							if err = save(tx, "task", current.ID, current); err != nil {
+								return err
+							}
+							break
+						}
+					}
+				}
+			}
+		}
+		if op.Type == "mcpToolCall" && op.Server != "" && op.Server != reservedIntelMCPID && op.Tool != "" {
+			toolName := strings.TrimPrefix(op.Tool, op.Server+"__")
+			if toolName == "" {
+				toolName = op.Tool
+			}
+			status, detail := "running", ""
+			if op.Phase == "completed" {
+				status = "success"
+				if op.Status == "failed" || op.Status == "cancelled" {
+					status = "failure"
+				}
+				if len(op.Error) > 0 && string(op.Error) != "null" {
+					detail = truncateText(string(op.Error), 500)
+				}
+			}
+			if err := upsertToolUseTx(tx, toolUseRow{
+				ID: "tooluse_" + key, OccurredNS: stampToNS(entry.Time), Kind: "mcp",
+				TargetID: toolName, TargetName: toolName, Server: op.Server, Tool: toolName,
+				TaskID: task.ID, ProjectID: task.ProjectID, TaskName: task.Name,
+				Module: run.Module, RunID: run.ID, Status: status, Source: "native_mcp", Detail: detail,
+			}); err != nil {
+				return err
+			}
+		}
 		return writeOperationAuditTx(tx, entry)
 	})
+}
+
+func skillIDFromArguments(raw any) string {
+	args, _ := raw.(map[string]any)
+	for _, key := range []string{"path", "file_path", "filePath"} {
+		if value, ok := args[key].(string); ok {
+			if id := skillIDFromPath(value); id != "" {
+				return id
+			}
+		}
+	}
+	return ""
 }
 
 func describeUIInput(fields map[string]any) {

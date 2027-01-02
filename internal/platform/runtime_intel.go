@@ -48,6 +48,8 @@ type intelSession struct {
 	hash          [sha256.Size]byte
 	projectID     string
 	taskID        string
+	taskName      string
+	module        string
 	queueID       string
 	runID         string
 	secrets       *secretSet

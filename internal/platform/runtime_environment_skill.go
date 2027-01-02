@@ -55,10 +55,11 @@ func (rt *RuntimeIntegration) runtimeEnvironmentSkillMarkdown(t Task, module str
 	var out strings.Builder
 	out.WriteString("---\n")
 	out.WriteString("name: " + runtimeEnvironmentSkillName + "\n")
-	out.WriteString("description: 当前任务已探测的运行环境、Shell 后端、工作区路径、可用工具与按需能力入口（启动时自动加载，无需重复探索环境）\n")
+	out.WriteString("description: 当前任务已探测并准备好的运行环境、Shell 后端、工作区路径、可用工具与按需能力入口（开始任何分析前先读本 Skill，环境已准备，禁止重复探索环境）\n")
 	out.WriteString("---\n\n")
 	out.WriteString("# 运行环境（启动时自动加载）\n\n")
-	out.WriteString("> 本 Skill 由宿主在任务开始时自动探测并加载。除非某个工具在实际调用中报错，否则不要再用 `pwd`、`ls`、`which`、`where`、`--version`、`python --version` 等命令反复探索环境。\n\n")
+	out.WriteString("> 本 Skill 由宿主在任务开始时自动探测并准备。开始任何分析、读取文件或调用工具前，先读本运行环境、`task-context.json`、`task-goal.md` 与阶段交接清单。环境已就绪，除非某个工具在实际调用中报错、版本不匹配或切换设备，否则不要再用 `pwd`、`ls`、`which`、`where`、`--version`、`python --version`、`adb devices`、`adb get-state`、`adb getprop` 等命令反复探索环境。\n\n")
+	out.WriteString("> 设备状态以 `task-context.json` 的当前 `device_serial`、最新 `device_status` 或 `device_environment_scan` 的实际返回为准；旧轮次、旧 handoff、旧 checkpoint 或子 Agent 简报中的“设备离线 / 未授权 / 未就绪”历史结论不得直接沿用，除非当前刷新仍返回同一错误。\n\n")
 	out.WriteString("## 基础环境\n")
 	fmt.Fprintf(&out, "- 宿主系统：%s/%s\n", runtime.GOOS, runtime.GOARCH)
 	fmt.Fprintf(&out, "- 任务平台：%s；执行模块：%s\n", taskPlatformLabel(taskPlatform(t)), moduleName(module))
@@ -129,6 +130,18 @@ func (rt *RuntimeIntegration) runtimeEnvironmentSkillMarkdown(t Task, module str
 	out.WriteString("- 宿主情报/工作流工具同样通过 `mcp-hydrare_intel <tool> -j '<json>'` 或工具目录中的 `mcp__hydrare_intel_<tool>` 调用；以当前工具列表实际形态为准。\n")
 	out.WriteString("- 宿主已缓存工具版本与环境信息；只在单项工具实际报错、版本不匹配或任务明确要求重新检测时才重新探测该单项。\n")
 	return out.String()
+}
+
+// runtimeEnvironmentPolicy is injected near the top of the root, role and
+// subagent prompts so every agent reads the host-prepared environment first
+// instead of repeating discovery on its own.
+func runtimeEnvironmentPolicy() string {
+	return "\n## 先读运行环境，再开始工作（平台强制规则）\n" +
+		"- 宿主已在任务启动时探测并准备好运行环境：OS、Shell 后端、工作区路径、已安装工具及版本、联网与护栏、样本与设备状态。开始任何分析、文件读取或工具调用前，先读本文件中的“运行环境”段（AGENTS.md 已自动注入）、`.agents/skills/runtime-environment/SKILL.md`、`task-context.json`、`task-goal.md` 与 `handoff/<模块>/context.json` / `resume.md`。\n" +
+		"- 禁止重复环境探索：不要为确认环境再次运行 `pwd`、`ls`、`which`、`where`、`--version`、`python --version`、`adb devices`、`adb get-state`、`adb getprop` 等探测命令，也不要在任务开始时重新读取全部工具、角色或 Skill 目录。\n" +
+		"- 仅当工具实际调用报错、版本或路径不匹配、切换设备，或任务明确要求重新检测时，才核对对应单项；核对结果直接用于推进任务。\n" +
+		"- 设备状态以 `task-context.json` 的当前 `device_serial`、`device_status` 或最新 `device_environment_scan` 的实际返回为准。不要沿用旧轮次、旧 handoff、旧 checkpoint 或子 Agent 简报中的“设备离线 / 未授权 / 未就绪”历史结论；只有当前刷新仍返回同一错误时才记为阻塞。\n" +
+		"- 运行环境 Skill 与 `task-context.json` 已给出的信息直接使用，不再向用户或工具重复确认；遇到缺项或报错时记录具体错误与下一步，不把时间花在重复探测上。\n"
 }
 
 // runtimeEnvironmentSkillFile returns the frontmatter-preserved skill file

@@ -2,6 +2,7 @@ package platform
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"hydrare/internal/agent"
@@ -433,11 +434,27 @@ func (rt *RuntimeIntegration) handleLazyMCPCall(w http.ResponseWriter, r *http.R
 	if !jsonBody(w, r, &body) {
 		return
 	}
-	_, pool, ok := rt.lazyMCP(w, r)
+	session, pool, ok := rt.lazyMCP(w, r)
 	if !ok {
 		return
 	}
+	start := time.Now()
 	out, err := pool.Call(r.Context(), body.Server, body.Tool, body.Arguments)
+	server, tool := strings.TrimSpace(body.Server), strings.TrimSpace(body.Tool)
+	if server != "" && tool != "" {
+		status, detail := "success", ""
+		if err != nil {
+			status, detail = "failure", truncateText(err.Error(), 500)
+		}
+		_ = rt.store.transaction(func(tx *sql.Tx) error {
+			return insertToolUseTx(tx, toolUseRow{
+				ID: id("tooluse"), OccurredNS: start.UnixNano(), Kind: "mcp",
+				TargetID: tool, TargetName: tool, Server: server, Tool: tool,
+				TaskID: session.taskID, ProjectID: session.projectID, TaskName: session.taskName,
+				Module: session.module, RunID: session.runID, Status: status, Source: "mcp_call", Detail: detail,
+			})
+		})
+	}
 	if err != nil {
 		reply(w, 502, map[string]string{"error": err.Error()})
 		return

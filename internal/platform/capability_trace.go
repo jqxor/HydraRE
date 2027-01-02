@@ -167,6 +167,9 @@ func (rt *RuntimeIntegration) handleSkillLoad(w http.ResponseWriter, r *http.Req
 			}
 			use := CapabilityUse{ID: id("skill_use"), Kind: "skill", CapabilityID: skill.ID, Name: skill.Name, Module: q.Module, RunID: session.runID, NodeID: body.NodeID, Status: "loaded", Source: "skill_load", Detail: strings.TrimSpace(body.Reason)}
 			putCapabilityUse(&task, use)
+			if err = recordSkillUseTx(tx, task, q.Module, session.runID, use); err != nil {
+				return err
+			}
 			event(&task, "capability", "Skill · "+skill.Name+" · 已载入"+func() string {
 				if body.Reason != "" {
 					return " · " + body.Reason

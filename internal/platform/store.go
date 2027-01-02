@@ -164,6 +164,10 @@ func Open(root string) (*Store, error) {
 		s.Close()
 		return nil, e
 	}
+	if e = s.initToolUsage(); e != nil {
+		s.Close()
+		return nil, e
+	}
 	if e = s.initTraffic(); e != nil {
 		s.Close()
 		return nil, e

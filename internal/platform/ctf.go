@@ -176,7 +176,8 @@ func ctfReportPolicy() string {
 }
 
 func ctfBootstrapPrompt() string {
-	return `执行当前 CTF 模块。先读 AGENTS.md、task-guard-policy.json、task-context.json（challenge_description、ctf_directions、entry、samples）、task-goal.md、handoff/ctf/context.json、handoff/ctf/resume.md、handoff/ctf/plan.json、sample-facts.json、intelligence/README.md、knowledge/README.md；完整验收要求在 task-goal.md，不得省略。
+	return `执行当前 CTF 模块。先读运行环境：AGENTS.md 的“运行环境”段与 .agents/skills/runtime-environment/SKILL.md，再读 task-context.json（challenge_description、ctf_directions、entry、samples）、task-goal.md、task-guard-policy.json、handoff/ctf/context.json、handoff/ctf/resume.md、handoff/ctf/plan.json、sample-facts.json、intelligence/README.md、knowledge/README.md；完整验收要求在 task-goal.md，不得省略。
+运行环境已由宿主准备并探测完毕：直接使用已给出的 OS、Shell 后端、工作区与工具路径/版本，不要重复 pwd/ls/which/--version 等环境探测；只在工具报错或版本不匹配时核对对应单项。
 先加载 ctf-solver 与 ctf-anti-honeypot，并按方向加载 ctf-web、ctf-reverse、ctf-pwn、ctf-misc、ctf-crypto 中对应的 Skill。按题目方向与附件快速分类，维护 handoff/ctf/plan.json，把独立方向/子问题用 agent_spawn_batch 派发给对应 CTF Worker；Worker 只执行分配 intent，返回事实、证据与阻塞。flag 必须来自实际响应、程序输出或解密结果，不得猜测或编造。
 任何 flag 形态候选一旦出现（无论真假），立即在消息中写出 「FLAG: <候选>」 并写入 handoff/ctf/flag.json；宿主会马上把它设置为产出。之后只做最小必要验证直到确认成功或用户暂停；不要反复验证同一候选、无限重放或阻塞收尾。若怀疑蜜罐/诱饵，按 ctf-anti-honeypot 限定探测预算并记录阻塞。远程靶机不可达时不要停下来：先完成本地逆向、静态分析、payload/利用脚本与本地复现，再按退避复测远程；本地工作完成后仍缺靶机地址/端口或账号登录时，在最终 summary/dynamic_validation.detail 中明确向用户申请。上游/模型服务临时错误由宿主自动重试，不要自行暂停或 blocked。
 最终只返回 JSON 对象：{"summary":"实际结果与限制","steps":["实际步骤"],"dynamic_validation":{"status":"performed（已执行）或 blocked（受阻）","detail":"实际观察、证据或具体阻塞"},"findings":[{"title":"解题发现或关键线索","severity":"info/medium/high","description":"证据及前提"}],"flag":"实际获取或保留的候选 flag（没有时省略或空字符串）","intel_updates":[]}。不要返回 goal_review，不要套用漏洞挖掘 E1–E4 或动态验证阶段；未执行的动作不得描述为成功。`

@@ -213,6 +213,12 @@ func (s *Store) auditHTTP(next http.Handler) http.Handler {
 					entry.Details["response_"+key] = value
 				}
 			}
+			if strings.HasPrefix(entry.Path, "/api/internal/") {
+				if toolName := strings.TrimSpace(r.Header.Get("X-HydraRe-MCP-Tool")); toolName != "" {
+					entry.Details["mcp_tool"] = toolName
+				}
+			}
+			internalStartNS := start.UnixNano()
 			if err := s.transaction(func(tx *sql.Tx) error {
 				// Keep the pre-operation snapshot if the resource was just deleted.
 				var raw []byte
@@ -235,7 +241,22 @@ func (s *Store) auditHTTP(next http.Handler) http.Handler {
 				if entry.TaskID == before.TaskID {
 					entry.TaskName = before.TaskName
 				}
-				return writeOperationAuditTx(tx, entry)
+				if err := writeOperationAuditTx(tx, entry); err != nil {
+					return err
+				}
+				if ctx.session != nil && entry.Method == "POST" && strings.HasPrefix(entry.Path, "/api/internal/") && entry.Path != "/api/internal/mcp/call" {
+					toolName := ""
+					if value, ok := entry.Details["mcp_tool"].(string); ok {
+						toolName = strings.TrimSpace(value)
+					}
+					if toolName == "" {
+						toolName = mcpToolNameForPath(entry.Path)
+					}
+					if toolName != "" {
+						return recordHostMCPUseTx(tx, entry, ctx.session, toolName, internalStartNS)
+					}
+				}
+				return nil
 			}); err != nil {
 				log.Printf("操作审计完成记录失败 id=%s", entry.ID)
 			}
