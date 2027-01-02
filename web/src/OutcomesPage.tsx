@@ -9,7 +9,7 @@ import { taskPlatformLabel } from './taskPlatform'
 import type { Project, Task } from './types'
 import {
   buildOutcomeReport, downloadOutcomeMarkdown, outcomeAttempts, outcomeEvidence, outcomeExcerpt,
-  outcomeFindingProse, outcomeModuleLabel, outcomeSeverityLabels, outcomeSeverityOrder, outcomeTaskStatusLabels,
+  outcomeModuleLabel, outcomeSeverityLabels, outcomeSeverityOrder, outcomeTaskStatusLabels,
   outcomeVerdictLabels, type OutcomeFinding, type OutcomeTask,
 } from './outcomes'
 import './outcomes.css'
@@ -21,26 +21,21 @@ function OutcomeFindingCard({ item, row, onOpenFinding }: { item: OutcomeTask; r
   const f = row.finding
   const attempts = outcomeAttempts(task, f)
   const evidence = outcomeEvidence(task, f)
-  const prose = outcomeFindingProse(task, f)
-  const [collapsed, setCollapsed] = useState(false)
-  return <article className={`outcome-finding outcome-severity-${f.severity} ${collapsed ? 'is-collapsed' : ''}`}>
+  const open = () => onOpenFinding(task.id, f.id)
+  return <article className={`outcome-finding outcome-severity-${f.severity}`}>
     <div className="outcome-finding-head">
       <span className={`severity severity-${f.severity}`}>{outcomeSeverityLabels[f.severity] || f.severity}</span>
-      <h3>{f.title || '未命名漏洞'}</h3>
+      <h3><button type="button" className="outcome-finding-title" onClick={open}>{f.title || '未命名漏洞'}</button></h3>
       <ValidationBadge status={row.dynamic}/>
-      <button type="button" className="outcome-finding-toggle" aria-expanded={!collapsed} title={collapsed ? '展开漏洞内容' : '收起漏洞内容'} onClick={() => setCollapsed(value => !value)}><span>{collapsed ? '展开' : '收起'}</span><Icon name="chevron" size={13}/></button>
+      <button type="button" className="outcome-detail-open" onClick={open}>打开漏洞报告<Icon name="arrow" size={14}/></button>
     </div>
-    {!collapsed && <>
-      <p className="outcome-finding-summary">{outcomeExcerpt(prose, 280)}</p>
-      <div className="outcome-finding-meta">
-        <span>{f.category || outcomeModuleLabel(f.module)}</span>
-        <span>判定：{outcomeVerdictLabels[f.verdict] || f.verdict || '未记录'}</span>
-        <span>证据 {evidence.length} 条</span>
-        {attempts.length > 0 && <span>验证记录 {attempts.length} 条</span>}
-        {f.disposition === 'fixed' && <span>复测已修复</span>}
-      </div>
-      <button type="button" className="outcome-detail-open" onClick={() => onOpenFinding(task.id, f.id)}>查看漏洞详细<Icon name="arrow" size={14}/></button>
-    </>}
+    <div className="outcome-finding-meta">
+      <span>{f.category || outcomeModuleLabel(f.module)}</span>
+      <span>判定：{outcomeVerdictLabels[f.verdict] || f.verdict || '未记录'}</span>
+      <span>关联证据 {evidence.length} 条</span>
+      {attempts.length > 0 && <span>验证记录 {attempts.length} 条</span>}
+      {f.disposition === 'fixed' && <span>复测已修复</span>}
+    </div>
   </article>
 }
 
@@ -97,7 +92,7 @@ export default function OutcomesPage({ tasks, projects, onOpenTask, selection = 
   }
 
   return <>
-    <IntegrationHeading eyebrow="OUTCOME SUMMARY" title="成果总结" description="按任务汇总分析成果、漏洞数量与详细发现；内容来自各任务已登记的发现、验证记录和证据。"/>
+    <IntegrationHeading eyebrow="OUTCOME SUMMARY" title="成果总结" description="按任务汇总分析成果；每个发现拥有独立报告页面，点击进入查看合并后的验证记录与证据。"/>
     <div className="outcome-stats" aria-label="成果统计">
       {metrics.map(([label, value]) => <div key={label} className={label === '漏洞发现' ? 'outcome-stat-total' : ''}><span>{label}</span><strong>{number(value)}</strong></div>)}
     </div>

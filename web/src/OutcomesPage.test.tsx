@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import OutcomesPage from './OutcomesPage'
-import { buildOutcomeReport, outcomeMarkdown } from './outcomes'
+import { buildOutcomeReport, outcomeFindingMarkdown, outcomeMarkdown } from './outcomes'
 import type { Project, Task } from './types'
 
 const project: Project = { id: 'p1', name: '合成项目', description: '', scope: [], created_at: '2026-12-25T00:00:00Z' }
@@ -11,9 +11,10 @@ const task: Task = {
   evidence: [
     { id: 'e1', title: 'H5 响应证据', kind: 'agent_dynamic', content: 'allow javascript: prefix', created_at: '2026-12-25T00:00:00Z' },
     { id: 'e2', title: '日志证据', kind: 'agent_dynamic', content: 'blocked detail', created_at: '2026-12-25T00:00:00Z' },
+    { id: 'e3', title: '完整模型记录', kind: 'native', content: 'x'.repeat(1800) + '\nFULL-EVIDENCE-TAIL', created_at: '2026-12-25T00:00:00Z' },
   ],
   findings: [
-    { id: 'f1', title: 'H5 门禁前缀绕过', severity: 'critical', verdict: 'verified_dynamic', category: 'WebView', module: 'reverse', description: 'H5 门禁放行危险协议', evidence_ids: ['e1'], acceptance: '用户点击恶意链接', analysis: { cause: '前缀判断过宽', impact: '可执行任意 JS', remediation: '改用白名单' }, dynamic_validation: { status: 'verified', detail: '实测可执行', evidence_ids: ['e1'] } },
+    { id: 'f1', title: 'H5 门禁前缀绕过', severity: 'critical', verdict: 'verified_dynamic', category: 'WebView', module: 'reverse', description: 'H5 门禁放行危险协议', evidence_ids: ['e1', 'e3'], acceptance: '用户点击恶意链接', analysis: { cause: '前缀判断过宽', impact: '可执行任意 JS', remediation: '改用白名单' }, dynamic_validation: { status: 'verified', detail: '实测可执行', evidence_ids: ['e1'] } },
     { id: 'f2', title: '导出组件越权', severity: 'high', verdict: 'unverified', category: '组件', module: 'reverse', description: '导出组件缺少权限', evidence_ids: ['e2'], dynamic_validation: { status: 'performed', detail: '观察到越权响应', evidence_ids: ['e2'] } },
     { id: 'f3', title: '日志泄露', severity: 'low', verdict: 'unverified', category: '日志', module: 'reverse', description: '日志写入敏感字段', evidence_ids: [], dynamic_validation: { status: 'blocked', detail: '缺少账号', evidence_ids: [] } },
     { id: 'f4', title: '普通观察', severity: 'info', verdict: 'unverified', description: '仅信息记录', evidence_ids: [] },
@@ -47,14 +48,12 @@ describe('outcome summary', () => {
     expect(screen.getByText('日志泄露')).toBeInTheDocument()
     expect(screen.getByText('普通观察')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: '概述' })).not.toBeInTheDocument()
-    const detailButtons = () => screen.getAllByRole('button', { name: /查看漏洞详细/ }).length
-    const before = detailButtons()
-    fireEvent.click(screen.getAllByRole('button', { name: '收起' })[0])
-    expect(screen.getByRole('button', { name: '展开' })).toBeInTheDocument()
-    expect(detailButtons()).toBe(before - 1)
-    fireEvent.click(screen.getByRole('button', { name: '展开' }))
-    expect(detailButtons()).toBe(before)
-    fireEvent.click(screen.getAllByRole('button', { name: /查看漏洞详细/ })[0])
+    expect(screen.queryByText('H5 门禁放行危险协议')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /打开漏洞报告/ })).toHaveLength(5)
+    fireEvent.click(screen.getByRole('button', { name: 'H5 门禁前缀绕过' }))
+    expect(navigate).toHaveBeenCalledWith('t1/f1')
+    navigate.mockClear()
+    fireEvent.click(screen.getAllByRole('button', { name: /打开漏洞报告/ })[0])
     expect(navigate).toHaveBeenCalledWith('t1/f1')
     fireEvent.click(screen.getAllByRole('button', { name: /查看任务/ })[0])
     expect(open).toHaveBeenCalledWith('p1', 't1')
@@ -71,12 +70,16 @@ describe('outcome summary', () => {
     const navigate = vi.fn()
     render(<OutcomesPage tasks={[task]} projects={[project]} selection="t1/f1" onOpenTask={open} onNavigate={navigate}/>)
     expect(screen.getByRole('heading', { name: 'H5 门禁前缀绕过' })).toBeInTheDocument()
-    for (const heading of ['摘要', '漏洞报告', '概述', '利用条件', '危害描述', '复现流程和 PoC', '攻击原理', '修复建议', '状态']) {
+    for (const heading of ['摘要', '漏洞报告', '概述', '利用条件', '危害描述', '复现流程和 PoC', '关联证据记录', '攻击原理', '修复建议', '状态']) {
       expect(screen.getAllByRole('heading', { name: heading }).length).toBeGreaterThan(0)
     }
-    expect(screen.getByText('allow javascript: prefix')).toBeInTheDocument()
+    expect(screen.getByText(/allow javascript: prefix/)).toBeInTheDocument()
+    expect(screen.getByText(/FULL-EVIDENCE-TAIL/)).toBeInTheDocument()
+    expect(screen.queryByText('日志证据')).not.toBeInTheDocument()
+    expect(screen.queryByText('导出组件越权')).not.toBeInTheDocument()
     expect(screen.getByText('attempt-1 · reproduced')).toBeInTheDocument()
     expect(screen.getByText('用户点击恶意链接')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /导出该发现报告/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /返回成果总结/ }))
     expect(navigate).toHaveBeenCalledWith('')
     fireEvent.click(screen.getByRole('button', { name: /查看任务/ }))
@@ -97,5 +100,18 @@ describe('outcome summary', () => {
     expect(markdown).toContain('#### 复现流程和 PoC')
     expect(markdown).toContain('#### 攻击原理')
     expect(markdown).not.toContain('模拟记录')
+  })
+
+  it('writes a standalone markdown report with merged full evidence for one finding', () => {
+    const item = buildOutcomeReport([task], [project]).items[0]
+    const markdown = outcomeFindingMarkdown(item, item.findings.find(row => row.finding.id === 'f1')!, new Date('2026-12-25T00:00:00Z'))
+    expect(markdown).toContain('# 漏洞报告 — H5 门禁前缀绕过')
+    expect(markdown).toContain('- **所属任务**：合成客户端审计（t1）')
+    expect(markdown).toContain('## 关联证据记录')
+    expect(markdown).toContain('H5 响应证据')
+    expect(markdown).toContain('完整模型记录')
+    expect(markdown).toContain('FULL-EVIDENCE-TAIL')
+    expect(markdown).not.toContain('导出组件越权')
+    expect(markdown).not.toContain('日志证据')
   })
 })

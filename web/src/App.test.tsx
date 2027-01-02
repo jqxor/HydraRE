@@ -111,6 +111,35 @@ describe('HydraRe workspace', () => {
     expect(screen.queryByText('动态验证通过')).not.toBeInTheDocument()
   })
 
+  it('routes every finding to its own report page and keeps evidence out of the index', async () => {
+    const reportTask: Task = {
+      ...task,
+      mode: 'native',
+      entry: 'sample:s1',
+      evidence: [
+        { id: 'e1', title: '客户端模型执行记录（待人工复核）', kind: 'native', content: 'record one', created_at: projectA.created_at },
+        { id: 'e2', title: '动态验证 · 外部深链 URL 调用门有效', kind: 'validation_attempt', content: 'record two', created_at: projectA.created_at },
+      ],
+      findings: [
+        { id: 'f-report-1', title: '外部深链 URL 调用门有效', severity: 'info', verdict: 'unverified', module: 'reverse', description: '第一发现的完整描述不应在索引页展开', evidence_ids: ['e1', 'e2'] },
+        { id: 'f-report-2', title: '第二个发现', severity: 'high', verdict: 'unverified', module: 'reverse', description: '第二个发现的完整描述也不应在索引页展开', evidence_ids: [] },
+      ],
+    }
+    window.location.hash = '#tasks/t-1'
+    mockAPI({ projects: [projectA], tasks: [reportTask] })
+    render(<App/>)
+    await screen.findByRole('heading', { name: reportTask.name })
+    fireEvent.click(screen.getByRole('tab', { name: /发现/ }))
+    expect(screen.getByRole('button', { name: '外部深链 URL 调用门有效' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '第二个发现' })).toBeInTheDocument()
+    expect(screen.queryByText('第一发现的完整描述不应在索引页展开')).not.toBeInTheDocument()
+    expect(screen.queryByText('客户端模型执行记录（待人工复核）')).not.toBeInTheDocument()
+    const openButtons = screen.getAllByRole('button', { name: /打开漏洞报告/ })
+    expect(openButtons).toHaveLength(2)
+    fireEvent.click(openButtons[0])
+    expect(window.location.hash).toBe('#outcomes/t-1/f-report-1')
+  })
+
   it('shows a service error and provides a retry without inventing data', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('连接被拒绝')))
     render(<App/>)

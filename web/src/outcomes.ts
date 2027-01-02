@@ -154,8 +154,9 @@ function markdownText(raw: string | undefined, fallback = '未记录') {
   return text || fallback
 }
 
-function evidenceMarkdown(evidence: Evidence) {
-  const content = outcomeExcerpt(evidence.content, 1600)
+function evidenceMarkdown(evidence: Evidence, limit = 1600) {
+  const raw = (evidence.content || '').trim()
+  const content = limit > 0 ? outcomeExcerpt(raw, limit) : raw
   const block = content ? `\n\n\`\`\`text\n${content}\n\`\`\`` : ''
   return `- **证据 \`${evidence.id}\`** · ${evidence.title || evidence.kind || '证据'}（${evidence.kind || '未分类'}）${block}`
 }
@@ -229,6 +230,52 @@ export function downloadOutcomeMarkdown(item: OutcomeTask) {
   const link = document.createElement('a')
   link.href = url
   link.download = `成果总结-${(item.task.name || item.task.id).replace(/[\\/:*?"<>|]+/g, '_')}.md`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+export function outcomeFindingMarkdown(item: OutcomeTask, row: OutcomeFinding, generatedAt = new Date()) {
+  const { task } = item
+  const f = row.finding
+  const sev = outcomeSeverityLabels[f.severity] || f.severity || '信息'
+  const attempts = outcomeAttempts(task, f)
+  const evidence = outcomeEvidence(task, f)
+  const validation = f.dynamic_validation
+  const repro: string[] = []
+  if (validation?.detail) repro.push(`- **动态验证（${outcomeDynamicLabels[row.dynamic] || row.dynamic}）**：${validation.detail}`)
+  for (const attempt of attempts) {
+    repro.push(`- **验证记录 \`${attempt.id}\`**（${attempt.status || '未记录'}）：${markdownText(attempt.detail)}`)
+  }
+  const evidenceLines = evidence.map(record => evidenceMarkdown(record, 0))
+  return [
+    `# 漏洞报告 — ${f.title || '未命名漏洞'}`,
+    '',
+    `- **所属项目**：${item.projectName}`,
+    `- **所属任务**：${task.name || '未命名任务'}（${task.id}）`,
+    `- **漏洞 ID**：${f.id}`,
+    `- **类别**：${markdownText(f.category, outcomeModuleLabel(f.module))}`,
+    `- **风险等级**：${sev}（${f.severity || 'info'}）`,
+    `- **状态**：${outcomeVerdictLabels[f.verdict] || f.verdict || '未记录'} · ${outcomeDynamicLabels[row.dynamic]}`,
+    `- **模块**：${outcomeModuleLabel(f.module)}`,
+    `- **生成时间**：${beijingTime(generatedAt, 'full')}`,
+    '',
+    '## 概述', '', markdownText(outcomeFindingProse(task, f)), '',
+    '## 利用条件', '', markdownText(f.acceptance), '',
+    '## 危害描述', '', markdownText(f.analysis?.impact), '',
+    '## 复现流程和 PoC', '', repro.length ? repro.join('\n\n') : '未记录验证过程。', '',
+    '## 关联证据记录', '', evidenceLines.length ? evidenceLines.join('\n\n') : '未关联证据记录。', '',
+    '## 攻击原理', '', markdownText(f.analysis?.cause), '',
+    '## 修复建议', '', markdownText(f.analysis?.remediation), '',
+  ].join('\n')
+}
+
+export function downloadOutcomeFindingMarkdown(item: OutcomeTask, row: OutcomeFinding) {
+  const title = row.finding.title || row.finding.id || '未命名漏洞'
+  const blob = new Blob([outcomeFindingMarkdown(item, row)], { type: 'text/markdown;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `漏洞报告-${title.replace(/[\\/:*?"<>|]+/g, '_')}.md`
   link.click()
   URL.revokeObjectURL(url)
 }
